@@ -1,0 +1,152 @@
+[
+{
+"uid": "CC-WH",
+"name": "Milano DC",
+"type": "warehouse",
+"status": "active",
+"city": "Milano",
+"country": "IT",
+"latitude": 45.4642,
+"longitude": 9.19
+},
+{
+"uid": "CC-WH-RTM",
+"name": "Rotterdam Hub",
+"type": "warehouse",
+"status": "active",
+"city": "Rotterdam",
+"country": "NL",
+"latitude": 51.9244,
+"longitude": 4.4777
+},
+{
+"uid": "CC-WH-LYO",
+"name": "Lyon Fresh",
+"type": "warehouse",
+"status": "active",
+"city": "Lyon",
+"country": "FR",
+"latitude": 45.764,
+"longitude": 4.8357
+},
+{
+"uid": "CC-LOC-DRYA",
+"name": "Dry Storage A",
+"type": "zone",
+"status": "active",
+"city": "Milano",
+"country": "IT",
+"region": "CC-WH",
+"maxHumidity": 55
+},
+{
+"uid": "CC-LOC-DRYB",
+"name": "Dry Storage B",
+"type": "zone",
+"status": "active",
+"city": "Milano",
+"country": "IT",
+"region": "CC-WH",
+"maxHumidity": 55
+},
+{
+"uid": "CC-LOC-COLD",
+"name": "Cold Room",
+"type": "zone",
+"status": "active",
+"city": "Milano",
+"country": "IT",
+"region": "CC-WH",
+"maxHumidity": 85
+},
+{
+"uid": "CC-LOC-SNCK",
+"name": "Ambient Snacks",
+"type": "zone",
+"status": "active",
+"city": "Milano",
+"country": "IT",
+"region": "CC-WH",
+"maxHumidity": 50
+},
+{
+"uid": "CC-LOC-DOCK",
+"name": "Loading Dock",
+"type": "zone",
+"status": "active",
+"city": "Milano",
+"country": "IT",
+"region": "CC-WH",
+"maxHumidity": 70
+},
+{
+"uid": "CC-LOC-RTM-DRY",
+"name": "Rotterdam Dry Store",
+"type": "zone",
+"status": "active",
+"city": "Rotterdam",
+"country": "NL",
+"region": "CC-WH-RTM",
+"maxHumidity": 55
+},
+{
+"uid": "CC-LOC-RTM-COLD",
+"name": "Rotterdam Cold Store",
+"type": "zone",
+"status": "active",
+"city": "Rotterdam",
+"country": "NL",
+"region": "CC-WH-RTM",
+"maxHumidity": 85
+},
+{
+"uid": "CC-LOC-RTM-SNCK",
+"name": "Rotterdam Snack Hall",
+"type": "zone",
+"status": "active",
+"city": "Rotterdam",
+"country": "NL",
+"region": "CC-WH-RTM",
+"maxHumidity": 50
+},
+{
+"uid": "CC-LOC-RTM-DOCK",
+"name": "Rotterdam Quay",
+"type": "zone",
+"status": "active",
+"city": "Rotterdam",
+"country": "NL",
+"region": "CC-WH-RTM",
+"maxHumidity": 70
+},
+{
+"uid": "CC-LOC-LYO-DRY",
+"name": "Lyon Dry Cellar",
+"type": "zone",
+"status": "active",
+"city": "Lyon",
+"country": "FR",
+"region": "CC-WH-LYO",
+"maxHumidity": 55
+},
+{
+"uid": "CC-LOC-LYO-COLD",
+"name": "Lyon Cold Chamber",
+"type": "zone",
+"status": "active",
+"city": "Lyon",
+"country": "FR",
+"region": "CC-WH-LYO",
+"maxHumidity": 85
+},
+{
+"uid": "CC-LOC-LYO-AMB",
+"name": "Lyon Ambient Hall",
+"type": "zone",
+"status": "active",
+"city": "Lyon",
+"country": "FR",
+"region": "CC-WH-LYO",
+"maxHumidity": 50
+}
+]

@@ -1,0 +1,23 @@
+/// Dispatcher for /api/crunchco/v1. Each feature owns its own sub-class.
+Class CrunchCo.API.REST Extends %CSP.REST
+{
+
+Parameter CONTENTTYPE = "application/json";
+
+Parameter CHARSET = "utf-8";
+
+XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
+{
+<Routes>
+<Route Url="/warehouses" Method="GET" Call="CrunchCo.API.Warehouse:List"/>
+<Route Url="/suppliers" Method="GET" Call="CrunchCo.API.Warehouse:Suppliers"/>
+<Route Url="/brief" Method="GET" Call="CrunchCo.API.Today:Brief"/>
+<Route Url="/kpis" Method="GET" Call="CrunchCo.API.Today:Kpis"/>
+<Route Url="/issues/:uid/close" Method="POST" Call="CrunchCo.API.Today:Close"/>
+<Route Url="/lots/next" Method="GET" Call="CrunchCo.API.Inventory:NextLot"/>
+<Map Prefix="/inventory" Forward="CrunchCo.API.Inventory"/>
+<Map Prefix="/humidity" Forward="CrunchCo.API.Humidity"/>
+</Routes>
+}
+
+}

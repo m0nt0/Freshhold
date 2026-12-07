@@ -1,0 +1,202 @@
+[
+{
+"uid": "CC-BOM-01-1",
+"productId": "CC-BSK-01",
+"itemId": "CC-PRD-18",
+"quantity": 1,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-01-2",
+"productId": "CC-BSK-01",
+"itemId": "CC-PRD-15",
+"quantity": 1,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-01-3",
+"productId": "CC-BSK-01",
+"itemId": "CC-PRD-17",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-01-4",
+"productId": "CC-BSK-01",
+"itemId": "CC-PRD-19",
+"quantity": 2,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-02-1",
+"productId": "CC-BSK-02",
+"itemId": "CC-PRD-20",
+"quantity": 1,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-02-2",
+"productId": "CC-BSK-02",
+"itemId": "CC-PRD-06",
+"quantity": 1,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-02-3",
+"productId": "CC-BSK-02",
+"itemId": "CC-PRD-04",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-02-4",
+"productId": "CC-BSK-02",
+"itemId": "CC-PRD-15",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-02-5",
+"productId": "CC-BSK-02",
+"itemId": "CC-PRD-10",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-03-1",
+"productId": "CC-BSK-03",
+"itemId": "CC-PRD-20",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-03-2",
+"productId": "CC-BSK-03",
+"itemId": "CC-PRD-13",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-03-3",
+"productId": "CC-BSK-03",
+"itemId": "CC-PRD-15",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-04-1",
+"productId": "CC-BSK-04",
+"itemId": "CC-PRD-06",
+"quantity": 1,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-04-2",
+"productId": "CC-BSK-04",
+"itemId": "CC-PRD-20",
+"quantity": 1,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-04-3",
+"productId": "CC-BSK-04",
+"itemId": "CC-PRD-01",
+"quantity": 1,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-04-4",
+"productId": "CC-BSK-04",
+"itemId": "CC-PRD-17",
+"quantity": 1,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-04-5",
+"productId": "CC-BSK-04",
+"itemId": "CC-PRD-03",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-05-1",
+"productId": "CC-BSK-05",
+"itemId": "CC-PRD-15",
+"quantity": 1,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-05-2",
+"productId": "CC-BSK-05",
+"itemId": "CC-PRD-11",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-05-3",
+"productId": "CC-BSK-05",
+"itemId": "CC-PRD-19",
+"quantity": 1,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-06-1",
+"productId": "CC-BSK-06",
+"itemId": "CC-PRD-10",
+"quantity": 2,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-06-2",
+"productId": "CC-BSK-06",
+"itemId": "CC-PRD-16",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-06-3",
+"productId": "CC-BSK-06",
+"itemId": "CC-PRD-01",
+"quantity": 2,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-06-4",
+"productId": "CC-BSK-06",
+"itemId": "CC-PRD-22",
+"quantity": 2,
+"unitOfMeasure": "each",
+"isAlternate": false
+},
+{
+"uid": "CC-BOM-06-5",
+"productId": "CC-BSK-06",
+"itemId": "CC-PRD-03",
+"quantity": 3,
+"unitOfMeasure": "each",
+"isAlternate": false
+}
+]

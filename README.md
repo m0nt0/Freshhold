@@ -1,0 +1,325 @@
+<p align="center"><img src="web/img/logo.png" alt="Freshhold" width="96"></p>
+
+# Freshhold
+
+**Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO): who to call, what to pack first, what to pull, and when the damp air arrives.**
+
+**Demo video (3:27):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/-sn15SwLkjQ)
+
+*Freshhold = fresh + threshold.* Everything it shows is a threshold: a supplier's on-time rate, the days a lot has left, the humidity at which cookies go soft.
+
+## The problem, in Sam's words
+
+> "It is December. Candy canes are late again and I find out when the pickers stand idle. Half my chocolate is a week from its date and nobody told me which pallet to pack first. And when a storm rolls in, the cookies next to the dock go stale before I even know it was damp."
+
+Late suppliers, expiring stock and humidity. Freshhold turns the SCO data that already exists into one ranked list of things to do, three KPIs per problem, an API the pickers can call, and SCO Issues that Sam closes with one click.
+
+## Sam's Monday
+
+Business date: **Friday 11 December 2026** (the contest snapshot). All numbers below are from the official dataset.
+
+1. **Sign in.** Open http://localhost:52773/crunchco/ and sign in with the SCO credentials. Nothing is shown before that.
+   <img src="docs/screenshots/login.jpg" alt="Sign-in screen" width="480">
+2. **Read Today.** One sentence and a ranked list. On the official data: *"94 of 97 late store orders can ship today, 3 wait for stock; call Cocoa Ridge Chocolatiers first, its shipment due 9 Dec blocks 3 of them; 54% of stock can no longer ship; humidity peaks at 98% on 14 Dec."* Below it, five actions, each with a priority (Act now / Watch / OK) and the numbers behind it: call Cocoa Ridge, pack 94 of 97 late store orders, pull 8 expired lots (5,091 units), humidity peak on 14 Dec (move the cookies away from the dock), pack the Milk Chocolate Truffles lot with the least life first.
+   <img src="docs/screenshots/today-light.jpg" alt="Today brief, light theme" width="760">
+3. **Act.** Press **Called**, **Checked** or **Pulled** next to an action and confirm. The matching SCO Issue is closed through SCO's own issue workflow, and the note, user and time are stored in its resolution note. The list refreshes.
+4. **Pick a lot.** *Next to expire* lists lots first-expired-first-out. For one product, `GET /lots/next?item=PART003` returns the lot to pack (21-day rule below) and why the others were skipped.
+   <img src="docs/screenshots/overview-dark.jpg" alt="Overview tiles and gauges, dark theme" width="760">
+5. **Check suppliers.** On-time rate (Cocoa Ridge 68%, North Pole 56%), fill rate as **delivered** and as **in transit** (Cocoa Ridge delivered 91.4%, 7.8% still on the road, 99.2% projected), and which in-transit shipments are already past their date.
+   <img src="docs/screenshots/suppliers-fillrate.jpg" alt="Supplier late rate and fill rate, delivered and in transit" width="480">
+6. **Look ahead at humidity.** The 72-hour forecast of the warehouse (Open-Meteo): peak 98% on 14 Dec 07:00 UTC, a spell of 22 hours at or above 85% starting 14 Dec 02:00. An SCO Issue is already open, listing the humidity-sensitive products stocked there.
+   <img src="docs/screenshots/humidity-forecast.jpg" alt="72-hour humidity forecast with thresholds" width="480">
+7. **Open the BI dashboard** (link in the page header): the SCO Analytics dashboard *Freshhold / Monday Morning* with the pivots behind the KPIs.
+   <img src="docs/screenshots/bi-dashboard.jpg" alt="IRIS BI dashboard Freshhold / Monday Morning" width="760">
+
+## Contest tasks
+
+| Task | What Freshhold does | SCO features used | Code |
+|---|---|---|---|
+| **1. Supplier performance KPI** | On-time rate per supplier from purchase orders and supply shipments (`SupplierOnTimeRate`, thresholds 90/80), plus late rate, average delay, fill rate (delivered vs in transit), inbound at risk. KPI issues name each late or at-risk shipment. | Analytics Cube, Business KPI (`scbi/v1/kpi/*`, `kpiissues`), Issue Management | `BI/SupplierDeliveryCube.cls`, `BI/FillRateCube.cls`, `src/kpi/Supplier*.json`, `API/Warehouse.cls` |
+| **2. Next-expiring lot API** | `GET /lots/next?item=` returns the in-stock lot that expires next, skipping expired lots and lots expiring within 21 days; optional pick plan for a quantity. FEFO list and expiry summary; a daily task opens an Issue per expired or critical lot. | SCO inventory data (`SC.Data.ProductInventory`), IRIS REST API, Issue Management | `API/Inventory.cls`, `Inventory/Expiry.cls`, `Inventory/ExpiryAlert.cls` |
+| **3. Humidity alerts** | Hourly Open-Meteo forecast for the warehouse coordinates is pulled by a production, the next-72-hour peak is a Business KPI, and a forecast at or above 85% opens an Issue with the peak, the spell and the products at risk. Closes below 75%. | Data Integration (Business Service, Process, Operation in SCO's own production), Business KPI `WarehouseHumidityPeak72h`, Issue Management | `Humidity/*.cls`, `Alert/HumidityService.cls`, `BI/HumidityCube.cls`, `src/kpi/WarehouseHumidityPeak72h.json` |
+| **4. Warehouse dashboard** | One page: Today brief, KPI tiles (% expiring inventory, late store orders, revenue by gift basket, late deliveries, humidity, issues), suppliers, FEFO table, humidity chart, issues. Plus the Analytics dashboard. | Analytics Cube, Business KPI, Dashboard (DeepSee) | `web/`, `API/Today.cls`, `Brief.cls`, `BI/StockExpiryCube.cls`, `BI/OrderBookCube.cls`, `BI/RevenueCube.cls`, `BI/Dashboard.cls` |
+
+KPIs of Task 4: `ExpiringInventoryPct` 53.98%, `LateSalesOrders` 97, `RevenueByProduct` 361,968.39 USD over 8 baskets.
+
+## Quick start
+
+Prerequisite: Docker with Compose.
+
+```bash
+git clone https://github.com/m0nt0/Freshhold.git
+cd Freshhold
+docker compose up -d --build
+docker inspect -f '{{.State.Health.Status}}' crunchco-iris     # wait for: healthy
+```
+
+The image is `containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3` (the same as `intersystems/supplychainorchestrator-community:2026.1-1.7.3`; override with `--build-arg IMAGE=...` if you mirror it). Healthy means the dataset, KPIs and alerts are loaded (a few seconds for the official dataset).
+
+- Dashboard: **http://localhost:52773/crunchco/**, credentials **`_SYSTEM` / `SYS`** (also `SuperUser` / `SYS`). The same credentials work for every API.
+- Stop: `docker compose down`.
+
+**Datasets.** Default: the **official contest dataset** (one warehouse, 6 suppliers, 24 products, about 30,000 rows, business date pinned to 2026-12-11). Our own **demo dataset** has three warehouses (Milano, Rotterdam, Lyon) with 12 humidity zones, indoor sensors and a generator (`src/data/generate.py`, fixed seed):
+
+```bash
+FRESHHOLD_DATASET=demo docker compose up -d --build      # back to official: unset it
+```
+
+On IPM installs set `set ^CrunchCo("dataset")="demo"` before `Loader.Run()` (the global wins over the variable). Switching wipes what the previous dataset loaded and nothing else.
+
+**Weather source.** The official dataset is a snapshot pinned to 2026-12-11, so its forecast comes from the recorded Open-Meteo response in `src/data/weather/` (98% peak on 14 Dec, same numbers on every run and offline). The demo dataset runs on the real clock and asks Open-Meteo live, falling back to the recorded response within 8 seconds when offline. Override with `set ^CrunchCo("weatherSource")="live"` (or `"recorded"`) before the loader runs, or in the WeatherService `Source` setting of the production. `dataSource` in the forecast says `open-meteo` or `recorded`. **Offline.** The dashboard makes no external request (font and logo are local); build and start do not need the network beyond pulling the InterSystems image.
+
+## Definitions that matter
+
+- **asOf.** The official dataset is a snapshot at **2026-12-11**; the business "now" is pinned to 2026-12-11 23:59:59 (`CrunchCo.Config.AsOf()`). Demo dataset: the real clock.
+- **On time.** A delivered shipment is on time if `actualTimeOfArrival` is on or before its committed arrival date (else the purchase order's committed, then requested date). `SupplierOnTimeRate` = on-time delivered shipments / delivered shipments, per supplier and warehouse. In-transit shipments are not in the base. Official: 994 of 1,667 delivered (60%; 41% late). SCO rounds percentages up.
+- **Fill rate.** Quantities are summed first and divided once (never an average of percentages), per purchase order line, then per supplier and warehouse.
+  - *Fill rate delivered* = quantity delivered / quantity ordered. Goods still on the road are not delivered.
+  - *In transit* = quantity of shipments that have not arrived by asOf / quantity ordered.
+  - *Projected* = delivered + in transit, what the supplier reaches if everything on the road arrives.
+  - Example: ordered 100, 40 delivered, 40 in transit gives fill 40%, in transit 40%, projected 80%.
+  - Quantity-weighted: a line of 1,000 pieces counts ten times a line of 100. A line counts if it has a shipment line, or if it was never shipped and its date has passed (overdue lines count as ordered, not delivered). SCO has no "received" quantity, so `quantityShipped` is used. Official: 92.84% delivered, 6.77% in transit, 99.61% projected.
+- **Next lot (21-day rule).** A lot is eligible if quantity > 0, it has an expiration date, and its expiration **day is on or after asOf + 21 days**. The boundary day ships: asOf 2026-12-11 gives a cutoff of 2027-01-01, and a lot expiring on 2027-01-01 is returned. Earliest expiration wins; ties go to the bigger lot. Skipped lots are listed with the reason (`expired`, `expires within 21 days`, `no expiration date`).
+- **Humidity.** Peak = highest hourly relative humidity in the next 72 hours from asOf. At or above **85%** (warning) open one Issue per warehouse (severity 3, 4 from 95%). Below **75%** (watching) close it; between 75 and 85 an open Issue stays open (hysteresis). The *spell* is the run of consecutive hours at or above 85% around the peak. Thresholds live in the KPI definition `WarehouseHumidityPeak72h`, the rule reads them from SCO. Indoor sensors (demo): 3 consecutive readings above a zone's `maxHumidity` open an Issue.
+- **Today priorities** (rules in `CrunchCo.Brief`, no score). *Act now*: a late shipment that holds back store orders that could otherwise ship; store orders that can be packed today; expired lots to pull; a humidity spell starting within 24 h. *Watch*: a spell 24-72 h ahead; stock that can no longer ship or lots expiring within 7 days; inbound shipments at risk while no order waits. *OK*: nothing to do in that area. Act now first, then by area.
+- **Late sales order.** Status open or partly shipped, something still to ship (a line with ordered quantity above the sum of its `SalesShipmentLine.quantityShipped`), and its committed ship date (else requested) before asOf. Status alone is not trusted: an order counts as late only if something is still to ship (12 official orders keep a stale open/partly-shipped header although every line is shipped). Official: 97 (17 open, 80 partly shipped). The brief explodes them through the bill of materials over what is still unshipped, oldest committed date first, against lots with at least 21 days of life; an order is packed only if every component is covered, otherwise it waits and takes nothing.
+
+## Architecture
+
+```
+ Browser (web/: HTML + vanilla JS + SVG, no build step, no external request)
+        |  Basic auth
+        v
+ IRIS 2026.1 + SCO 1.7.3  (namespace SC, port 52773)
+ |
+ |-- /api/crunchco/v1  CrunchCo.API.REST --- brief, kpis, issues/{uid}/close   (Brief: Embedded Python)
+ |                                       |-- warehouses, suppliers             (KPI values via scbi)
+ |                                       |-- lots/next, inventory/*            (FEFO on SC.Data.ProductInventory)
+ |                                       `-- humidity/*                        (status, forecast, readings, refresh)
+ |
+ |-- Production SC.Core.BP.SCDefaultProduction (our 4 items added by the Loader)
+ |      WeatherService (Open-Meteo, hourly) --> Process --> IssueOperation --> HumidityService (rule) --> SCO Issue
+ |      SensorService <-- POST /humidity/readings
+ |
+ |-- /api/SC/scbi/v1   SCO KPI + issue workflow, on our DeepSee cubes:
+ |      SupplierDeliveryCube (shipment)  FillRateCube (PO line)  HumidityCube  StockExpiryCube (lot)
+ |      OrderBookCube (sales order)  RevenueCube (order line)  IssueTypeCube
+ |-- /api/SC/scdata/v1  SCO Data API  (issues; suppliers, shipments for the page)
+ |-- /csp/sc  DeepSee dashboard Freshhold / Monday Morning (CrunchCo.BI.Dashboard)
+ `-- SC.Data.* tables  <-- Loader (prepared SQL INSERTs from src/data/official CSV or src/data/demo JSON)
+```
+
+**Embedded Python** carries the logic: `Setup.Loader` (mapping-driven SQL load, wipe, cubes, KPIs), `Config`, `Brief` (allocation through the BOM, ranking, issue close), `Inventory.Expiry` and `ExpiryAlert`, `Humidity.Weather` (Open-Meteo fetch, parse, forecast), `Humidity.Setup`, `Alert.HumidityService` (rules, issues), `API.Today` and `API.Warehouse`, the per-fact helpers of the cubes and `BI.Dashboard`. It is used because the work is data shaping (CSV, JSON, HTTP, dictionaries) where Python is shorter and testable on plain dicts. **ObjectScript remains** where IRIS requires it: the REST dispatch class and its UrlMap, the DeepSee cube definitions (XData), the `%SYS.Task` wrapper, the persistent `HumidityReading` class and the thin production host classes (`OnProcessInput`, `OnRequest`, `OnMessage`) that call Python.
+
+## API reference
+
+Base `http://localhost:52773/api/crunchco/v1`, Basic auth (no credentials gives 401). Full spec: [`docs/openapi.yaml`](docs/openapi.yaml), 13 operations, one per route below. Every example was run against the official dataset; output is trimmed.
+
+```bash
+A="curl -s -u _SYSTEM:SYS"; B=http://localhost:52773/api/crunchco/v1; S=http://localhost:52773/api/SC
+```
+
+Every row that names a lot, shipment or order carries a readable `label`; ids stay in the JSON (`order`, `shipment`, `inventoryId`, `issueId`) for tooltips and calls.
+
+**`GET /brief[?warehouse=uid]`**: the Today brief. `actions[]` = `{priority, area, title, detail, ref, actions:[{label, issueId, target, note}]}`; `lateOrders` holds the allocation (`packNow`, `waiting`, `pack[]`, `wait[]`, `blocking[]` with the inbound shipment).
+```bash
+$A $B/brief
+```
+```json
+{"headline":"Friday 11 Dec: 94 of 97 late store orders can ship today, 3 wait for stock; call Cocoa Ridge Chocolatiers first, its shipment due 9 Dec blocks 3 of them; 54% of stock can no longer ship; humidity peaks at 98% on 14 Dec.",
+ "actions":[{"priority":"act-now","area":"supplier","title":"Call Cocoa Ridge Chocolatiers first: its shipment due 9 Dec is 2 days late","detail":"It blocks 3 of the 3 late store orders that wait for stock; it carries Candy Canes (12 ct) 440, Peppermint Bark (8 oz) 370, Chocolate Covered Pretzels (8 oz) 60. Ask for a delivery time today.","actions":[{"label":"Called","issueId":"6DB5391E-...","target":"Cocoa Ridge Chocolatiers, due 9 Dec (2 d late) - Candy Canes (12 ct) 440 (+2 items)","note":"Called Cocoa Ridge Chocolatiers about its shipment due 9 Dec"}]}, ...],
+ "lateOrders":{"total":97,"packNow":94,"waiting":3,"valueWaiting":194.96,"currency":"USD","pack":[{"label":"Hearthside Gifts, ship by 5 Dec, 40 USD", ...}], "blocking":[{"name":"Candy Canes (12 ct)","orders":3,"shortQty":8,"inbound":{"supplier":"Cocoa Ridge Chocolatiers","dueLabel":"9 Dec","daysLate":2,"covers":true, ...}}]}}
+```
+
+**`POST /issues/{uid}/close`** (body `{"note":"..."}`, optional, max 200 characters): closes an open SCO Issue (`scbi/v1/closeissue`), then stores `resolutionNote` and `resolutionUser`. `404` unknown, `409` not open, `400` bad body.
+```bash
+$A -X POST $B/issues/CC-EXP-e8df585d-7a65-4cfa-8c0c-ad79a49d7bdd/close -H 'Content-Type: application/json' -d '{"note":"Pulled expired lot"}'
+# {"uid":"CC-EXP-e8df585d-...","closed":true,"resolutionNote":"Pulled expired lot (by _SYSTEM, 2026-12-07 09:53 UTC)"}
+# again: {"error":"issue is not open"} 409
+```
+
+**`GET /kpis[?warehouse=uid]`**: Task 4 KPIs, read through the SCO KPI framework.
+```bash
+$A $B/kpis
+```
+```json
+{"expiringInventoryPct":53.98,"lateSalesOrders":97,"revenueTotal":361968.39,"currency":"USD","revenueByProduct":[{"product":"Winter Wonderland Grand Basket","revenue":79641.15},{"product":"Chocolate Deluxe Basket","revenue":53091.15}, ...]}
+```
+
+**`GET /warehouses`**: one KPI row per warehouse (late rate, delay, fill rate delivered / in transit / projected, quantities, expiry buckets, humidity zones, open issues).
+```bash
+$A $B/warehouses
+```
+```json
+[{"warehouseId":"LOC-WARE-001","name":"CrunchCo Distribution Center","city":"Harrisburg","country":"USA","zones":0,"zonesInAlert":0,"expired":8,"critical":22,"warning":49,"lateRate":41.0,"avgDelayDays":-0.32,"fillRate":92.84,"inTransitRate":6.77,"projectedFillRate":99.61,"orderedQty":721260.0,"deliveredQty":669620.0,"inTransitQty":48855.0,"openIssues":741}]
+```
+
+**`GET /suppliers[?warehouse=uid]`**: per supplier late rate, on-time rate, average delay, fill rate, in transit, projected, quantities. A supplier without delivered shipments in the slice gets `null` rates instead of 0.
+```bash
+$A $B/suppliers
+```
+```json
+[{"supplier":"Cocoa Ridge Chocolatiers","lateRate":33,"onTimeRate":68,"avgDelayDays":-0.6557971014492754,"fillRate":91.38784067085953,"inTransitRate":7.840670859538784,"projectedFillRate":99.23,"orderedQty":119250,"deliveredQty":108980,"inTransitQty":9350},
+ {"supplier":"Golden Oven Bakery","lateRate":44,"onTimeRate":57,"fillRate":93.87096774193549, ...}, ...]
+```
+
+**`GET /lots/next?item=<product uid or exact name>`** (optional `asOf` YYYY-MM-DD, `minDays` 0-365 default 21, `warehouse`, `quantity`): the lot to pack next (rule above). With `quantity` the answer adds a `pickPlan` and the `shortfall`. `400` invalid parameters, `404` unknown item or warehouse.
+```bash
+$A "$B/lots/next?item=PART003"
+```
+```json
+{"item":"PART003","itemName":"Butter Sugar Cookies (12 ct)","asOf":"2026-12-11","minDays":21,"cutoff":"2027-01-01","warehouse":null,"lot":{"inventoryId":"111f92ef-a269-4ef6-8e60-475015b0d418","locationName":"CrunchCo Distribution Center","quantity":2960,"expirationDate":"2027-01-11T14:26:00Z","daysLeft":31},"skipped":[{"quantity":1690,"expirationDate":"2026-12-14T11:53:00Z","daysLeft":3,"reason":"expires within 21 days"}, ...4 more]}
+```
+The boundary, with a pick plan: `$A "$B/lots/next?item=PART004&quantity=100"` returns the lot of 70 expiring 2027-01-01 (`daysLeft` 21, it ships), skips 1 expired and 3 near lots, and plans `70 + 30` with `shortfall` 0.
+
+**`GET /inventory/next-expiring`** (`days` 0-3650 default 30, `limit` 1-1000 default 50, optional `location`, `product`, `warehouse`): FEFO list, expired lots included. Status `expired` (< 0 days), `critical` (0-7), `warning` (8-30). `?days=-1` gives `400 {"error":"days must be between 0 and 3650"}`.
+```bash
+$A "$B/inventory/next-expiring?days=30&limit=2"
+```
+```json
+[{"productId":"PART015","productName":"Chocolate Covered Pretzels (8 oz)","locationName":"CrunchCo Distribution Center","quantity":230,"expirationDate":"2026-11-21T12:01:00Z","daysToExpiry":-21,"status":"expired","warehouseName":"CrunchCo Distribution Center","inventoryId":"364c0237-587f-47e1-821e-b92595de7cc7", ...}, ...]
+```
+
+**`GET /inventory/expiry-summary`**: counts per bucket, total and per location.
+```bash
+$A $B/inventory/expiry-summary
+```
+```json
+{"expired":8,"critical":22,"warning":49,"byLocation":[{"locationId":"LOC-WARE-001","locationName":"CrunchCo Distribution Center","expired":8,"critical":22,"warning":49}]}
+```
+
+**`GET /humidity/forecast?warehouse=<uid>&hours=72`** (`hours` 1-168): the weather forecast of a warehouse (without `warehouse`, one entry each), with thresholds from the KPI definition, peak, spell, open issue, `dataSource` and hourly `points`.
+```bash
+$A "$B/humidity/forecast?warehouse=LOC-WARE-001"
+```
+```json
+{"warehouseId":"LOC-WARE-001","warehouseName":"CrunchCo Distribution Center","asOf":"2026-12-11 23:59:59","hours":72,"thresholds":{"watching":75.0,"warning":85.0},"peak":98.0,"peakAt":"2026-12-14T07:00:00Z","state":"alert","spell":{"start":"2026-12-14T02:00:00Z","end":"2026-12-14T23:00:00Z","hoursAbove":22},"openIssueId":"CC-HUM-LOC-WARE-001-20261214T020000","dataSource":"recorded","points":[{"ts":"2026-12-12T00:00:00Z","relativeHumidity":71.0,"temperature":3.1}, ...]}
+```
+
+**`POST /humidity/refresh`**: one weather ingest now (what the hourly poll does) and the alert rule. Idempotent: the points of a warehouse are replaced.
+```bash
+$A -X POST $B/humidity/refresh
+```
+```json
+[{"saved":96,"alerts":[],"mode":"live"}]
+```
+`mode` is `live` or `recorded` (the official dataset uses `recorded`; live falls back to it when offline).
+
+**`GET /humidity/status[?warehouse=uid]`**: last indoor reading and state per zone (`alert` = open Issue, `warning` = within 90% of the limit). The official dataset has no indoor zones, so it returns `[]`; the demo dataset returns 12 zones.
+```bash
+$A $B/humidity/status          # official: []
+```
+
+**`GET /humidity/readings?location=<uid>&hours=24`** (`hours` 1-720): readings, ascending. On the official dataset the location can be the warehouse, which holds the weather points; `404` for an unknown location.
+```bash
+$A "$B/humidity/readings?location=LOC-WARE-001&hours=1"
+```
+```json
+[{"ts":"2026-12-11T23:00:00Z","relativeHumidity":73,"temperature":4},{"ts":"2026-12-12T00:00:00Z","relativeHumidity":71,"temperature":3.1}, ...]
+```
+
+**`POST /humidity/readings`**: one reading or an array (max 1,000), `relativeHumidity` 0-100, `ts` default now. Returns the issue actions this call caused. Demo example: three consecutive readings above the zone limit open an Issue.
+```bash
+$A -X POST $B/humidity/readings -H 'Content-Type: application/json' -d '{"location":"LOC-WARE-001","relativeHumidity":150}'
+# {"error":"reading[0]: location and sensorId (strings) required"}   (400)
+```
+Demo dataset: `{"location":"CC-LOC-DRYB","sensorId":"S-DRYB-1","relativeHumidity":72.5}` three times answers `{"saved":1,"alerts":[{"action":"created", ...}]}` on the third call.
+
+### SCO APIs the page reads (`/api/SC`)
+
+```bash
+K=$S/scbi/v1/kpi/values
+$A "$K/SupplierOnTimeRate?expandDimension=supplier"   # {"label":"Cocoa Ridge Chocolatiers","value":68,"details":{"rawValue":185,"baseValue":276}}, ...
+$A "$K/SupplierFillRate?expandDimension=supplier"     # {"label":"Cocoa Ridge Chocolatiers","value":91.39}, ...
+$A "$K/SupplierInboundAtRisk"                          # {"label":"kpi","value":34,"details":{"rawValue":37,"baseValue":110}}
+$A "$K/WarehouseHumidityPeak72h?expandDimension=warehouse"   # {"label":"CrunchCo Distribution Center","value":98}
+$A "$K/LateSalesOrders"; $A "$K/ExpiringInventoryPct"; $A "$K/RevenueByProduct"
+$A "$S/scbi/v1/kpi/definitions"                        # our 13 definitions, see src/kpi/
+$A "$S/scdata/v1/issues?status=open&pageSize=1000"
+```
+
+## Running the tests
+
+Run inside the container, against whichever dataset is loaded (checks that fit only one dataset report *skipped* on the other):
+
+```bash
+docker exec -i crunchco-iris iris session IRIS <<'EOF'
+zn "SC"
+set ^UnitTestRoot="/home/irisowner/crunchco/src/cls/"
+do ##class(%UnitTest.Manager).RunTest("CrunchCo/Tests","/nodelete/noload")
+halt
+EOF
+```
+
+Suites: Brief (allocation through the BOM, ranking, issue close, BI dashboard widgets), Humidity (sensor rule, Open-Meteo parsing, spells, issue dedupe/refresh/close, KPI, offline fallback, forecast and refresh), Inventory, Lots (21-day rule and boundary), KPI, Loader, Warehouse. On the **official** dataset the four demo-only tests skip (`TestLateSuppliersRankWorse`, `TestDemoData`, `TestHumidityExcursion`, `TestWarehousePersonas`) and the demo-only parts of the Loader, KPI and Warehouse suites; with `FRESHHOLD_DATASET=demo` the official-only checks skip instead. The loader tests re-run the loader (a few seconds).
+
+Last run, official dataset: `All PASSED`: 7 suites, 60 tests (56 passed, 4 skipped as demo-only, 0 failed), 497 assertions passed. Demo dataset: `All PASSED`.
+
+## IPM install
+
+`module.xml` is the package `freshhold` 1.1.0: classes, both web apps, the datasets (`src/data/official`, `demo`, `weather`), the KPI definitions (`src/kpi`), the Analytics switch (`DeepSeeEnabled` on `/csp/sc`) and the daily expiry task. It needs a namespace that has SCO, so install it in `SC`.
+
+The SCO image does not include IPM and pre-maps `%IPM.*` to `IRISSYS` from `SC` and `USER`; running the IPM installer inside `SC` fails. Install IPM **in `%SYS`** and map it into `SC`:
+
+```
+zn "%SYS"
+set r=##class(%Net.HttpRequest).%New(),r.Server="pm.community.intersystems.com",r.SSLConfiguration="ISC.FeatureTracker.SSL.Config"
+do r.Get("/packages/zpm/latest/installer"),$system.OBJ.LoadStream(r.HttpResponse.Data,"c")
+zpm "enable -map -ns SC"
+
+zn "SC"
+zpm "load /path/to/Freshhold -v"
+do ##class(CrunchCo.Setup.Loader).Run()
+```
+
+Verified (module 1.1.0, throwaway container from the pristine `supplychainorchestrator-community:2026.1-1.7.3` image, IPM 0.10.11): IPM install in `%SYS`, `enable -map -ns SC`, `zpm "load ..."` (Compile, Configure, Activate all SUCCESS), then `Loader.Run()`; the API routes answer 200, the page is served and the BI dashboard viewer answers 200. The module sets no passwords: **before `Loader.Run()` set the `_SYSTEM` password to `SYS`** (`iris.script` does it for Docker, and the Loader calls the SCO APIs as `_SYSTEM`; without it the loader stops with HTTP 401). The Docker flow does not use IPM; `Loader.Root()` finds the data folder (`/home/irisowner/crunchco/` in Docker, or `^CrunchCo("root")` set by the module). On an IPM install `/crunchco/` has no redirect: open `/crunchco/index.html`.
+
+## Limitations and known issues
+
+- **Demo credentials.** `iris.script` sets `_SYSTEM`, `SuperUser` and `Admin` to `SYS` because the community image ships with unusable passwords. Basic auth over plain HTTP: do not expose it. `Admin` cannot call SCO APIs.
+- **Loading is SQL, not REST.** SCO's bulk upload answers "Upload type not supported" in the community edition, so the Loader inserts with prepared SQL into `SC_Data.*` (REST only for the custom attribute, KPI definitions and issues). SCO lists return at most 1,000 rows per page (`pageSize`, `pageIndex`).
+- **SCO KPI quirks.** Percentage KPIs are rounded up. A percentage KPI split by supplier answers HTTP 500 (`<DIVIDE>`) when one supplier in the slice has no delivered shipment, and an unknown `kpiFilter` value also gives 500; `GET /suppliers` works around the first. SCO never evaluates KPI thresholds, so "lower is worse" for on-time and fill rate is our convention, applied by the page. `kpiissues` raises one Issue per late shipment (673 on the official data), not one per supplier.
+- **No received quantity in SCO**: fill rate uses `quantityShipped`.
+- **Store orders carry no warehouse**, so `?warehouse=` on the brief filters stock and inbound shipments only. A lot without expiration date is left out of the brief.
+- **Cube build speed.** `SupplierDeliveryCube` and `FillRateCube` call a Python helper per fact; fine at 3,000 rows (a few seconds), slow for millions.
+- **Humidity.** The forecast covers the next 72 hours only; weather older than 24 hours before the business time is not kept. A warehouse needs coordinates and, for offline use, a recorded fixture. `HumidityCube` is rebuilt after each weather ingest, indoor sensor readings enter it at the next one. The official dataset has no indoor zones, so the zone rule is exercised only on the demo dataset.
+- **Official data has no lot numbers.** Lots are named by product, best-before day and quantity (114 of 120 are unique by product and day; the quantity separates the rest).
+- **BI dashboard** needs `DeepSeeEnabled` on `/csp/sc` (set by `iris.script` and, for IPM, by the module). Its pivots are static snapshots of the cubes at load time, except the issue pivot, which is rebuilt when an issue is closed from the page.
+- **IPM on the SCO image** must be installed in `%SYS` and mapped (see above).
+- The Docker health check and the loader assume the default port 52773.
+
+## Data sources and licenses
+
+- **Official dataset**: the contest's CrunchCo "Holiday Rush" data, MIT License, Copyright (c) 2026 InterSystems Corporation, commit `90f15b9` (see `src/data/official/README.md`). The CSV files are loaded unchanged; `mapping.json` maps their columns to SCO attributes.
+- **Weather**: [Open-Meteo.com](https://open-meteo.com/), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The recorded fixtures in `src/data/weather/` are Open-Meteo responses (official: Harrisburg, recorded 2026-12-07 for 2026-12-10..15); keep the attribution when redistributing.
+- **Demo dataset**: generated by `src/data/generate.py` (fixed seed), our own work.
+- **Font**: Plus Jakarta Sans, SIL Open Font License 1.1 (`web/fonts/OFL.txt`).
+- **Freshhold code**: GNU General Public License v3.0, see [LICENSE](LICENSE).
+
+## Contest requirements
+
+- [x] Uses `intersystems/supplychainorchestrator-community:2026.1-1.7.3` (Dockerfile `ARG IMAGE`)
+- [x] Open source on GitHub, GPL v3: https://github.com/m0nt0/Freshhold
+- [x] Task 1: supplier on-time KPI (Analytics Cube, Business KPI)
+- [x] Task 2: next-expiring lot API (`/lots/next`, IRIS REST)
+- [x] Task 3: humidity alerts (Data Integration production, Business KPI, Issue Management)
+- [x] Task 4: warehouse dashboard (Analytics Cube, Business KPI, Dashboard)
+- [x] Works from a clean clone with `docker compose up -d --build`
+- [x] Automated tests (`%UnitTest`)
+
+## Bonus table
+
+| Bonus | Points | Claimed | Evidence |
+|---|---|---|---|
+| Build your own dataset | 3 | Yes | Three-warehouse demo dataset with generator: `src/data/demo/`, `src/data/generate.py`, `FRESHHOLD_DATASET=demo` ([Quick start](#quick-start)) |
+| Business Intelligence visualization | 3 | Yes | IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`, [screenshot](docs/screenshots/bi-dashboard.jpg) |
+| Embedded Python | 3 | Yes | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](#architecture)) |
+| Docker container usage | 2 | Yes | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` |
+| IPM package deployment | 2 | Yes | `module.xml` 1.1.0, install verified on the SCO image ([IPM install](#ipm-install)) |
+| Online demo | 2 | Not yet | |
+| Implement a Community idea | 4 | No | |
+| Find a bug in Supply Chain Orchestrator | 2 + 1 | Yes | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) |
+| Complete the survey | 1 | Pending | |
+| First article on Developer Community | 2 | Pending | link to be added |
+| Second article on Developer Community | 1 | Pending | link to be added |
+| Demo video | 3 | Yes | [youtu.be/-sn15SwLkjQ](https://youtu.be/-sn15SwLkjQ), 3:27 |

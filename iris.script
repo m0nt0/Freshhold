@@ -1,0 +1,16 @@
+zn "%SYS"
+// community image ships with expired default passwords: set a known demo password
+set p("Password")="SYS", p("ChangePassword")=0
+for n="_SYSTEM","SuperUser","Admin" { do ##class(Security.Users).Modify(n,.p) }
+// REST API (Basic auth, same as SCO APIs) and static dashboard
+kill w set w("NameSpace")="SC", w("DispatchClass")="CrunchCo.API.REST", w("AutheEnabled")=32
+do:'##class(Security.Applications).Exists("/api/crunchco/v1") ##class(Security.Applications).Create("/api/crunchco/v1",.w)
+// static files only (no data): unauthenticated, the page asks for credentials for the APIs
+kill w set w("NameSpace")="SC", w("Path")="/home/irisowner/crunchco/web/", w("AutheEnabled")=64, w("ServeFiles")=1, w("ServeFilesTimeout")=0
+do:'##class(Security.Applications).Exists("/crunchco") ##class(Security.Applications).Create("/crunchco",.w)
+// Analytics (DeepSee) pages of the SC web app answer 403 until DeepSeeEnabled is set; the "Freshhold/Monday Morning" BI dashboard needs them
+kill w do ##class(Security.Applications).Get("/csp/sc",.w) set w("DeepSeeEnabled")=1 do ##class(Security.Applications).Modify("/csp/sc",.w)
+zn "SC"
+do $system.OBJ.LoadDir("/home/irisowner/crunchco/src/cls","ck",,1)
+do ##class(CrunchCo.Inventory.ExpiryAlert).Install()
+halt

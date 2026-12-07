@@ -1,0 +1,496 @@
+openapi: 3.0.3
+info:
+  title: Freshhold API (CrunchCo Distribution)
+  version: "1.1.0"
+servers:
+  - url: http://localhost:52773/api/crunchco/v1
+security:
+  - basicAuth: []
+paths:
+  /warehouses:
+    get:
+      summary: Per-warehouse summary (zones, expiry buckets, supplier KPIs read through the SCO KPI framework, open issues)
+      responses:
+        "200":
+          description: One row per warehouse, ordered by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/Warehouse"}
+  /brief:
+    get:
+      summary: "Today brief: one headline and 3-6 ranked actions (call first, late store orders through the BOM, humidity, expiry, pack first)"
+      parameters:
+        - {name: warehouse, in: query, required: false, schema: {type: string}, description: "Warehouse uid; stock and inbound shipments are limited to it (store orders are not tied to a warehouse)"}
+      responses:
+        "200":
+          description: Deterministic for the same data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  asOf: {type: string, example: "2026-12-11 23:59:59"}
+                  warehouse: {type: string, nullable: true}
+                  headline: {type: string}
+                  actions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        priority: {type: string, enum: [act-now, watch, ok]}
+                        area: {type: string, enum: [supplier, orders, humidity, expiry, pack]}
+                        title: {type: string}
+                        detail: {type: string, description: "The why, with numbers"}
+                        ref: {type: string, description: "SCO issue uid, or Object/uid"}
+                        actions:
+                          type: array
+                          description: "Buttons that close the SCO issue `issueId` through POST /issues/{uid}/close"
+                          items:
+                            type: object
+                            properties: {label: {type: string}, issueId: {type: string}, note: {type: string}}
+                  lateOrders:
+                    type: object
+                    description: "Late store orders (not fully shipped, committed ship date before asOf) allocated oldest first against lots with at least 21 days of life"
+                    properties:
+                      total: {type: integer}
+                      packNow: {type: integer}
+                      waiting: {type: integer}
+                      valueWaiting: {type: number}
+                      pack: {type: array, items: {type: object}}
+                      wait: {type: array, items: {type: object, description: "order, customer, due, daysLate, value, component, missing"}}
+                      blocking: {type: array, items: {type: object, description: "component, orders blocked, shortQty, inbound shipment (supplier, due, daysLate, qty, covers)"}}
+                  stock:
+                    type: object
+                    properties: {onHand: {type: number}, cannotShip: {type: number}, cannotShipPct: {type: number}, lots: {type: integer}, cannotShipLots: {type: integer}}
+        "404": {$ref: "#/components/responses/UnknownWarehouse"}
+  /kpis:
+    get:
+      summary: "Task 4 Business KPIs read through the SCO KPI framework: ExpiringInventoryPct, LateSalesOrders, RevenueByProduct"
+      parameters:
+        - {name: warehouse, in: query, required: false, schema: {type: string}, description: "Filters expiringInventoryPct only (orders and revenue are network wide)"}
+      responses:
+        "200":
+          description: KPI values
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  expiringInventoryPct: {type: number, nullable: true, description: "% of on-hand quantity expired or with fewer than 21 days left"}
+                  lateSalesOrders: {type: integer}
+                  revenueTotal: {type: number}
+                  currency: {type: string}
+                  revenueByProduct: {type: array, items: {type: object, properties: {product: {type: string}, revenue: {type: number}}}}
+        "404": {$ref: "#/components/responses/UnknownWarehouse"}
+  /issues/{uid}/close:
+    post:
+      summary: Close an open SCO issue (scbi closeissue), then record the note, the user and the time in resolutionNote / resolutionUser
+      parameters:
+        - {name: uid, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {note: {type: string, maxLength: 200}}
+      responses:
+        "200":
+          description: Closed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {uid: {type: string}, closed: {type: boolean}, resolutionNote: {type: string, example: "Called Cocoa Ridge (by _SYSTEM, 2026-12-11 08:15 UTC)"}}
+        "400": {description: "Body is not a JSON object, or note too long"}
+        "404": {description: Unknown issue}
+        "409": {description: Issue is not open}
+  /suppliers:
+    get:
+      summary: Late rate, on-time rate, average delay and fill figures per supplier, read through the SCO KPI framework
+      description: >-
+        SCO answers HTTP 500 for a percentage KPI split by supplier when one supplier in the
+        filtered slice has no delivered shipment (division by zero). This route then asks SCO
+        supplier by supplier; a supplier without delivered shipments gets null for lateRate, onTimeRate and avgDelayDays.
+      parameters:
+        - {$ref: "#/components/parameters/warehouse"}
+      responses:
+        "200":
+          description: One row per supplier with shipments in the slice
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    supplier: {type: string}
+                    lateRate: {type: number, nullable: true, description: "% of delivered shipments that arrived after the committed time"}
+                    onTimeRate: {type: number, nullable: true, description: "% of delivered shipments that arrived on or before the committed time (SupplierOnTimeRate)"}
+                    avgDelayDays: {type: number, nullable: true}
+                    fillRate: {type: number, nullable: true, description: "SupplierFillRate: % of the ordered quantity (lines in scope) already delivered; goods in transit are not delivered"}
+                    inTransitRate: {type: number, nullable: true, description: "SupplierInTransitRate: % of the ordered quantity in shipments not yet arrived"}
+                    projectedFillRate: {type: number, nullable: true, description: "fillRate + inTransitRate: the fill rate if everything in transit arrives"}
+                    orderedQty: {type: number, nullable: true}
+                    deliveredQty: {type: number, nullable: true}
+                    inTransitQty: {type: number, nullable: true}
+        "404": {$ref: "#/components/responses/UnknownWarehouse"}
+  /inventory/next-expiring:
+    get:
+      summary: Lots expiring within N days (FEFO order, quantity > 0, includes already expired)
+      parameters:
+        - {name: days, in: query, schema: {type: integer, minimum: 0, maximum: 3650, default: 30}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 1000, default: 50}}
+        - {name: location, in: query, description: Location uid, schema: {type: string}}
+        - {name: product, in: query, description: Product uid, schema: {type: string}}
+        - {$ref: "#/components/parameters/warehouse"}
+      responses:
+        "200":
+          description: Lots ordered by expirationDate, lotNumber
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/ExpiringLot"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "404": {$ref: "#/components/responses/UnknownWarehouse"}
+  /lots/next:
+    get:
+      summary: The in-stock lot of an item that expires next and can still ship (FEFO)
+      description: >-
+        Eligible = quantity > 0, has an expiration date, and expiration day >= asOf + minDays (day granularity:
+        a lot expiring exactly on day minDays ships). Earliest expiration wins; ties by quantity desc, then uid.
+        Every other lot with stock is listed in `skipped` with the reason. With `quantity`, `pickPlan` lists the
+        eligible lots in FEFO order until the quantity is covered, plus the `shortfall`.
+      parameters:
+        - {name: item, in: query, required: true, description: "Product uid, or exact product name (case-insensitive)", schema: {type: string}}
+        - {name: asOf, in: query, description: "Business date, default = CrunchCo.Config.AsOf() (official dataset: 2026-12-11)", schema: {type: string, format: date}}
+        - {name: minDays, in: query, schema: {type: integer, minimum: 0, maximum: 365, default: 21}}
+        - {$ref: "#/components/parameters/warehouse"}
+        - {name: quantity, in: query, description: Units needed; adds pickPlan, schema: {type: number, exclusiveMinimum: 0}}
+      responses:
+        "200":
+          description: lot is null when nothing eligible is in stock
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  item: {type: string}
+                  itemName: {type: string}
+                  asOf: {type: string, format: date}
+                  minDays: {type: integer}
+                  cutoff: {type: string, format: date, description: asOf + minDays}
+                  warehouse: {type: string, nullable: true}
+                  lot:
+                    nullable: true
+                    allOf: [{$ref: "#/components/schemas/Lot"}]
+                  skipped:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        inventoryId: {type: string}
+                        quantity: {type: number}
+                        expirationDate: {type: string, nullable: true}
+                        daysLeft: {type: integer, nullable: true}
+                        reason: {type: string, enum: [expired, "expires within N days", no expiration date]}
+                  pickPlan:
+                    type: object
+                    description: Only with quantity
+                    properties:
+                      quantity: {type: number}
+                      lots:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            inventoryId: {type: string}
+                            lotNumber: {type: string}
+                            locationId: {type: string}
+                            quantity: {type: number, description: units taken from this lot}
+                            expirationDate: {type: string}
+                            daysLeft: {type: integer}
+                      shortfall: {type: number}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "404":
+          description: Unknown item or warehouse
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: {type: string}
+  /inventory/expiry-summary:
+    get:
+      summary: Counts of expired / critical (0-7d) / warning (8-30d) lots, total and per location
+      parameters:
+        - {$ref: "#/components/parameters/warehouse"}
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  expired: {type: integer}
+                  critical: {type: integer}
+                  warning: {type: integer}
+                  byLocation:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        locationId: {type: string}
+                        locationName: {type: string}
+                        expired: {type: integer}
+                        critical: {type: integer}
+                        warning: {type: integer}
+        "404": {$ref: "#/components/responses/UnknownWarehouse"}
+  /humidity/readings:
+    post:
+      summary: Ingest humidity readings (one object or an array, max 1000) and evaluate the alert rule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/Reading'
+                - type: array
+                  maxItems: 1000
+                  items: { $ref: '#/components/schemas/Reading' }
+      responses:
+        '201':
+          description: Saved (through the Freshhold production). `alerts` lists the SCO issue actions this call caused; `mode` is empty for sensor readings.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  saved: { type: integer }
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        action: { type: string, enum: [created, refreshed, closed] }
+                        location: { type: string }
+                        issueId: { type: string }
+                        description: { type: string }
+        '400': { description: 'Validation error, body {"error": "..."}' }
+    get:
+      summary: Readings of a zone for the last N hours, ascending
+      parameters:
+        - { name: location, in: query, required: true, schema: { type: string } }
+        - { name: hours, in: query, schema: { type: integer, minimum: 1, maximum: 720, default: 24 } }
+      responses:
+        '200':
+          description: Readings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ts: { type: string, format: date-time }
+                    relativeHumidity: { type: number }
+                    temperature: { type: number }
+        '400': { description: invalid location or hours }
+        '404': { description: unknown location }
+  /humidity/status:
+    get:
+      summary: Per-zone last reading and state (alert = open SCO humidity issue, warning = last reading >= 90% of max)
+      parameters:
+        - {$ref: "#/components/parameters/warehouse"}
+      responses:
+        '200':
+          description: Zones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    locationId: { type: string }
+                    locationName: { type: string }
+                    warehouseId: { type: string }
+                    warehouseName: { type: string }
+                    maxHumidity: { type: number }
+                    lastReading:
+                      type: object
+                      properties:
+                        ts: { type: string, format: date-time }
+                        relativeHumidity: { type: number }
+                        temperature: { type: number }
+                    state: { type: string, enum: [ok, warning, alert] }
+                    openIssueId: { type: string }
+        '404': { $ref: '#/components/responses/UnknownWarehouse' }
+  /humidity/forecast:
+    get:
+      summary: Open-Meteo relative-humidity forecast of a warehouse for the next N hours from the business time, with thresholds, peak, spell and open issue
+      description: >
+        Without `warehouse`, an array with one such object per warehouse that has weather points. Thresholds come from the KPI
+        definition WarehouseHumidityPeak72h (watching 75, warning 85). `state`: alert (peak >= warning), warning (peak >= watching),
+        ok; `spell` is the run of hours at or above the warning level around the peak. `dataSource` is `open-meteo` (live) or `recorded` (offline fixture).
+      parameters:
+        - {$ref: "#/components/parameters/warehouse"}
+        - { name: hours, in: query, schema: { type: integer, minimum: 1, maximum: 168, default: 72 } }
+      responses:
+        '200':
+          description: One forecast object (with warehouse) or an array of them
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Forecast'
+                  - type: array
+                    items: { $ref: '#/components/schemas/Forecast' }
+        '400': { description: invalid hours }
+        '404': { $ref: '#/components/responses/UnknownWarehouse' }
+  /humidity/refresh:
+    post:
+      summary: One weather ingest now (the WeatherService host of the production), then the alert rule
+      description: Live from Open-Meteo, falling back to the recorded fixture on any network error. Replaces the weather points of each warehouse (idempotent).
+      responses:
+        '200':
+          description: One entry per warehouse
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    mode: { type: string, enum: [live, recorded] }
+                    saved: { type: integer }
+                    alerts:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          action: { type: string, enum: [created, refreshed, closed] }
+                          location: { type: string }
+                          issueId: { type: string }
+                          description: { type: string }
+        '500': { description: 'Ingest failed, body {"error": "..."}' }
+components:
+  parameters:
+    warehouse:
+      name: warehouse
+      in: query
+      description: Warehouse uid (Location of type warehouse). Omitted = all warehouses. Unknown uid gives 404.
+      schema: {type: string}
+  securitySchemes:
+    basicAuth: {type: http, scheme: basic}
+  responses:
+    BadRequest:
+      description: Invalid parameter
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: {type: string}
+    UnknownWarehouse:
+      description: Unknown warehouse uid
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: {type: string}
+  schemas:
+    Lot:
+      type: object
+      properties:
+        inventoryId: {type: string}
+        lotNumber: {type: string, description: "May be empty (official data: the inventory id)"}
+        locationId: {type: string}
+        locationName: {type: string}
+        warehouseId: {type: string}
+        quantity: {type: number}
+        expirationDate: {type: string}
+        daysLeft: {type: integer, description: calendar days from asOf to the expiration day}
+    Forecast:
+      type: object
+      properties:
+        warehouseId: { type: string }
+        warehouseName: { type: string }
+        asOf: { type: string, description: 'Business time, UTC "YYYY-MM-DD HH:MM:SS"' }
+        hours: { type: integer }
+        thresholds:
+          type: object
+          properties:
+            watching: { type: number }
+            warning: { type: number }
+        peak: { type: number, nullable: true }
+        peakAt: { type: string, format: date-time, nullable: true }
+        state: { type: string, enum: [none, ok, warning, alert] }
+        spell:
+          type: object
+          nullable: true
+          properties:
+            start: { type: string, format: date-time }
+            end: { type: string, format: date-time }
+            hoursAbove: { type: integer }
+        openIssueId: { type: string }
+        dataSource: { type: string, nullable: true, enum: [open-meteo, recorded] }
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              ts: { type: string, format: date-time }
+              relativeHumidity: { type: number }
+              temperature: { type: number, nullable: true }
+    Warehouse:
+      type: object
+      properties:
+        warehouseId: {type: string}
+        name: {type: string}
+        city: {type: string}
+        country: {type: string}
+        zones: {type: integer}
+        zonesInAlert: {type: integer, description: Zones with an open humidity issue}
+        expired: {type: integer}
+        critical: {type: integer}
+        warning: {type: integer}
+        lateRate: {type: number, description: "SupplierLateDeliveryRate for this warehouse, percent (SCO KPI value)"}
+        avgDelayDays: {type: number, description: "SupplierAvgDelayDays for this warehouse (2 decimals)"}
+        fillRate: {type: number, description: "SupplierFillRate for this warehouse: delivered / ordered quantity, percent (2 decimals)"}
+        inTransitRate: {type: number, description: "SupplierInTransitRate for this warehouse, percent (2 decimals)"}
+        projectedFillRate: {type: number, description: "fillRate + inTransitRate, percent (2 decimals)"}
+        orderedQty: {type: number}
+        deliveredQty: {type: number}
+        inTransitQty: {type: number}
+        openIssues: {type: integer, description: Open SCO issues impacting this warehouse (humidity, expiry, KPI)}
+    Reading:
+      type: object
+      required: [location, sensorId, relativeHumidity]
+      properties:
+        location: { type: string, description: SCO Location uid }
+        sensorId: { type: string }
+        ts: { type: string, format: date-time, description: defaults to now (UTC) }
+        relativeHumidity: { type: number, minimum: 0, maximum: 100 }
+        temperature: { type: number }
+    ExpiringLot:
+      type: object
+      properties:
+        inventoryId: {type: string, description: SCO ProductInventory uid (the impactedObjectId of expiry issues)}
+        productId: {type: string}
+        productName: {type: string}
+        locationId: {type: string}
+        locationName: {type: string}
+        warehouseId: {type: string}
+        warehouseName: {type: string}
+        lotNumber: {type: string}
+        quantity: {type: number}
+        expirationDate: {type: string, format: date-time}
+        daysToExpiry: {type: integer, description: Negative if already expired}
+        status: {type: string, enum: [expired, critical, warning]}

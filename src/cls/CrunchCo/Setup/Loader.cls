@@ -1,0 +1,285 @@
+/// Loads the dataset into SC_Data.* with prepared SQL INSERTs (the REST per-record POST of the first version was ~100x slower).
+/// Dataset: CrunchCo.Config.Dataset(), either "official" (src/data/official/*.csv, mapped by mapping.json, dates as they are,
+/// business date pinned to 2026-12-11) or "demo" (src/data/demo/*.json, dates shifted so the data anchor is now).
+/// Every loaded uid is recorded in ^CrunchCo("loaded",table,uid): the wipe deletes exactly those (plus our own issues), nothing else.
+Class CrunchCo.Setup.Loader
+{
+
+/// Folder holding src/data and src/kpi: Docker default, or ^CrunchCo("root") (set by the IPM module).
+ClassMethod Root() As %String
+{
+    Quit $get(^CrunchCo("root"),"/home/irisowner/crunchco/")
+}
+
+/// Called by module.xml (IPM) after copying src/data and src/kpi under <root>.
+ClassMethod SetRoot(root As %String)
+{
+    Set ^CrunchCo("root") = root
+}
+
+/// Called by module.xml (IPM): the Analytics pages of the SC web app answer 403 until DeepSeeEnabled is set (iris.script does it for Docker).
+ClassMethod EnableAnalytics()
+{
+    New $namespace
+    Set $namespace = "%SYS"
+    Kill p
+    If ##class(Security.Applications).Get("/csp/sc", .p) {
+        Set p("DeepSeeEnabled") = 1
+        Do ##class(Security.Applications).Modify("/csp/sc", .p)
+    }
+}
+
+/// Parent -> child; the wipe runs in reverse. Every table either dataset can fill.
+ClassMethod Tables() As %String
+{
+    Quit "Location,Supplier,Customer,Carrier,Product,ProductSupplier,BOM,ProductInventory,InventoryThreshold,PurchaseOrder,PurchaseOrderLine,SupplyShipment,SupplyShipmentLine,SalesOrder,SalesOrderLine,SalesShipment,SalesShipmentLine,DemandPlan"
+}
+
+/// Demo JSON files (keys are SCO attribute names already).
+ClassMethod DemoFiles() As %String
+{
+    Quit "Location=locations,Supplier=suppliers,Customer=customers,Product=products,BOM=boms,ProductSupplier=productsuppliers,ProductInventory=productinventories,PurchaseOrder=purchaseorders,PurchaseOrderLine=purchaseorderlines,SupplyShipment=supplyshipments,SupplyShipmentLine=supplyshipmentlines,SalesOrder=salesorders,SalesOrderLine=salesorderlines"
+}
+
+/// Load (or skip when the official data is already there), rebuild cubes and KPIs, raise alerts. run(1) forces a reload.
+/// Returns %Status.
+ClassMethod Run(force As %Boolean = 0) As %Status [ Language = python ]
+{
+    import iris, os, time, json
+    me = iris.cls(__name__)
+    t0 = time.time()
+    try:
+        # marker for the docker healthcheck: present only after a complete load
+        if os.path.exists("/tmp/crunchco.loaded"): os.remove("/tmp/crunchco.loaded")
+        ds = iris.cls("CrunchCo.Config").Dataset()
+        if ds not in ("official", "demo"): raise ValueError("dataset must be official or demo, got " + ds)
+        g = iris.gref("^CrunchCo")
+        me.EnsureAttribute()
+        # official data is static: reload only when missing or another dataset was loaded; demo dates shift, so it always reloads
+        if not force and ds == "official" and g.get(["loadedDataset"]) == ds and me.Present():
+            print("official dataset already loaded, skipping reload")
+        else:
+            print("dataset:", ds)
+            me.Wipe()
+            me.Load(ds)
+            me.BuildCubes()
+            me.LoadKpis()
+        # humidity: our items in the SCO production, one weather ingest now (offline: recorded fixtures), then zone alerts (demo)
+        try:
+            iris.cls("CrunchCo.Humidity.Setup").Install()
+            for r in json.loads(iris.cls("CrunchCo.Humidity.Weather").Refresh()): print("weather", r["mode"], r["saved"], "readings,", len(r["alerts"]), "issue action(s)")
+            iris.cls("CrunchCo.Alert.HumidityService").Install()
+        except Exception as ex:
+            print("humidity pipeline WARNING: %s: %s" % (type(ex).__name__, ex))
+        print("expiry issues:", iris.cls("CrunchCo.Inventory.ExpiryAlert").Run())
+        # after the issues exist: the issue cube and the Analytics dashboard
+        try: print("BI dashboard:", iris.cls("CrunchCo.BI.Dashboard").Install())
+        except Exception as ex: print("BI dashboard WARNING: %s: %s" % (type(ex).__name__, ex))
+        with open("/tmp/crunchco.loaded", "w") as f: f.write(iris.cls("CrunchCo.Config").AsOf() + "\n")
+        print("loader done in %.1fs" % (time.time() - t0))
+        return 1
+    except Exception as ex:
+        import traceback
+        traceback.print_exc()
+        print("LOADER ERROR: %s: %s" % (type(ex).__name__, ex))
+        return iris.cls("%SYSTEM.Status").Error(5001, "%s: %s" % (type(ex).__name__, ex))
+}
+
+/// 1 when every table of the last load still has at least the rows loaded.
+ClassMethod Present() As %Boolean [ Language = python ]
+{
+    import iris
+    g = iris.gref("^CrunchCo")
+    n = 0
+    for t in iris.cls(__name__).Tables().split(","):
+        want = g.get(["loaded", t]) or 0
+        if want and list(iris.sql.exec("SELECT COUNT(*) FROM SC_Data." + t))[0][0] < want: return 0
+        n += want
+    return 1 if n else 0
+}
+
+/// Create Location.maxHumidity (Numeric) via the scmodel API only when the column is missing.
+ClassMethod EnsureAttribute() [ Language = python ]
+{
+    import iris
+    if list(iris.sql.exec("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='SC_Data' AND TABLE_NAME='Location' AND COLUMN_NAME='maxHumidity'")): return
+    iris.cls(__name__).Call("POST", "scmodel/v1/attributes/Location", '{"name":"maxHumidity","dataType":"Numeric"}')
+    print("created attribute maxHumidity")
+}
+
+/// Wipe what the last load inserted (uids in ^CrunchCo("loaded")), our own issues, and the humidity readings.
+ClassMethod Wipe() [ Language = python ]
+{
+    import iris
+    g = iris.gref("^CrunchCo")
+    def delete(st, *args):  # a DELETE that finds no row raises SQLCODE 100
+        try: st.execute(*args)
+        except Exception as e:
+            if getattr(e, "sqlcode", None) != 100: raise
+    # KPI issues have GUID uids; ours (humidity, expiry) start with CC-
+    delete(iris.sql.prepare("DELETE FROM SC_Data.Issue WHERE triggerType='KPI' OR uid %STARTSWITH 'CC-'"))
+    tables = iris.cls(__name__).Tables().split(",")
+    # first run after the REST-based loader (no record yet): it owned the CC-* uids of these tables
+    legacy = g.get(["loadedDataset"]) is None
+    for t in reversed(tables):
+        if legacy and t in ("Location", "Supplier", "Product", "ProductSupplier", "ProductInventory", "PurchaseOrder", "PurchaseOrderLine", "SupplyShipment", "SupplyShipmentLine"):
+            delete(iris.sql.prepare("DELETE FROM SC_Data." + t + " WHERE uid %STARTSWITH 'CC-'"))
+        st = iris.sql.prepare("DELETE FROM SC_Data." + t + " WHERE uid = ?")
+        k = g.order(["loaded", t, ""])
+        while k is not None:
+            delete(st, k)
+            k = g.order(["loaded", t, k])
+        g.kill(["loaded", t])
+    g.kill(["loadedDataset"])
+    iris.cls("CrunchCo.Data.HumidityReading")._KillExtent()
+}
+
+/// Load every table of the dataset, verify row counts, record uids and the business date.
+ClassMethod Load(ds As %String) [ Language = python ]
+{
+    import iris, json, time
+    from datetime import datetime, timedelta, timezone
+    me = iris.cls(__name__)
+    g = iris.gref("^CrunchCo")
+    delta = 0
+    if ds == "official":
+        g["asOf"] = "2026-12-11 23:59:59"  # end of the snapshot day: everything up to Dec 11 has happened
+    else:
+        g.kill(["asOf"])  # AsOf() = real clock
+        now = datetime.now(timezone.utc)
+        delta = int((now.replace(minute=0, second=0, microsecond=0) - datetime(2026, 12, 6, 12, tzinfo=timezone.utc)).total_seconds())
+    def cell(v, dtype):  # one value for an INFORMATION_SCHEMA column type; empty -> NULL
+        if v is None or v == "": return None
+        if dtype == "timestamp":
+            s = str(v).strip().replace("T", " ").rstrip("Z")
+            return s + " 00:00:00" if len(s) == 10 else s
+        if dtype in ("numeric", "double", "decimal"): return float(v)
+        if dtype in ("integer", "bigint", "smallint"): return int(float(v))
+        if dtype == "bit": return 1 if str(v).strip().upper() in ("1", "YES", "TRUE", "Y") else 0
+        return str(v)
+    report = []
+    for t in me.Tables().split(","):
+        rows = me.Rows(ds, t, delta)
+        if not rows: continue
+        meta = {r[0]: r[1] for r in iris.sql.exec("SELECT COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='SC_Data' AND TABLE_NAME=?", t)}
+        attrs = list(dict.fromkeys(a for r in rows for a in r))
+        bad = [a for a in attrs if a not in meta]
+        if bad: raise ValueError(t + ": not SC_Data columns: " + ", ".join(bad))
+        stmts = {}  # one INSERT per set of non-empty columns: SQL NULL is rejected by SCO's DateTime validation, an omitted column is not
+        before = list(iris.sql.exec("SELECT COUNT(*) FROM SC_Data." + t))[0][0]
+        iris.sql.exec("START TRANSACTION")
+        try:
+            for r in rows:
+                v = {a: cell(r.get(a), meta[a]) for a in attrs}
+                cols = tuple(a for a in attrs if v[a] is not None)
+                if cols not in stmts:
+                    stmts[cols] = iris.sql.prepare('INSERT INTO SC_Data.%s (%s) VALUES (%s)' % (t, ",".join('"%s"' % a for a in cols), ",".join("?" * len(cols))))
+                stmts[cols].execute(*[v[a] for a in cols])
+            iris.sql.exec("COMMIT")
+        except Exception:
+            iris.sql.exec("ROLLBACK")
+            raise
+        after = list(iris.sql.exec("SELECT COUNT(*) FROM SC_Data." + t))[0][0]
+        if after - before != len(rows): raise RuntimeError("%s: loaded %d rows, expected %d" % (t, after - before, len(rows)))
+        for r in rows: g["loaded", t, r["uid"]] = ""
+        g["loaded", t] = len(rows)
+        report.append("%-20s %6d rows" % (t, len(rows)))
+    if ds == "demo": report.append("%-20s %6d rows" % ("HumidityReading", me.LoadHumidity(delta)))
+    g["loadedDataset"] = ds
+    for line in report: print(line)
+}
+
+/// Records of one table as dicts {SCO attribute: raw value}; [] when the dataset has no such table.
+ClassMethod Rows(ds, table, delta = 0) [ Language = python ]
+{
+    import iris, json, csv, os, re
+    from datetime import datetime, timedelta
+    d = os.path.join(iris.cls(__name__).Root(), "src", "data", ds)
+    def read(f): return list(csv.DictReader(open(os.path.join(d, f), newline="", encoding="utf-8-sig")))
+    if ds == "demo":
+        f = dict(x.split("=") for x in iris.cls(__name__).DemoFiles().split(",")).get(table)
+        if not f: return []
+        iso = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        shift = lambda v: (datetime.strptime(v, "%Y-%m-%dT%H:%M:%SZ") + timedelta(seconds=delta)).strftime("%Y-%m-%d %H:%M:%S") if isinstance(v, str) and iso.match(v) else v
+        return [{k: shift(v) for k, v in r.items()} for r in json.load(open(os.path.join(d, f + ".json")))]
+    spec = json.load(open(os.path.join(d, "mapping.json")))["tables"].get(table)
+    if not spec: return []
+    idx = {}
+    def value(m, r):
+        if isinstance(m, str): return r[m]
+        if "const" in m: return m["const"]
+        if "col" in m:
+            p = r[m["col"]].split(m["split"])
+            return p[m["i"]].strip() if len(p) > m["i"] else None
+        l = m["lookup"]
+        k = (l["file"], l["key"], l["val"])
+        if k not in idx: idx[k] = {x[l["key"]]: x[l["val"]] for x in read(l["file"])}
+        return idx[k].get(r[l["by"]])
+    return [{a: value(m, r) for a, m in spec["map"].items()} for r in read(spec["file"])]
+}
+
+/// Demo humidity readings (shifted like the rest); returns the row count.
+ClassMethod LoadHumidity(delta As %Integer) As %Integer [ Language = python ]
+{
+    import iris, json, os
+    from datetime import datetime, timedelta
+    rows = json.load(open(os.path.join(iris.cls(__name__).Root(), "src", "data", "demo", "humidity.json")))
+    st = iris.sql.prepare("INSERT INTO CrunchCo_Data.HumidityReading (location, sensorId, ts, relativeHumidity, temperature) VALUES (?,?,?,?,?)")
+    iris.sql.exec("START TRANSACTION")
+    for r in rows:
+        ts = (datetime.strptime(r["ts"], "%Y-%m-%dT%H:%M:%SZ") + timedelta(seconds=delta)).strftime("%Y-%m-%d %H:%M:%S")
+        st.execute(r["location"], r["sensorId"], ts, r["relativeHumidity"], r["temperature"])
+    iris.sql.exec("COMMIT")
+    return len(rows)
+}
+
+/// Rows each table must have after a load of the current dataset, as JSON {"Table":n}.
+ClassMethod Expected() As %String [ Language = python ]
+{
+    import iris, json
+    me = iris.cls(__name__)
+    ds = iris.cls("CrunchCo.Config").Dataset()
+    n = {t: len(me.Rows(ds, t, 0)) for t in me.Tables().split(",")}
+    return json.dumps({t: c for t, c in n.items() if c})
+}
+
+/// Rebuild the cubes behind the supplier KPIs.
+ClassMethod BuildCubes() [ Language = python ]
+{
+    import iris
+    S = iris.cls("%SYSTEM.Status")
+    for c in ("SupplyShipmentCube", "SupplierDeliveryCube", "FillRateCube", "HumidityCube", "StockExpiryCube", "OrderBookCube", "RevenueCube"):
+        st = iris.cls("%DeepSee.Utils")._BuildCube(c, 0, 0)
+        if not S.IsOK(st): raise RuntimeError("cube " + c + ": " + S.GetErrorText(st))
+        print("built cube", c)
+}
+
+/// (Re)create every src/kpi/*.json definition (delete + post), then let SCO raise KPI issues for the late-rate and inbound-at-risk KPIs.
+ClassMethod LoadKpis() [ Language = python ]
+{
+    import iris, os, json, glob
+    me = iris.cls(__name__)
+    for f in sorted(glob.glob(os.path.join(me.Root(), "src", "kpi", "*.json"))):
+        d = json.load(open(f))
+        try: me.Call("DELETE", "scbi/v1/kpi/definitions/" + d["name"])
+        except Exception: pass
+        me.Call("POST", "scbi/v1/kpi/definitions", json.dumps(d))
+        print("loaded kpi", d["name"])
+    for k in ("SupplierLateDeliveryRate", "SupplierInboundAtRisk"):
+        me.Call("POST", "scbi/v1/kpiissues", json.dumps({"kpi": k}))
+    print("kpi issues raised")
+}
+
+/// HTTP call to the local SCO REST API (/api/SC/<path>); raises on non-2xx (with body). Returns the response body text ("" if none).
+ClassMethod Call(method As %String, path As %String, body As %String = "") As %String [ Language = python ]
+{
+    import base64, urllib.request, urllib.error
+    req = urllib.request.Request("http://localhost:52773/api/SC/" + path, data=body.encode() if body else None, method=method,
+        headers={"Content-Type": "application/json", "Authorization": "Basic " + base64.b64encode(b"_SYSTEM:SYS").decode()})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r: return r.read().decode()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("HTTP %d %s %s: %s" % (e.code, method, path, e.read().decode()))
+}
+
+}

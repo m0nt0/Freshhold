@@ -1,0 +1,50 @@
+[
+{
+"uid": "CC-CUST-01",
+"name": "Corner Market",
+"type": "retailer",
+"status": "active"
+},
+{
+"uid": "CC-CUST-02",
+"name": "Northside Grocers",
+"type": "retailer",
+"status": "active"
+},
+{
+"uid": "CC-CUST-03",
+"name": "Giftbox Online",
+"type": "ecommerce",
+"status": "active"
+},
+{
+"uid": "CC-CUST-04",
+"name": "Hilltop Deli",
+"type": "retailer",
+"status": "active"
+},
+{
+"uid": "CC-CUST-05",
+"name": "City Fresh Foods",
+"type": "retailer",
+"status": "active"
+},
+{
+"uid": "CC-CUST-06",
+"name": "Harbor Supermarket",
+"type": "retailer",
+"status": "active"
+},
+{
+"uid": "CC-CUST-07",
+"name": "Greenfield Stores",
+"type": "retailer",
+"status": "active"
+},
+{
+"uid": "CC-CUST-08",
+"name": "Festive Hampers Co",
+"type": "ecommerce",
+"status": "active"
+}
+]

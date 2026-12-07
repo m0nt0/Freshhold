@@ -1,0 +1,722 @@
+[
+{
+"uid": "CC-PS-01-01",
+"productId": "CC-PRD-01",
+"supplierId": "CC-SUP-01",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 4.65,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-01-02",
+"productId": "CC-PRD-01",
+"supplierId": "CC-SUP-02",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 10.37,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-02-02",
+"productId": "CC-PRD-02",
+"supplierId": "CC-SUP-02",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 23.15,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-02-05",
+"productId": "CC-PRD-02",
+"supplierId": "CC-SUP-05",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 19.35,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-03-03",
+"productId": "CC-PRD-03",
+"supplierId": "CC-SUP-03",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 4.77,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-03-08",
+"productId": "CC-PRD-03",
+"supplierId": "CC-SUP-08",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 10.05,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-04-03",
+"productId": "CC-PRD-04",
+"supplierId": "CC-SUP-03",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 18.59,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-04-04",
+"productId": "CC-PRD-04",
+"supplierId": "CC-SUP-04",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 9.73,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-05-05",
+"productId": "CC-PRD-05",
+"supplierId": "CC-SUP-05",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 25.05,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-05-06",
+"productId": "CC-PRD-05",
+"supplierId": "CC-SUP-06",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 23.73,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-06-01",
+"productId": "CC-PRD-06",
+"supplierId": "CC-SUP-01",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 22.15,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-06-06",
+"productId": "CC-PRD-06",
+"supplierId": "CC-SUP-06",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 11.22,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-07-04",
+"productId": "CC-PRD-07",
+"supplierId": "CC-SUP-04",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 28.89,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-07-07",
+"productId": "CC-PRD-07",
+"supplierId": "CC-SUP-07",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 6.66,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-08-07",
+"productId": "CC-PRD-08",
+"supplierId": "CC-SUP-07",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 6.51,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-08-08",
+"productId": "CC-PRD-08",
+"supplierId": "CC-SUP-08",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 19.7,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-09-01",
+"productId": "CC-PRD-09",
+"supplierId": "CC-SUP-01",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 22.97,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-09-02",
+"productId": "CC-PRD-09",
+"supplierId": "CC-SUP-02",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 29.3,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-10-02",
+"productId": "CC-PRD-10",
+"supplierId": "CC-SUP-02",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 6.05,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-10-05",
+"productId": "CC-PRD-10",
+"supplierId": "CC-SUP-05",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 25.56,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-11-03",
+"productId": "CC-PRD-11",
+"supplierId": "CC-SUP-03",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 19.01,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-11-08",
+"productId": "CC-PRD-11",
+"supplierId": "CC-SUP-08",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 5.19,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-12-03",
+"productId": "CC-PRD-12",
+"supplierId": "CC-SUP-03",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 24.1,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-12-04",
+"productId": "CC-PRD-12",
+"supplierId": "CC-SUP-04",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 26.24,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-13-05",
+"productId": "CC-PRD-13",
+"supplierId": "CC-SUP-05",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 13.88,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-13-06",
+"productId": "CC-PRD-13",
+"supplierId": "CC-SUP-06",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 20.53,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-14-01",
+"productId": "CC-PRD-14",
+"supplierId": "CC-SUP-01",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 8.23,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-14-06",
+"productId": "CC-PRD-14",
+"supplierId": "CC-SUP-06",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 9.45,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-15-04",
+"productId": "CC-PRD-15",
+"supplierId": "CC-SUP-04",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 22.25,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-15-07",
+"productId": "CC-PRD-15",
+"supplierId": "CC-SUP-07",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 19.84,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-16-07",
+"productId": "CC-PRD-16",
+"supplierId": "CC-SUP-07",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 17.89,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-16-08",
+"productId": "CC-PRD-16",
+"supplierId": "CC-SUP-08",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 8.25,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-17-01",
+"productId": "CC-PRD-17",
+"supplierId": "CC-SUP-01",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 11.02,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-17-02",
+"productId": "CC-PRD-17",
+"supplierId": "CC-SUP-02",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 21.8,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-18-02",
+"productId": "CC-PRD-18",
+"supplierId": "CC-SUP-02",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 9.96,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-18-05",
+"productId": "CC-PRD-18",
+"supplierId": "CC-SUP-05",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 24.93,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-19-03",
+"productId": "CC-PRD-19",
+"supplierId": "CC-SUP-03",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 10.96,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-19-08",
+"productId": "CC-PRD-19",
+"supplierId": "CC-SUP-08",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 27.74,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-20-03",
+"productId": "CC-PRD-20",
+"supplierId": "CC-SUP-03",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 9.53,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-20-04",
+"productId": "CC-PRD-20",
+"supplierId": "CC-SUP-04",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 14.29,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-21-05",
+"productId": "CC-PRD-21",
+"supplierId": "CC-SUP-05",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 7.71,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-21-06",
+"productId": "CC-PRD-21",
+"supplierId": "CC-SUP-06",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 10.41,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-22-01",
+"productId": "CC-PRD-22",
+"supplierId": "CC-SUP-01",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 23.42,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-22-06",
+"productId": "CC-PRD-22",
+"supplierId": "CC-SUP-06",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 27.34,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-23-04",
+"productId": "CC-PRD-23",
+"supplierId": "CC-SUP-04",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 13.41,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-23-07",
+"productId": "CC-PRD-23",
+"supplierId": "CC-SUP-07",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 17.25,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-24-07",
+"productId": "CC-PRD-24",
+"supplierId": "CC-SUP-07",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 23.65,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-24-08",
+"productId": "CC-PRD-24",
+"supplierId": "CC-SUP-08",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 7.97,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-25-01",
+"productId": "CC-PRD-25",
+"supplierId": "CC-SUP-01",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 24.59,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-25-02",
+"productId": "CC-PRD-25",
+"supplierId": "CC-SUP-02",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 19.51,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-26-02",
+"productId": "CC-PRD-26",
+"supplierId": "CC-SUP-02",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 13.92,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-26-05",
+"productId": "CC-PRD-26",
+"supplierId": "CC-SUP-05",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 17.76,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-27-03",
+"productId": "CC-PRD-27",
+"supplierId": "CC-SUP-03",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 21.69,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-27-08",
+"productId": "CC-PRD-27",
+"supplierId": "CC-SUP-08",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 21.72,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-28-03",
+"productId": "CC-PRD-28",
+"supplierId": "CC-SUP-03",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 23.98,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-28-04",
+"productId": "CC-PRD-28",
+"supplierId": "CC-SUP-04",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 6.9,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-29-05",
+"productId": "CC-PRD-29",
+"supplierId": "CC-SUP-05",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 8.11,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-29-06",
+"productId": "CC-PRD-29",
+"supplierId": "CC-SUP-06",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 28.8,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-30-01",
+"productId": "CC-PRD-30",
+"supplierId": "CC-SUP-01",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 29.27,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-30-06",
+"productId": "CC-PRD-30",
+"supplierId": "CC-SUP-06",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 17.2,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-31-04",
+"productId": "CC-PRD-31",
+"supplierId": "CC-SUP-04",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 26.63,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-31-07",
+"productId": "CC-PRD-31",
+"supplierId": "CC-SUP-07",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 25.88,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-32-07",
+"productId": "CC-PRD-32",
+"supplierId": "CC-SUP-07",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 7.97,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-32-08",
+"productId": "CC-PRD-32",
+"supplierId": "CC-SUP-08",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 18.02,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-33-01",
+"productId": "CC-PRD-33",
+"supplierId": "CC-SUP-01",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 19.57,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-33-02",
+"productId": "CC-PRD-33",
+"supplierId": "CC-SUP-02",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 4.51,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-34-02",
+"productId": "CC-PRD-34",
+"supplierId": "CC-SUP-02",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 26.85,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-34-05",
+"productId": "CC-PRD-34",
+"supplierId": "CC-SUP-05",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 10.23,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-35-03",
+"productId": "CC-PRD-35",
+"supplierId": "CC-SUP-03",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 26.83,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-35-08",
+"productId": "CC-PRD-35",
+"supplierId": "CC-SUP-08",
+"leadTime": 3,
+"leadTimeUnit": "day",
+"unitPrice": 6.23,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-36-03",
+"productId": "CC-PRD-36",
+"supplierId": "CC-SUP-03",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 25.22,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-36-04",
+"productId": "CC-PRD-36",
+"supplierId": "CC-SUP-04",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 7.34,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-37-05",
+"productId": "CC-PRD-37",
+"supplierId": "CC-SUP-05",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 28.62,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-37-06",
+"productId": "CC-PRD-37",
+"supplierId": "CC-SUP-06",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 10.89,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-38-01",
+"productId": "CC-PRD-38",
+"supplierId": "CC-SUP-01",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 29.07,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-38-06",
+"productId": "CC-PRD-38",
+"supplierId": "CC-SUP-06",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 22.54,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-39-04",
+"productId": "CC-PRD-39",
+"supplierId": "CC-SUP-04",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 29.87,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-39-07",
+"productId": "CC-PRD-39",
+"supplierId": "CC-SUP-07",
+"leadTime": 7,
+"leadTimeUnit": "day",
+"unitPrice": 15.39,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-40-07",
+"productId": "CC-PRD-40",
+"supplierId": "CC-SUP-07",
+"leadTime": 10,
+"leadTimeUnit": "day",
+"unitPrice": 7.15,
+"currency": "EUR"
+},
+{
+"uid": "CC-PS-40-08",
+"productId": "CC-PRD-40",
+"supplierId": "CC-SUP-08",
+"leadTime": 5,
+"leadTimeUnit": "day",
+"unitPrice": 5.66,
+"currency": "EUR"
+}
+]

@@ -1,0 +1,42 @@
+[
+{
+"uid": "CC-SUP-01",
+"name": "Golden Grain Mills",
+"status": "active"
+},
+{
+"uid": "CC-SUP-02",
+"name": "Pure Peak Dairy",
+"status": "active"
+},
+{
+"uid": "CC-SUP-03",
+"name": "Sunny Fields Co",
+"status": "active"
+},
+{
+"uid": "CC-SUP-04",
+"name": "Harvest Moon Foods",
+"status": "active"
+},
+{
+"uid": "CC-SUP-05",
+"name": "Bay Spice Traders",
+"status": "active"
+},
+{
+"uid": "CC-SUP-06",
+"name": "SlowBoat Imports",
+"status": "active"
+},
+{
+"uid": "CC-SUP-07",
+"name": "Tortoise Snacks Ltd",
+"status": "active"
+},
+{
+"uid": "CC-SUP-08",
+"name": "ShortCut Packaging Foods",
+"status": "active"
+}
+]

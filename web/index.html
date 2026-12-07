@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<title>Freshhold &#x2014; CrunchCo Warehouse</title>
+<script>
+  // cache-busting: load our own assets with a random nocache param
+  window.NOCACHE = Math.random().toString(36).slice(2);
+  document.write('<link rel="stylesheet" href="styles.css?nocache=' + NOCACHE + '">');
+  // apply the saved theme before first paint
+  document.documentElement.className = localStorage.getItem('fh-theme') === 'light' ? 't-light' : 't-dark';
+</script>
+</head>
+<body>
+<div id="gate" class="gate" hidden>
+  <form id="login" class="card" autocomplete="on">
+    <div class="brand">
+      <img class="logo logo-lg" src="img/logo.png" width="88" height="88" alt="">
+      <span><b>FRESHHOLD</b><small>CrunchCo Distribution</small></span>
+    </div>
+    <h1>Sign in</h1>
+    <label>User <input id="login-user" autocomplete="username" required></label>
+    <label>Password <input id="login-pass" type="password" autocomplete="current-password" required></label>
+    <p id="login-error" class="error" role="alert" hidden></p>
+    <button type="submit" class="btn primary" id="login-btn">Sign in</button>
+  </form>
+</div>
+<a class="skip" href="#today">Skip to content</a>
+<div class="app" id="app" hidden>
+
+<nav class="card side" aria-label="Main">
+  <a class="brand" href="#overview">
+    <img class="logo" src="img/logo.png" width="38" height="38" alt="">
+    <span><b>FRESHHOLD</b><small>CrunchCo Distribution</small></span>
+  </a>
+  <ul id="nav"></ul>
+  <button type="button" id="signout" class="btn side-out">Sign out</button>
+</nav>
+
+<main>
+  <header class="top">
+    <div>
+      <p class="crumb">Overview / <span class="view-title"></span></p>
+      <h1 class="view-title">All warehouses</h1>
+    </div>
+    <div class="top-right">
+      <a class="btn" id="bi-link" href="/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Freshhold%2FMonday%20Morning.dashboard" target="_blank" rel="noopener">BI dashboard</a>
+      <span class="live"><span class="dot"></span>Live &#xb7; updated <time id="updated">-</time> &#xb7; refresh 30 s</span>
+      <button type="button" id="theme" class="btn" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="theme-icon"/></svg><span id="theme-label">Dark</span></button>
+    </div>
+  </header>
+
+  <div id="wh-select"></div>
+
+  <section class="card" id="today" aria-label="Today">
+    <div class="head"><div><h2>Today</h2><p class="sub" id="today-sub"></p></div></div>
+    <p class="headline" id="headline"></p>
+    <p class="error" role="alert" hidden></p>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <ol class="actions" id="actions"></ol>
+  </section>
+
+  <section id="overview" aria-label="Key figures">
+    <p class="error" role="alert" hidden></p>
+    <ul class="tiles" id="tiles"></ul>
+  </section>
+
+  <section class="row3">
+    <div class="card gauge" id="g-ontime"><h2>On-time delivery</h2><p class="sub"></p><div class="ring"></div><p class="state"></p><p class="error" role="alert" hidden></p></div>
+    <div class="card gauge" id="g-fill"><h2>Fill rate</h2><p class="sub">Delivered vs ordered quantity; in-transit goods are a forecast</p><div class="ring"></div><p class="state"></p><p class="legend"></p><p class="error" role="alert" hidden></p></div>
+    <div class="card" id="exp-bars"><h2>Stock by days to expiry</h2><p class="sub"></p><p class="error" role="alert" hidden></p><div class="bars" role="img"></div><div class="bar-labels" aria-hidden="true"></div></div>
+  </section>
+
+  <section class="row2">
+    <div class="card" id="orders">
+      <h2>Late store orders</h2><p class="sub" id="ord-sub"></p>
+      <p class="error" role="alert" hidden></p>
+      <div id="ord-body"></div>
+    </div>
+    <div class="card" id="revenue">
+      <h2>Revenue by gift basket</h2><p class="sub" id="rev-sub"></p>
+      <p class="error" role="alert" hidden></p>
+      <ul class="rev-list" id="rev-list"></ul>
+    </div>
+  </section>
+
+  <section class="row2">
+    <div class="card" id="suppliers">
+      <h2>Supplier performance</h2><p class="sub"></p>
+      <p class="error" role="alert" hidden></p>
+      <div class="scroll"><table>
+        <caption class="sr">Supplier KPIs from the SCO KPI framework, worst late rate first</caption>
+        <thead><tr><th scope="col">Supplier</th><th scope="col">Late deliveries</th><th scope="col" class="num">Avg delay</th><th scope="col" class="num">Fill rate</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="empty" hidden>No supplier KPI values for this warehouse.</p>
+    </div>
+    <div class="card" id="humidity">
+      <div class="head"><div><h2>Humidity &#xb7; last 24 h</h2><p class="sub" id="hum-sub"></p></div><span class="badge" id="hum-badge"></span></div>
+      <p class="error" role="alert" hidden></p>
+      <p class="hint" id="hum-hint"></p>
+      <div class="pills" role="group" aria-label="Zone" id="zones"></div>
+      <svg id="hum-chart" viewBox="0 0 600 220" role="img"></svg>
+      <div class="legend" id="hum-legend"></div>
+      <p class="empty" hidden>No humidity readings for this warehouse.</p>
+    </div>
+  </section>
+
+  <section class="row2">
+    <div class="card" id="expiry">
+      <div class="head"><div><h2>Next to expire</h2><p class="sub" id="lots-sub"></p></div>
+        <div class="pills" role="group" aria-label="Window" id="windows"></div></div>
+      <p class="error" role="alert" hidden></p>
+      <div class="scroll"><table>
+        <caption class="sr">Lots by expiration date, earliest first (FEFO)</caption>
+        <thead><tr><th scope="col">Product</th><th scope="col">Lot</th><th scope="col">Where</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Status</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="empty" hidden>No lots in this window.</p>
+      <button type="button" class="btn more" id="lots-more" hidden></button>
+    </div>
+    <div class="card" id="issues">
+      <h2>Open issues</h2><p class="sub" id="iss-sub"></p>
+      <p class="error" role="alert" hidden></p>
+      <ul class="issue-list"></ul>
+    </div>
+  </section>
+
+  <section class="card" id="warehouses">
+    <div class="head"><div><h2>Warehouses</h2><p class="sub" id="wh-sub"></p></div><p class="sub">Late rate, delay and fill rate from the SCO KPI framework</p></div>
+    <p class="error" role="alert" hidden></p>
+    <div class="toolbar">
+      <input type="search" id="wh-q" placeholder="Search warehouses" aria-label="Search warehouses in the list">
+      <div class="pills" role="group" aria-label="Country" id="countries"></div>
+    </div>
+    <div class="scroll"><table class="wh">
+      <caption class="sr">Warehouses with their KPI summary</caption>
+      <thead><tr id="wh-cols"></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="empty" hidden>No warehouse matches these filters.</p>
+    <button type="button" class="btn more" id="wh-more" hidden></button>
+  </section>
+
+  <footer>Freshhold &#xb7; powered by InterSystems Supply Chain Orchestrator &#xb7; <a href="https://github.com/m0nt0/Freshhold">source on GitHub</a></footer>
+</main>
+</div>
+<script>document.write('<script src="app.js?nocache=' + NOCACHE + '"><\/script>');</script>
+</body>
+</html>

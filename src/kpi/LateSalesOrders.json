@@ -1,0 +1,1 @@
+{"name":"LateSalesOrders","type":"DeepSee","baseObject":"SalesOrder","status":"Active","watchingThreshold":1,"warningThreshold":10,"deepseeKpiSpec":{"namespace":"SC","cube":"OrderBookCube","kpiMeasure":"LateOrders","valueType":"raw","kpiConditions":[],"baseConditions":[],"kpiDimensions":[{"name":"customer","cubeDimension":"[customer].[name]"}]}}

@@ -1,0 +1,19 @@
+services:
+  iris:
+    build: .
+    container_name: crunchco-iris
+    environment:
+      # official (default): the contest dataset, one warehouse. demo: our generated dataset, three warehouses.
+      FRESHHOLD_DATASET: ${FRESHHOLD_DATASET:-official}
+    # load at every start: official data only when missing; demo data always (its dates are shifted to 'now')
+    command: ["-a", "iris session IRIS -U SC '##class(CrunchCo.Setup.Loader).Run()'"]
+    ports:
+      - "52773:52773"
+      - "1972:1972"
+    healthcheck:
+      # healthy = loader finished (data, KPIs, alerts) and the API answers
+      test: ["CMD-SHELL", "test -f /tmp/crunchco.loaded && curl -sf -o /dev/null -u _SYSTEM:SYS http://localhost:52773/api/crunchco/v1/humidity/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s

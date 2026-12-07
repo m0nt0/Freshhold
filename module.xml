@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Export generator="Cache" version="25">
+  <Document name="freshhold.ZPM">
+    <Module>
+      <Name>freshhold</Name>
+      <Version>1.1.0</Version>
+      <Description>Freshhold: Monday-morning brief for CrunchCo Distribution on InterSystems Supply Chain Orchestrator: supplier on-time and fill-rate KPIs, next-expiring lot API, humidity forecast alerts (Open-Meteo, Data Integration production, SCO Issues), Today brief, BI dashboard, and a three-warehouse demo dataset.</Description>
+      <Packaging>module</Packaging>
+      <SystemRequirements Version=">=2026.1" />
+      <!-- Needs a namespace with SCO installed (SC.Data.* classes): install it in SC -->
+      <SourcesRoot>src/cls</SourcesRoot>
+      <Resource Name="CrunchCo.PKG"/>
+      <!-- src/data (official CSV + mapping.json, demo JSON, weather/ recorded Open-Meteo fixtures) and src/kpi (KPI definitions) are read by CrunchCo.Setup.Loader from ${mgrdir}crunchco/. Then run CrunchCo.Setup.Loader.Run() once. -->
+      <FileCopy Name="src/data/" Target="${mgrdir}crunchco/src/data/"/>
+      <FileCopy Name="src/kpi/" Target="${mgrdir}crunchco/src/kpi/"/>
+      <Invoke Class="CrunchCo.Setup.Loader" Method="SetRoot" Phase="Activate" When="After">
+        <Arg>${mgrdir}crunchco/</Arg>
+      </Invoke>
+      <Invoke Class="CrunchCo.Setup.Loader" Method="EnableAnalytics" Phase="Activate" When="After"></Invoke>
+      <Invoke Class="CrunchCo.Inventory.ExpiryAlert" Method="Install" Phase="Activate" When="After"></Invoke>
+      <CSPApplication Url="/api/crunchco/v1" DispatchClass="CrunchCo.API.REST" MatchRoles=":%All" PasswordAuthEnabled="1" UnauthenticatedEnabled="0" Recurse="1" CookiePath="/api/crunchco/v1"/>
+      <CSPApplication Url="/crunchco" SourcePath="/web" DeployPath="${cspdir}crunchco" ServeFiles="1" ServeFilesTimeout="0" PasswordAuthEnabled="0" UnauthenticatedEnabled="1" Recurse="1" CookiePath="/crunchco"/>
+    </Module>
+  </Document>
+</Export>

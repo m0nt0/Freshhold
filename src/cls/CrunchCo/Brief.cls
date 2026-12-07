@@ -1,0 +1,293 @@
+/// "Today" brief for the warehouse manager: one headline and 3-5 ranked actions, computed from data SCO already holds. Deterministic:
+/// no randomness, no clock other than Config.AsOf(), every tie broken by uid. Gather() reads SCO tables, Compute() is a pure function
+/// of what Gather() returns (the unit tests feed it small synthetic datasets), CloseIssue() is the write side (POST /issues/:uid/close).
+///
+/// Rules (all explained in the action text, nothing is hidden in a score):
+///  - Late store orders = open/partly shipped with something still to ship (a stale header on a fully shipped order does not count), committed ship date (else requested) before asOf. Each is exploded through the BOM (single level,
+///    non-alternate rows; a product without BOM is its own component) over the quantity not yet shipped, and allocated against shippable stock
+///    (lots with at least Config.ShipDays() days left) oldest committed date first, order by order: an order is packed only if every component is
+///    covered, otherwise it waits and takes nothing (a later, smaller order may still fit). Stock is pooled over the warehouses in scope.
+///  - Call first = the overdue in-transit shipment (committed date before asOf) that carries a component some waiting order is short of, the one
+///    that blocks most waiting orders; else the supplier with most inbound-at-risk shipments; else the supplier with the worst on-time rate.
+///  - Priority: act-now = something that blocks work today (a late shipment that holds back store orders which could otherwise ship; store orders that can be
+///    packed today; expired lots to pull; a humidity spell starting within 24 h). watch = a decision or a risk within days (humidity spell in 24-72 h, lots expiring
+///    within 7 days or stock that can no longer ship and needs a markdown decision, inbound shipments at risk with no order waiting). ok = nothing to do in that area.
+///  - Pack first = the shippable lot with the least life left; cannot ship = quantity expired or under Config.ShipDays() days.
+Class CrunchCo.Brief
+{
+
+/// JSON of GET /brief[?warehouse=uid].
+ClassMethod BriefJson(wh As %String = "") As %String [ Language = python ]
+{
+    import iris, json
+    me = iris.cls(__name__)
+    return json.dumps(me.Compute(me.Gather(wh), wh), separators=(",", ":"))
+}
+
+/// Compute() on a JSON dataset (for the unit tests).
+ClassMethod ComputeJson(data As %String) As %String [ Language = python ]
+{
+    import iris, json
+    return json.dumps(iris.cls(__name__).Compute(json.loads(data), ""), separators=(",", ":"))
+}
+
+/// Everything Compute() needs, as plain dicts and lists. Dates are "YYYY-MM-DD HH:MM:SS" strings, so they compare as text.
+ClassMethod Gather(wh As %String = "") [ Language = python ]
+{
+    import iris, json
+    asof = iris.cls("CrunchCo.Config").AsOf()
+    st = ",".join("'%s'" % s for s in iris.cls("CrunchCo.Config").OpenStatuses().split(","))
+    # the same lots the expiry API reads (zone lots belong to their warehouse), a decade window = everything that has an expiration date
+    lots = [{"uid": r["uid"], "productId": r["productId"], "name": r["productName"], "lot": r["lotNumber"] or "", "qty": r["quantity"], "exp": r["expirationDate"][:10],
+             "expired": r["status"] == "expired", "where": r["locationName"], "wh": r["warehouseName"]} for r in iris.cls("CrunchCo.Inventory.Expiry").Query(3650, "", "", 0, wh)]
+    names = {u: n for u, n in iris.sql.exec("SELECT uid, name FROM SC_Data.Product")}
+    bom = {}
+    for p, i, q in iris.sql.exec("SELECT productId, itemId, quantity FROM SC_Data.BOM WHERE COALESCE(isAlternate,0)=0 ORDER BY uid"): bom.setdefault(p, []).append([i, float(q)])
+    due = "COALESCE(o.committedShipDate, o.requestedShipDate)"
+    orders = {u: {"uid": u, "customer": c or cid or "", "status": s, "due": str(d)[:19], "placed": str(pl or "")[:19], "value": 0.0, "lines": []}
+        for u, cid, c, s, d, pl in iris.sql.exec("SELECT o.uid, o.customerId, c.name, o.orderStatus, %s, o.orderPlacedDate FROM SC_Data.SalesOrder o LEFT JOIN SC_Data.Customer c ON c.uid=o.customerId"
+            " WHERE o.orderStatus IN (%s) AND %s < ?" % (due, st, due), asof)}
+    for o, p, q, v, shipped in iris.sql.exec("SELECT l.salesOrderId, l.productId, l.quantity, l.value, (SELECT COALESCE(SUM(s.quantityShipped),0) FROM SC_Data.SalesShipmentLine s WHERE s.salesOrderLineId=l.uid)"
+            " FROM SC_Data.SalesOrderLine l JOIN SC_Data.SalesOrder o ON o.uid=l.salesOrderId WHERE o.orderStatus IN (%s) AND %s < ? ORDER BY l.uid" % (st, due), asof):
+        left = float(q) - float(shipped)
+        if o in orders and left > 0:
+            orders[o]["lines"].append([p, left])
+            orders[o]["value"] += float(v or 0) * left / float(q)
+    orders = {u: o for u, o in orders.items() if o["lines"]}  # the header status alone is not trusted: late means something is still to ship
+    # in-transit shipments: no arrival yet (or after asOf); due = own committed date, else requested (shortcut: the PO dates the cube also falls back to are not read)
+    ships = {}
+    sql = ("SELECT s.uid, u.name, COALESCE(s.committedTimeOfArrival, s.requestedTimeOfArrival), s.estimatedTimeOfArrival, l.productId, l.quantityShipped FROM SC_Data.SupplyShipment s"
+           " JOIN SC_Data.SupplyShipmentLine l ON l.supplyShipmentId=s.uid LEFT JOIN SC_Data.Supplier u ON u.uid=s.supplierId WHERE (s.actualTimeOfArrival IS NULL OR s.actualTimeOfArrival > ?)")
+    args = [asof]
+    if wh: sql, args = sql + " AND s.destinationLocationId = ?", [asof, wh]
+    for u, sup, d, eta, p, q in iris.sql.exec(sql + " ORDER BY s.uid, l.uid", *args):
+        x = ships.setdefault(u, {"uid": u, "supplier": sup or "Unknown supplier", "due": str(d or "")[:19], "eta": str(eta or "")[:19], "items": {}})
+        x["items"][p] = x["items"].get(p, 0) + float(q or 0)
+    sup = {u: n for u, n in iris.sql.exec("SELECT uid, name FROM SC_Data.Supplier")}  # GROUP BY name would upper-case it
+    ontime = {sup.get(u, u): [int(b), int(a)] for u, a, b in iris.sql.exec("SELECT supplierId, COUNT(*), SUM(CASE WHEN actualTimeOfArrival <= COALESCE(committedTimeOfArrival, requestedTimeOfArrival) THEN 1 ELSE 0 END)"
+        " FROM SC_Data.SupplyShipment WHERE actualTimeOfArrival <= ? GROUP BY supplierId", asof)}  # supplier -> [on time, delivered]
+    # humidity: the forecast of the warehouse in scope, or the one with the highest peak
+    fc = json.loads(iris.cls("CrunchCo.Humidity.Weather").Forecast(wh, 72) or "null")
+    if isinstance(fc, list): fc = max((f for f in fc if f["points"]), key=lambda f: (f["peak"], f["warehouseId"]), default=None)
+    if fc and fc.get("points"):
+        fc["risk"] = [[n, q] for n, q in iris.cls("CrunchCo.Alert.HumidityService").AtRiskItems(fc["warehouseId"], 1)]
+    else: fc = None
+    lot_issue = {r[0]: r[1] for r in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='ProductInventory' AND status='open'")}
+    ship_issue = {}
+    for sid, u in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='SupplyShipment' AND status='open' ORDER BY uid"): ship_issue.setdefault(sid, u)
+    cur = next((r[0] for r in iris.sql.exec("SELECT TOP 1 valueCurrency FROM SC_Data.SalesOrderLine WHERE valueCurrency IS NOT NULL")), "")
+    return {"asof": asof, "currency": cur or "", "minDays": iris.cls("CrunchCo.Config").ShipDays(), "lots": lots, "names": names, "bom": bom, "orders": list(orders.values()), "ships": list(ships.values()),
+            "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue}
+}
+
+/// Allocate stock {product: qty} to orders [{uid, due, placed, lines:[[product, qty]]}] through bom {product: [[item, qty]]}, oldest committed first.
+/// Returns {"packed": [uid], "waiting": [{"uid", "short": {item: missing qty}}]}, both in allocation order.
+ClassMethod Allocate(orders, bom, stock) [ Language = python ]
+{
+    rem = dict(stock)
+    packed, waiting = [], []
+    for o in sorted(orders, key=lambda o: (o["due"], o.get("placed", ""), o["uid"])):
+        need = {}
+        for p, q in o["lines"]:
+            for item, k in bom.get(p) or [[p, 1]]: need[item] = need.get(item, 0) + q * k
+        short = {i: n - rem.get(i, 0) for i, n in sorted(need.items()) if n > rem.get(i, 0)}
+        if short: waiting.append({"uid": o["uid"], "short": short})
+        else:
+            for i, n in need.items(): rem[i] = rem.get(i, 0) - n
+            packed.append(o["uid"])
+    return {"packed": packed, "waiting": waiting}
+}
+
+/// The brief from a Gather() dataset (pure). wh is only echoed.
+ClassMethod Compute(d, wh = "") [ Language = python ]
+{
+    import iris
+    from datetime import date, datetime, timedelta
+    A = iris.cls(__name__).Allocate
+    day = date.fromisoformat(d["asof"][:10])
+    N = lambda x: format(int(round(x)), ",")
+    nm = lambda p: d["names"].get(p, p)
+    daysBetween = lambda t: (day - date.fromisoformat(t[:10])).days  # > 0: t is in the past
+    dm = lambda t: "%d %s" % (int(t[8:10]), date.fromisoformat(t[:10]).strftime("%b"))  # "9 Dec"
+    # readable names, never a uid: a real lot number if the data has one (official data: lotNumber = uid, so product + best-before day + quantity)
+    lotName = lambda l: ("%s lot %s" % (l["name"], l["lot"])) if l["lot"] and l["lot"] != l["uid"] else "%s - best before %s - %s pcs" % (l["name"], dm(l["exp"]), N(l["qty"]))
+    shipName = lambda s: "%s, due %s%s - %s%s" % (s["supplier"], dm(s["due"]) if s["due"] else "no date", " (%d d late)" % s["late"] if s["late"] > 0 else "",
+        "%s %s" % (nm(max(s["items"], key=lambda p: (s["items"][p], p))), N(max(s["items"].values()))), " (+%d items)" % (len(s["items"]) - 1) if len(s["items"]) > 1 else "")
+    lots = sorted(d["lots"], key=lambda l: (l["exp"], -l["qty"], l["uid"]))
+    for l in lots: l["left"] = (date.fromisoformat(l["exp"]) - day).days
+    ship = [l for l in lots if l["left"] >= d["minDays"]]
+    dead = [l for l in lots if l["left"] < d["minDays"]]
+    onhand, deadQty = sum(l["qty"] for l in lots), sum(l["qty"] for l in dead)
+    stock = {}
+    for l in ship: stock[l["productId"]] = stock.get(l["productId"], 0) + l["qty"]
+    acts = []
+
+    # ---- late store orders
+    orders = {o["uid"]: o for o in d["orders"]}
+    res = A(d["orders"], d["bom"], stock)
+    waiting = {w["uid"]: w for w in res["waiting"]}
+    for o in orders.values(): o["late"] = daysBetween(o["due"])
+    ships = sorted(d["ships"], key=lambda s: (s["due"] or "9", s["uid"]))
+    for s in ships: s["late"] = daysBetween(s["due"]) if s["due"] and s["due"][:19] < d["asof"] else 0
+    carriers = {}  # component -> shipments carrying it, overdue first then earliest due
+    for s in ships:
+        for p in s["items"]: carriers.setdefault(p, []).append(s)
+    block = {}  # component -> orders it blocks (the biggest shortfall of each waiting order), short qty
+    for w in res["waiting"]:
+        p = max(w["short"], key=lambda i: (w["short"][i], i))
+        w["blocker"] = p
+        b = block.setdefault(p, {"productId": p, "name": nm(p), "orders": 0, "shortQty": 0.0})
+        b["orders"] += 1
+        b["shortQty"] += w["short"][p]
+    byid0 = {s["uid"]: s for s in ships}
+    blocking = sorted(block.values(), key=lambda b: (-b["orders"], -b["shortQty"], b["productId"]))
+    for b in blocking:
+        c = carriers.get(b["productId"], [])
+        s = c[0] if c else None
+        b["inbound"] = {"shipment": s["uid"], "supplier": s["supplier"], "due": s["due"][:10], "daysLate": s["late"], "qty": s["items"][b["productId"]], "covers": s["items"][b["productId"]] >= b["shortQty"]} if s else None
+        b["shortQty"] = round(b["shortQty"], 2)
+    for b in blocking:
+        if b["inbound"]: b["inbound"]["label"] = shipName(byid0[b["inbound"]["shipment"]]); b["inbound"]["dueLabel"] = dm(b["inbound"]["due"]) if b["inbound"]["due"] else ""
+    ordName = lambda o: "%s, ship by %s, %s%s" % (o["customer"], dm(o["due"]), N(o["value"]), (" " + d["currency"]) if d.get("currency") else "")
+    M, P = len(orders), len(res["packed"])
+    lo = {"currency": d.get("currency", ""), "total": M, "packNow": P, "waiting": len(waiting), "valueWaiting": round(sum(orders[u]["value"] for u in waiting), 2),
+          "pack": [{"order": u, "label": ordName(orders[u]), "customer": orders[u]["customer"], "due": orders[u]["due"][:10], "daysLate": orders[u]["late"], "value": round(orders[u]["value"], 2)} for u in res["packed"][:8]],
+          "wait": [{"order": w["uid"], "label": ordName(orders[w["uid"]]), "customer": orders[w["uid"]]["customer"], "due": orders[w["uid"]]["due"][:10], "daysLate": orders[w["uid"]]["late"], "value": round(orders[w["uid"]]["value"], 2),
+                    "component": nm(w["blocker"]), "componentId": w["blocker"], "missing": round(w["short"][w["blocker"]], 2)} for w in res["waiting"][:8]],
+          "blocking": blocking[:5]}
+
+    # ---- who to call first
+    blocked = {}  # shipment -> waiting orders short of something it carries
+    for s in ships:
+        if s["late"] > 0: blocked[s["uid"]] = [w["uid"] for w in res["waiting"] if any(p in s["items"] for p in w["short"])]
+    byid = {s["uid"]: s for s in ships}
+    risk = lambda s: s["due"] and (s["late"] > 0 or (s["eta"] and s["eta"] > s["due"]))
+    items = lambda s: ", ".join("%s %s" % (nm(p), N(q)) for p, q in sorted(s["items"].items(), key=lambda x: (-x[1], x[0]))[:3]) + (" +%d more" % (len(s["items"]) - 3) if len(s["items"]) > 3 else "")
+    best = max(((len(v), byid[u]["late"], u) for u, v in blocked.items() if v), default=None)
+    if best:
+        s = byid[best[2]]
+        title = "Call %s first: its shipment due %s is %d day%s late" % (s["supplier"], dm(s["due"]), s["late"], "" if s["late"] == 1 else "s")
+        detail = "It blocks %d of the %d late store orders that wait for stock; it carries %s. Ask for a delivery time today." % (best[0], len(waiting), items(s))
+        prio, shp = "act-now", s  # it blocks store orders that could otherwise ship today
+    else:
+        per = {}
+        for s in ships:
+            if risk(s): per.setdefault(s["supplier"], []).append(s)
+        if per:
+            sup = max(per, key=lambda k: (len(per[k]), -len(k), k))
+            s = max(per[sup], key=lambda s: (s["late"], s["uid"]))
+            n = len(per[sup])
+            title = "Call %s first: %d inbound shipment%s at risk" % (sup, n, "" if n == 1 else "s")
+            detail = "Worst is the shipment due %s, %s; it carries %s. No late store order is waiting for it yet, so this is about next week's baskets." % (
+                dm(s["due"]) if s["due"] else "(no date)", "%d days past its committed date" % s["late"] if s["late"] > 0 else "ETA after its committed date", items(s))
+            prio, shp = "watch", s  # nothing waits for it yet
+        else:
+            rate = {k: 100.0 * a / b for k, (a, b) in d["ontime"].items() if b}
+            shp = None
+            if rate:
+                sup = min(rate, key=lambda k: (rate[k], k))
+                title, prio = "Call %s: the lowest on-time rate" % sup, "watch"
+                detail = "%s of its %d delivered shipments arrived on time. Nothing is overdue right now; agree next week's delivery dates." % ("%.0f%%" % rate[sup], d["ontime"][sup][1])
+            else: title = None
+    if title:
+        iss = d["shipIssue"].get(shp["uid"]) if shp else None
+        acts.append({"priority": prio, "area": "supplier", "title": title, "detail": detail, "ref": iss or ("SupplyShipment/" + shp["uid"] if shp else ""),
+                     "actions": [{"label": "Called", "issueId": iss, "target": shipName(shp), "note": "Called %s about its shipment due %s" % (shp["supplier"], dm(shp["due"]) if shp["due"] else "(no date)")}] if iss else []})
+
+    # ---- late store orders
+    if M:
+        first = blocking[0] if blocking else None
+        bits = []
+        for b in blocking[:2]:
+            i = b["inbound"]
+            bits.append("%s short %s blocks %d order%s%s" % (b["name"], N(b["shortQty"]), b["orders"], "" if b["orders"] == 1 else "s",
+                " (inbound: %s shipment due %s%s)" % (i["supplier"], i["dueLabel"], ", %d days late" % i["daysLate"] if i["daysLate"] > 0 else "") if i else " (no inbound shipment)"))
+        acts.append({"priority": "act-now" if P else "watch", "area": "orders", "title": "Pack %d of %d late store orders today" % (P, M),
+            "detail": ("Oldest committed first, against stock with at least %d days of life. " % d["minDays"]) + (("%d wait for a component: " % len(waiting)) + "; ".join(bits) + ". " if waiting else "None waits for stock. ")
+                + "Order value waiting: %s%s." % (N(lo["valueWaiting"]), (" " + d["currency"]) if d.get("currency") else ""), "ref": "SalesOrder/" + (res["packed"][0] if res["packed"] else res["waiting"][0]["uid"]), "actions": []})
+    else:
+        acts.append({"priority": "ok", "area": "orders", "title": "No late store orders", "detail": "Every open store order is still within its committed ship date.", "ref": "", "actions": []})
+
+    # ---- humidity
+    h = d.get("humidity")
+    if h:
+        lo_, hi_ = h["thresholds"]["watching"], h["thresholds"]["warning"]
+        until = (datetime.strptime(d["asof"], "%Y-%m-%d %H:%M:%S") + timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+        soon = bool(h["spell"]) and h["spell"]["start"].replace("T", " ")[:19] <= until  # spell starts within 24 h
+        when = datetime.strptime(h["peakAt"][:16], "%Y-%m-%dT%H:%M").strftime("%d %b %H:%M")
+        risk_ = ", ".join("%s %s" % (n, N(q)) for n, q in h["risk"][:3])
+        if h["state"] == "ok":
+            acts.append({"priority": "ok", "area": "humidity", "title": "Humidity forecast is fine: peak %g%%" % h["peak"], "detail": "Below the %g%% watching level for the next 72 hours at %s." % (lo_, h["warehouseName"]), "ref": "Location/" + h["warehouseId"], "actions": []})
+        else:
+            sp = h["spell"]
+            detail = "Peak %g%% RH at %s UTC at %s" % (h["peak"], when, h["warehouseName"]) + ((", %d h at or above %g%% from %s" % (sp["hoursAbove"], hi_, datetime.strptime(sp["start"][:16], "%Y-%m-%dT%H:%M").strftime("%d %b %H:%M"))) if sp else "") + ". "
+            detail += ("Move these lots away from the dock: %s." % risk_) if risk_ else "No humidity-sensitive stock there."
+            iss = h.get("openIssueId") or None
+            acts.append({"priority": "act-now" if soon else "watch", "area": "humidity", "title": "Humidity will peak at %g%% on %s" % (h["peak"], when[:6]), "detail": detail,
+                "ref": iss or "Location/" + h["warehouseId"], "actions": [{"label": "Checked", "issueId": iss, "note": "Checked the lots at risk from humidity"}] if iss else []})
+
+    # ---- expiry: expired lots to pull
+    gone = sorted([l for l in lots if l["expired"]], key=lambda l: (-l["qty"], l["uid"]))
+    soon7 = [l for l in lots if not l["expired"] and l["left"] <= 7]
+    if gone:
+        top = gone[:3]
+        acts.append({"priority": "act-now", "area": "expiry", "title": "Pull %d expired lot%s (%s units)" % (len(gone), "" if len(gone) == 1 else "s", N(sum(l["qty"] for l in gone))),
+            "detail": "Biggest: " + "; ".join(("%s, at %s" if " - best before " in lotName(l) else "%s, " + N(l["qty"]) + " units, at %s") % (lotName(l), l["where"]) for l in top) + (". Another %d lot%s expire within 7 days." % (len(soon7), "" if len(soon7) == 1 else "s") if soon7 else "."),
+            "ref": d["lotIssue"].get(top[0]["uid"]) or "ProductInventory/" + top[0]["uid"],
+            "actions": [{"label": "Pulled", "issueId": d["lotIssue"][l["uid"]], "target": lotName(l), "note": "Pulled expired lot: %s" % lotName(l)} for l in top if l["uid"] in d["lotIssue"]]})
+    elif soon7: acts.append({"priority": "watch", "area": "expiry", "title": "%d lot%s expire within 7 days" % (len(soon7), "" if len(soon7) == 1 else "s"), "detail": "Pack them first; none is expired yet.", "ref": "ProductInventory/" + soon7[0]["uid"], "actions": []})
+    else: acts.append({"priority": "ok", "area": "expiry", "title": "No expired lots", "detail": "Nothing to pull today.", "ref": "", "actions": []})
+
+    # ---- pack first, and what can no longer ship
+    pct = 100.0 * deadQty / onhand if onhand else 0.0
+    if ship:
+        l = ship[0]
+        more = ""
+        if deadQty:
+            worst = {}
+            for x in dead: worst[x["name"]] = worst.get(x["name"], 0) + x["qty"]
+            more = " %s units (%.0f%% of stock, %d lots) can no longer ship, expired or under %d days: decide markdown or write-off (most: %s)." % (
+                N(deadQty), pct, len(dead), d["minDays"], ", ".join("%s %s" % (k, N(v)) for k, v in sorted(worst.items(), key=lambda x: (-x[1], x[0]))[:3]))
+        acts.append({"priority": "watch" if deadQty or l["left"] <= d["minDays"] + 14 else "ok", "area": "pack", "title": "Pack first: %s (%d days left)" % (lotName(l), l["left"]),
+            "detail": "%s units at %s expire on %s, the least life of any lot that can still ship.%s" % (N(l["qty"]), l["where"], l["exp"], more), "ref": "ProductInventory/" + l["uid"], "actions": []})
+
+    order = {"act-now": 0, "watch": 1, "ok": 2}
+    area = {"supplier": 0, "orders": 1, "humidity": 2, "expiry": 3, "pack": 4}
+    acts.sort(key=lambda a: (order[a["priority"]], area[a["area"]]))
+
+    # ---- headline
+    parts = []
+    if M: parts.append("%d of %d late store orders can ship today%s" % (P, M, (", %d wait for stock" % len(waiting)) if waiting else ""))
+    else: parts.append("no store order is late")
+    if best: parts.append("call %s first, its shipment due %s blocks %d of them" % (byid[best[2]]["supplier"], dm(byid[best[2]]["due"]), best[0]))
+    if deadQty: parts.append("%.0f%% of stock can no longer ship" % pct)
+    if h and h["state"] != "ok": parts.append("humidity peaks at %g%% on %s" % (h["peak"], datetime.strptime(h["peakAt"][:16], "%Y-%m-%dT%H:%M").strftime("%d %b")))
+    a = datetime.strptime(d["asof"][:10], "%Y-%m-%d")
+    return {"asOf": d["asof"], "warehouse": wh or None, "headline": "%s %d %s: %s." % (a.strftime("%A"), a.day, a.strftime("%b"), "; ".join(parts)), "actions": acts[:6],
+            "lateOrders": lo, "stock": {"onHand": round(onhand, 2), "cannotShip": round(deadQty, 2), "cannotShipPct": round(pct, 1), "lots": len(lots), "cannotShipLots": len(dead)}}
+}
+
+/// Close an open SCO issue with a note. Returns JSON {"status": 200|400|404|409|502, ...}; the REST route maps status to HTTP.
+/// SCO's closeissue takes no note, so the note (and who/when) goes into resolutionNote / resolutionUser by a PATCH right after the close.
+ClassMethod CloseIssue(uid As %String, note As %String, user As %String) As %String [ Language = python ]
+{
+    import iris, json
+    from datetime import datetime, timezone
+    out = lambda code, **k: json.dumps(dict(status=code, **k))
+    note = (note or "").strip() or "Closed from the dashboard"
+    if len(note) > 200: return out(400, error="note must be at most 200 characters")
+    row = list(iris.sql.exec("SELECT status FROM SC_Data.Issue WHERE uid=?", uid))
+    if not row: return out(404, error="unknown issue")
+    if str(row[0][0]).lower() != "open": return out(409, error="issue is not open")
+    call = iris.cls("CrunchCo.Setup.Loader").Call
+    try: call("POST", "scbi/v1/closeissue/" + uid, "{}")
+    except RuntimeError as e: return out(409 if "already closed" in str(e) else 502, error=str(e)[:200])
+    text = "%s (by %s, %s UTC)" % (note, user or "unknown", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
+    try: call("PATCH", "scdata/v1/issues/" + uid, json.dumps({"resolutionNote": text[:250], "resolutionUser": user or "unknown"}))
+    except RuntimeError: text = ""  # closed, only the note could not be saved
+    try: iris.cls("CrunchCo.BI.Dashboard").Refresh()  # keep the BI "open issues" pivot current
+    except Exception: pass
+    return out(200, uid=uid, closed=True, resolutionNote=text)
+}
+
+}

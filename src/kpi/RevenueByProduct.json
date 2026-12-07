@@ -1,0 +1,1 @@
+{"name":"RevenueByProduct","type":"DeepSee","baseObject":"SalesOrderLine","status":"Active","watchingThreshold":0,"warningThreshold":0,"deepseeKpiSpec":{"namespace":"SC","cube":"RevenueCube","kpiMeasure":"Revenue","valueType":"raw","kpiConditions":[],"baseConditions":[],"kpiDimensions":[{"name":"product","cubeDimension":"[product].[name]"}]}}

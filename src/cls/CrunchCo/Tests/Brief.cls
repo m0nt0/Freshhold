@@ -1,0 +1,189 @@
+/// Today brief (allocation through the BOM, ranking, determinism), the issue close endpoint and the Task 4 business KPIs against SQL.
+Class CrunchCo.Tests.Brief Extends %UnitTest.TestCase
+{
+
+ClassMethod Http(method As %String, path As %String, body As %String = "", Output out) As %Integer
+{
+    Set r = ##class(%Net.HttpRequest).%New()
+    Set r.Server = "localhost", r.Port = 52773, r.Username = "_SYSTEM", r.Password = "SYS", r.ContentType = "application/json"
+    If body'="" Do r.EntityBody.Write(body)
+    Do r.Send(method,"/api/crunchco/v1/"_path)
+    Set txt = r.HttpResponse.Data.Read(10000000)
+    Set out = $select(txt="":"",1:##class(%DynamicAbstractObject).%FromJSON(txt))
+    Quit r.HttpResponse.StatusCode
+}
+
+ClassMethod Scalar(sql As %String, args... As %String) As %String
+{
+    Set rs = ##class(%SQL.Statement).%ExecDirect(,sql,args...)
+    Do rs.%Next()
+    Quit rs.%GetData(1)
+}
+
+/// A small synthetic world, asOf Fri 2026-12-11: basket B = 2 x part A. Shippable A: 10 (the lot with 100 more expires in 5 days and does not count).
+ClassMethod Data() As %String
+{
+    Quit {
+      "asof":"2026-12-11 12:00:00","minDays":21,
+      "names":{"A":"Part A","B":"Basket B"},
+      "bom":{"B":[["A",2]]},
+      "lots":[{"uid":"L1","productId":"A","name":"Part A","lot":"LOT-1","qty":10,"exp":"2027-02-01","expired":false,"where":"Dock","wh":"W"},
+              {"uid":"L2","productId":"A","name":"Part A","lot":"LOT-2","qty":100,"exp":"2026-12-16","expired":false,"where":"Dock","wh":"W"}],
+      "orders":[{"uid":"o3","customer":"Store 3","status":"open","due":"2026-12-09 00:00:00","placed":"2026-12-01 00:00:00","value":20,"lines":[["B",2]]},
+                {"uid":"o1","customer":"Store 1","status":"open","due":"2026-12-05 00:00:00","placed":"2026-12-01 00:00:00","value":30,"lines":[["B",3]]},
+                {"uid":"o2","customer":"Store 2","status":"open","due":"2026-12-07 00:00:00","placed":"2026-12-01 00:00:00","value":30,"lines":[["B",3]]}],
+      "ships":[{"uid":"S-LATE","supplier":"Slow Co","due":"2026-12-08 00:00:00","eta":"","items":{"A":50}},
+               {"uid":"S-OK","supplier":"Fast Co","due":"2026-12-20 00:00:00","eta":"","items":{"A":50}}],
+      "ontime":{"Slow Co":[1,4],"Fast Co":[4,4]},
+      "humidity":null,"lotIssue":{},"shipIssue":{"S-LATE":"ISS-1"}
+    }.%ToJSON()
+}
+
+/// Oldest committed first: o1 (6 of 10) is packed, o2 needs 6 of the 4 left and waits without taking anything, o3 (4) still fits.
+Method TestAllocationThroughBom()
+{
+    Set b = {}.%FromJSON(##class(CrunchCo.Brief).ComputeJson(..Data()))
+    Set lo = b.lateOrders
+    Do $$$AssertEquals(lo.total,3,"3 late orders")
+    Do $$$AssertEquals(lo.packNow,2,"pack 2")
+    Do $$$AssertEquals(lo.pack.%Get(0).order,"o1","oldest first")
+    Do $$$AssertEquals(lo.pack.%Get(1).order,"o3","the smaller later order fits")
+    Do $$$AssertEquals(lo.wait.%Get(0).order,"o2","o2 waits")
+    Do $$$AssertEquals(lo.wait.%Get(0).missing,2,"missing 2 units of part A")
+    Do $$$AssertEquals(lo.blocking.%Get(0).productId,"A","blocking component")
+    Do $$$AssertEquals(lo.blocking.%Get(0).inbound.shipment,"S-LATE","earliest inbound shipment with the component")
+    Do $$$AssertTrue($find(b.headline,"2 of 3 late store orders")>0,"headline: "_b.headline)
+}
+
+/// The supplier of the overdue shipment that blocks a waiting order is called first; the order action follows; output order is stable.
+Method TestRanking()
+{
+    Set b = {}.%FromJSON(##class(CrunchCo.Brief).ComputeJson(..Data()))
+    Set a0 = b.actions.%Get(0)
+    Do $$$AssertEquals(a0.area,"supplier","supplier first")
+    Do $$$AssertEquals(a0.priority,"act-now","act now")
+    Do $$$AssertTrue($find(a0.title,"Slow Co")>0,"names the supplier: "_a0.title)
+    Do $$$AssertTrue($find(a0.title,"due 8 Dec")>0,"names the shipment by its due date: "_a0.title)
+    Do $$$AssertTrue($find(a0.title_a0.detail_b.headline,"S-LATE")=0,"no uid in the text")
+    Do $$$AssertTrue($find(b.lateOrders.pack.%Get(0).label,"Store 1, ship by 5 Dec, 30")>0,"order label: "_b.lateOrders.pack.%Get(0).label)
+    Do $$$AssertTrue($find(b.lateOrders.blocking.%Get(0).inbound.label,"Slow Co, due 8 Dec (3 d late) - Part A 50")>0,"shipment label: "_b.lateOrders.blocking.%Get(0).inbound.label)
+    Do $$$AssertEquals(a0.ref,"ISS-1","ref is the SCO issue of the shipment")
+    Do $$$AssertEquals(a0.actions.%Get(0).label,"Called","Called button")
+    Do $$$AssertEquals(b.actions.%Get(1).area,"orders","orders second")
+    Set last = 0, it = b.actions.%GetIterator()
+    While it.%GetNext(,.a) { Set r = $case(a.priority,"act-now":0,"watch":1,:2) Do $$$AssertTrue(r>=last,"priority order") Set last = r }
+}
+
+/// With no waiting order the call goes to the supplier with the most inbound shipments at risk, then to the worst on-time rate.
+Method TestCallFallbacks()
+{
+    Set d = {}.%FromJSON(..Data())
+    Set d.orders = [], d.bom = {}
+    Set a0 = {}.%FromJSON(##class(CrunchCo.Brief).ComputeJson(d.%ToJSON())).actions.%Get(0)
+    Do $$$AssertTrue(a0.title["Slow Co"&&(a0.title["1 inbound shipment"),"most inbound at risk: "_a0.title)
+    Set d.ships = []
+    Set a0 = {}.%FromJSON(##class(CrunchCo.Brief).ComputeJson(d.%ToJSON())).actions.%Get(0)
+    Do $$$AssertTrue(a0.title["Slow Co"&&(a0.title["lowest on-time"),"worst on-time rate: "_a0.title)
+}
+
+Method TestDeterministic()
+{
+    Do $$$AssertEquals(##class(CrunchCo.Brief).ComputeJson(..Data()),##class(CrunchCo.Brief).ComputeJson(..Data()),"same input, same output")
+    Do $$$AssertEquals(##class(CrunchCo.Brief).BriefJson(),##class(CrunchCo.Brief).BriefJson(),"same data, same brief")
+}
+
+/// Late = open/partial status, due before asOf, and a line with something still to ship.
+ClassMethod LateWhere() As %String
+{
+    Quit "orderStatus IN ('open','partialship') AND COALESCE(committedShipDate,requestedShipDate) < ? AND EXISTS (SELECT 1 FROM SC_Data.SalesOrderLine l WHERE l.salesOrderId=o.uid AND l.quantity > (SELECT COALESCE(SUM(s.quantityShipped),0) FROM SC_Data.SalesShipmentLine s WHERE s.salesOrderLineId=l.uid))"
+}
+
+/// A fully shipped order with a stale open/partial header is not late: not in the brief, KPI or cube.
+Method TestStaleStatusNotLate()
+{
+    Set cut = ##class(CrunchCo.Config).AsOf()
+    Set all = ..Scalar("SELECT COUNT(*) FROM SC_Data.SalesOrder WHERE orderStatus IN ('open','partialship') AND COALESCE(committedShipDate,requestedShipDate) < ?",cut)
+    Set late = ..Scalar("SELECT COUNT(*) FROM SC_Data.SalesOrder o WHERE "_..LateWhere(),cut)
+    Set stale = ..Scalar("SELECT TOP 1 uid FROM SC_Data.SalesOrder o WHERE orderStatus IN ('open','partialship') AND COALESCE(committedShipDate,requestedShipDate) < ? AND NOT EXISTS (SELECT 1 FROM SC_Data.SalesOrderLine l WHERE l.salesOrderId=o.uid AND l.quantity > (SELECT COALESCE(SUM(s.quantityShipped),0) FROM SC_Data.SalesShipmentLine s WHERE s.salesOrderLineId=l.uid))",cut)
+    Do $$$AssertEquals(..Http("GET","brief",,.b),200,"200")
+    Do $$$AssertEquals(b.lateOrders.total,+late,"brief counts only orders with something to ship")
+    If stale="" { Do $$$AssertSkipped("no stale-status order in this dataset") Quit }
+    Do $$$AssertTrue(+late<+all,"stale orders are excluded, not added")
+    Set st = ..Scalar("SELECT orderStatus FROM SC_Data.SalesOrder WHERE uid=?",stale), com = ..Scalar("SELECT committedShipDate FROM SC_Data.SalesOrder WHERE uid=?",stale), req = ..Scalar("SELECT requestedShipDate FROM SC_Data.SalesOrder WHERE uid=?",stale)
+    Do $$$AssertEquals(##class(CrunchCo.BI.OrderBookCube).Late(stale,st,com,req),0,"cube: stale order is not late")
+    Set it = b.lateOrders.pack.%GetIterator()
+    While it.%GetNext(,.p) { Do $$$AssertTrue(p.order'=stale,"stale order not in pack list") }
+}
+
+/// Live brief: shape, and the late-order count equals the KPI and plain SQL.
+Method TestBriefEndpoint()
+{
+    Do $$$AssertEquals(..Http("GET","brief",,.b),200,"200")
+    Do $$$AssertTrue($length(b.headline)>20,"headline")
+    Do $$$AssertTrue((b.actions.%Size()>=3)&&(b.actions.%Size()<=6),"3-6 actions")
+    Set it = b.actions.%GetIterator()
+    While it.%GetNext(,.a) {
+        Do $$$AssertTrue(",act-now,watch,ok,"[(","_a.priority_","),"priority "_a.priority)
+        Do $$$AssertTrue((a.area'="")&&(a.title'="")&&(a.detail'=""),"area, title, detail")
+    }
+    Set cut = ##class(CrunchCo.Config).AsOf()
+    Set n = ..Scalar("SELECT COUNT(*) FROM SC_Data.SalesOrder o WHERE "_..LateWhere(),cut)
+    Do $$$AssertEquals(b.lateOrders.total,+n,"late orders equal SQL")
+    Do $$$AssertEquals(b.lateOrders.packNow+b.lateOrders.waiting,b.lateOrders.total,"packed + waiting = late")
+    Do $$$AssertEquals(..Http("GET","brief?warehouse=NOPE",,.e),404,"unknown warehouse")
+}
+
+Method TestKpisMatchSql()
+{
+    Do $$$AssertEquals(..Http("GET","kpis",,.k),200,"200")
+    Set cut = ##class(CrunchCo.Config).AsOf()
+    Do $$$AssertEquals(k.lateSalesOrders,+..Scalar("SELECT COUNT(*) FROM SC_Data.SalesOrder o WHERE "_..LateWhere(),cut),"late sales orders")
+    Set tot = ..Scalar("SELECT SUM(value) FROM SC_Data.SalesOrderLine")
+    Do $$$AssertTrue($zabs(k.revenueTotal-tot)<0.01,"revenue total "_k.revenueTotal_" vs "_tot)
+    Set it = k.revenueByProduct.%GetIterator(), sum = 0
+    While it.%GetNext(,.r) {
+        Set sum = sum+r.revenue
+        Set v = ..Scalar("SELECT SUM(l.value) FROM SC_Data.SalesOrderLine l JOIN SC_Data.Product p ON p.uid=l.productId WHERE p.name=?",r.product)
+        Do $$$AssertTrue($zabs(r.revenue-v)<0.01,"revenue of "_r.product)
+    }
+    Do $$$AssertTrue($zabs(sum-tot)<0.05,"products add up to the total")
+    // expiring = on hand that is expired or has fewer than 21 days left (calendar days), as a share of on-hand quantity
+    Set exp = ..Scalar("SELECT SUM(quantity) FROM SC_Data.ProductInventory WHERE expirationDate IS NOT NULL AND DATEDIFF('day',?,expirationDate) < 21",$extract(cut,1,10)_" 00:00:00")
+    Set all = ..Scalar("SELECT SUM(quantity) FROM SC_Data.ProductInventory")
+    Do $$$AssertTrue($zabs(k.expiringInventoryPct-(100*exp/all))<0.01,"expiring "_k.expiringInventoryPct_" vs "_(100*exp/all))
+}
+
+/// 404 for an unknown issue, 200 for an open one (note, user and time recorded), 409 when closed again.
+Method TestCloseIssue()
+{
+    Set uid = "CC-TEST-CLOSE"
+    Set loc = ..Scalar("SELECT TOP 1 uid FROM SC_Data.Location")
+    Try { Do ##class(CrunchCo.Setup.Loader).Call("DELETE","scdata/v1/issues/"_uid) } Catch {}
+    Do ##class(CrunchCo.Setup.Loader).Call("POST","scdata/v1/issues",{"uid":(uid),"description":"test","triggerType":"API","triggerObjectId":"t","impactedObjectType":"Location","impactedObjectId":(loc),"severity":1}.%ToJSON())
+    Do $$$AssertEquals(..Http("POST","issues/NO-SUCH-ISSUE/close","{}",.e),404,"unknown issue")
+    Do $$$AssertEquals(..Http("POST","issues/"_uid_"/close","[1]",.e),400,"body must be an object")
+    Do $$$AssertEquals(..Http("POST","issues/"_uid_"/close",{"note":"Called Slow Co"}.%ToJSON(),.ok),200,"closes")
+    Do $$$AssertTrue(ok.resolutionNote["Called Slow Co"&&(ok.resolutionNote["_SYSTEM"),"note and user: "_ok.resolutionNote)
+    Do $$$AssertEquals(..Scalar("SELECT status FROM SC_Data.Issue WHERE uid=?",uid),"closed","status closed")
+    Do $$$AssertEquals(..Scalar("SELECT resolutionUser FROM SC_Data.Issue WHERE uid=?",uid),"_SYSTEM","resolutionUser")
+    Do $$$AssertEquals(..Http("POST","issues/"_uid_"/close","{}",.e),409,"already closed")
+    Do ##class(CrunchCo.Setup.Loader).Call("DELETE","scdata/v1/issues/"_uid)
+}
+
+/// The BI dashboard exists and every widget, opened the way the viewer does (its dataSource pivot), runs its own query:
+/// more than one row and the intended measures, not the cube's total count.
+Method TestBiDashboard()
+{
+    Do $$$AssertTrue(##class(%DeepSee.UserLibrary.Utils).%FolderItemExists("Freshhold/Monday Morning.dashboard"),"dashboard exists")
+    Set r = ##class(CrunchCo.BI.Dashboard).Check()
+    Set want = $lb("OnTimeRate","FillRate","On hand","Late orders","Revenue","Peak RH","Count")
+    Do $$$AssertEquals(r."__len__"(),$ll(want),"one result per widget")
+    For i=0:1:r."__len__"()-1 {
+        Set row = r."__getitem__"(i), t = row."__getitem__"(0)
+        Do $$$AssertEquals(row."__getitem__"(4),"",t_" runs")
+        Do $$$AssertTrue(row."__getitem__"(2)>1,t_" has more than one row")
+        Do $$$AssertTrue(row."__getitem__"(3)[$lg(want,i+1),t_" shows measure "_$lg(want,i+1)_": "_row."__getitem__"(3))
+    }
+}
+
+}
