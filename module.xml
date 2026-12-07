@@ -8,6 +8,7 @@
       <Packaging>module</Packaging>
       <SystemRequirements Version=">=2026.1" />
       <!-- Needs a namespace with SCO installed (SC.Data.* classes): install it in SC -->
+      <!-- The Streamlit BI app (streamlit/, Docker service bi) is Docker-only and not part of this module; it reads IRIS over the standard /api/deepsee REST API -->
       <SourcesRoot>src/cls</SourcesRoot>
       <Resource Name="CrunchCo.PKG"/>
       <!-- src/data (official CSV + mapping.json, demo JSON, weather/ recorded Open-Meteo fixtures) and src/kpi (KPI definitions) are read by CrunchCo.Setup.Loader from ${mgrdir}crunchco/. Then run CrunchCo.Setup.Loader.Run() once. -->

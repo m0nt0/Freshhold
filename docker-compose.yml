@@ -17,3 +17,38 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+  bi:
+    # IRIS BI dashboards in Streamlit (Community idea DPI-I-710); talks to IRIS over its REST API only
+    build:
+      context: .
+      dockerfile: streamlit/Dockerfile
+    container_name: crunchco-bi
+    environment:
+      IRIS_HOST: ${IRIS_HOST:-iris}
+      IRIS_PORT: ${IRIS_PORT:-52773}
+      IRIS_NAMESPACE: ${IRIS_NAMESPACE:-SC}
+      IRIS_USER: ${IRIS_USER:-_SYSTEM}
+      IRIS_PASSWORD: ${IRIS_PASSWORD:-SYS}
+    ports:
+      - "8501:8501"
+    depends_on:
+      iris:
+        condition: service_healthy
+  superset:
+    # Apache Superset (external BI tool) on IRIS SQL; demo credentials admin / admin, provisioned dashboard "Freshhold - Sam's Monday"
+    build: superset
+    container_name: crunchco-superset
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-freshhold-demo-secret-key-change-me}
+      SUPERSET_ADMIN_USER: ${SUPERSET_ADMIN_USER:-admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-admin}
+      IRIS_HOST: ${IRIS_HOST:-iris}
+      IRIS_SQL_PORT: ${IRIS_SQL_PORT:-1972}
+      IRIS_NAMESPACE: ${IRIS_NAMESPACE:-SC}
+      IRIS_USER: ${IRIS_USER:-_SYSTEM}
+      IRIS_PASSWORD: ${IRIS_PASSWORD:-SYS}
+    ports:
+      - "8088:8088"
+    depends_on:
+      iris:
+        condition: service_healthy

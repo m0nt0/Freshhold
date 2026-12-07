@@ -57,6 +57,8 @@ docker inspect -f '{{.State.Health.Status}}' crunchco-iris     # wait for: healt
 The image is `containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3` (the same as `intersystems/supplychainorchestrator-community:2026.1-1.7.3`; override with `--build-arg IMAGE=...` if you mirror it). Healthy means the dataset, KPIs and alerts are loaded (a few seconds for the official dataset).
 
 - Dashboard: **http://localhost:52773/crunchco/**, credentials **`_SYSTEM` / `SYS`** (also `SuperUser` / `SYS`). The same credentials work for every API.
+- IRIS BI in Streamlit: **http://localhost:8501** (starts with the dashboard; see [IRIS BI in Streamlit](#iris-bi-in-streamlit-community-idea-dpi-i-710)).
+- External BI, Apache Superset: **http://localhost:8088**, login **`admin` / `admin`** (demo only). First start takes about a minute; see [External BI: Apache Superset](#external-bi-apache-superset).
 - Stop: `docker compose down`.
 
 **Datasets.** Default: the **official contest dataset** (one warehouse, 6 suppliers, 24 products, about 30,000 rows, business date pinned to 2026-12-11). Our own **demo dataset** has three warehouses (Milano, Rotterdam, Lyon) with 12 humidity zones, indoor sensors and a generator (`src/data/generate.py`, fixed seed):
@@ -106,6 +108,8 @@ On IPM installs set `set ^CrunchCo("dataset")="demo"` before `Loader.Run()` (the
  |      OrderBookCube (sales order)  RevenueCube (order line)  IssueTypeCube
  |-- /api/SC/scdata/v1  SCO Data API  (issues; suppliers, shipments for the page)
  |-- /csp/sc  DeepSee dashboard Freshhold / Monday Morning (CrunchCo.BI.Dashboard)
+ |-- /api/deepsee/v3/SC  IRIS BI REST API  <--  Streamlit app (service bi, port 8501, streamlit/iris_bi.py)
+ |-- SQL port 1972, views CrunchCo_View.* (BI/SupplyViews)  <--  Apache Superset (service superset, port 8088, superset/)
  `-- SC.Data.* tables  <-- Loader (prepared SQL INSERTs from src/data/official CSV or src/data/demo JSON)
 ```
 
@@ -238,6 +242,43 @@ $A "$S/scbi/v1/kpi/definitions"                        # our 13 definitions, see
 $A "$S/scdata/v1/issues?status=open&pageSize=1000"
 ```
 
+## IRIS BI in Streamlit (Community idea DPI-I-710)
+
+Implements the Community idea [DPI-I-710 Run IRIS BI from Streamlit](https://ideas.intersystems.com/ideas/DPI-I-710): "Support to run IRIS BI analyses and dashboards into Streamlit apps".
+
+<img src="docs/screenshots/streamlit-bi.jpg" alt="IRIS BI dashboard rendered in Streamlit" width="760">
+
+**Open it.** `docker compose up -d --build` also starts the `bi` service: **http://localhost:8501** (no login; it reads IRIS with `_SYSTEM` / `SYS`, override with `IRIS_HOST`, `IRIS_PORT`, `IRIS_NAMESPACE`, `IRIS_USER`, `IRIS_PASSWORD`).
+
+**How it helps Sam.** The page shows the IRIS BI dashboard *Freshhold / Monday Morning* as a Streamlit app: every widget runs its saved pivot live (suppliers to call, fill rate, stock by days to expiry, late store orders by customer, revenue by basket, humidity, open issues), each chart has a line saying what Sam does with it, and an *MDX* expander shows the query behind it and its numbers. Sam can open any other saved dashboard from the sidebar, and a data person can reuse the same cubes and pivots in Streamlit without rebuilding them. The numbers are the IRIS ones (late store orders add up to 97; Cocoa Ridge Chocolatiers 91.39% delivered, 7.84% in transit).
+
+**The reusable module** is [`streamlit/iris_bi.py`](streamlit/iris_bi.py) (needs `requests` and `pandas`). It runs IRIS BI from any Python over the REST API `/api/deepsee/v3/<namespace>/` with Basic auth and returns pandas DataFrames (axes as index and columns, empty cells as NaN):
+
+```python
+from iris_bi import IrisBI
+bi = IrisBI("localhost", 52773, "SC", "_SYSTEM", "SYS")
+bi.mdx("SELECT {[Measures].[Revenue]} ON 0, NON EMPTY [product].[H1].[name].Members ON 1 FROM [RevenueCube]")
+bi.pivot("Freshhold/Fill rate")                        # a saved pivot, by name
+for w in bi.dashboard("Freshhold/Monday Morning")["widgets"]:
+    df, mdx = bi.widget(w)                              # any dashboard: widgets -> pivots -> results
+```
+
+Endpoints used: `POST Data/MDXExecute`, `POST Data/PivotExecute`, `GET Data/GetPivot/<pivot>.pivot`, `GET Data/GetDashboard/<dashboard>.dashboard`, `GET Info/Dashboards`. The `/api/deepsee` web application ships with IRIS and needs no change. Widgets that are not pivots (KPI, meters) are not rendered.
+
+Tests: `pip install -r streamlit/requirements-dev.txt && cd streamlit && pytest` (parsing, on JSON responses captured from IRIS) and, with IRIS running, `python smoke.py` (live). The Streamlit app is Docker-only: it is not part of the IPM module.
+
+## External BI: Apache Superset
+
+[Apache Superset](https://superset.apache.org/) is connected to IRIS as an external, open-source BI tool, for the bonus "external BI tool".
+
+<img src="docs/screenshots/superset.jpg" alt="Apache Superset dashboard on IRIS" width="760">
+
+**Open it.** `docker compose up -d --build` also starts the `superset` service: **http://localhost:8088**, login **`admin` / `admin`** (demo credentials, set `SUPERSET_ADMIN_USER`, `SUPERSET_ADMIN_PASSWORD` and `SUPERSET_SECRET_KEY` for anything else). The first start takes about a minute: Superset initialises its SQLite metadata inside the container, then `superset/provision.py` (idempotent, over the Superset REST API) creates the database connection `iris://_SYSTEM:SYS@iris:1972/SC`, one dataset per SQL view and the dashboard **Freshhold - Sam's Monday**. Data lives in the container: `docker compose down` resets it and the next start recreates it.
+
+**What Sam sees.** Six charts on the same numbers as the Freshhold page: late-delivery rate per supplier, fill rate (delivered vs in transit) per supplier, stock by days to expiry, late store orders by customer (and their total, 97), revenue by gift basket. The charts read the SQL views `CrunchCo_View.*` (`src/cls/CrunchCo/BI/SupplyViews.cls`), which the Loader recreates at every start with the same rules as the cubes and the business date (asOf). Sam can also build charts on them in SQL Lab.
+
+**Build notes.** `superset/Dockerfile` is the pinned `apache/superset:4.1.2` plus `sqlalchemy-iris` 0.20.0. That release targets SQLAlchemy 2.0, so `superset/superset_config.py` carries three small workarounds for Superset 4.1 (SQLAlchemy 1.4): it hands the dialect its driver, passes the host name the driver reads, and skips the select-star preview Superset cannot parse for IRIS. Superset shows customer and supplier names in upper case (the IRIS column collation). Superset is Docker-only, not part of the IPM module.
+
 ## Running the tests
 
 Run inside the container, against whichever dataset is loaded (checks that fit only one dataset report *skipped* on the other):
@@ -258,6 +299,8 @@ Last run, official dataset: `All PASSED`: 7 suites, 60 tests (56 passed, 4 skipp
 ## IPM install
 
 `module.xml` is the package `freshhold` 1.1.0: classes, both web apps, the datasets (`src/data/official`, `demo`, `weather`), the KPI definitions (`src/kpi`), the Analytics switch (`DeepSeeEnabled` on `/csp/sc`) and the daily expiry task. It needs a namespace that has SCO, so install it in `SC`.
+
+Step by step: [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it).
 
 The SCO image does not include IPM and pre-maps `%IPM.*` to `IRISSYS` from `SC` and `USER`; running the IPM installer inside `SC` fails. Install IPM **in `%SYS`** and map it into `SC`:
 
@@ -284,6 +327,8 @@ Verified (module 1.1.0, throwaway container from the pristine `supplychainorches
 - **Cube build speed.** `SupplierDeliveryCube` and `FillRateCube` call a Python helper per fact; fine at 3,000 rows (a few seconds), slow for millions.
 - **Humidity.** The forecast covers the next 72 hours only; weather older than 24 hours before the business time is not kept. A warehouse needs coordinates and, for offline use, a recorded fixture. `HumidityCube` is rebuilt after each weather ingest, indoor sensor readings enter it at the next one. The official dataset has no indoor zones, so the zone rule is exercised only on the demo dataset.
 - **Official data has no lot numbers.** Lots are named by product, best-before day and quantity (114 of 120 are unique by product and day; the quantity separates the rest).
+- **Superset** runs with demo credentials and one IRIS account (`_SYSTEM`), keeps its metadata in the container, and its views are fixed at the business date of the last load (rebuilt by the Loader).
+- **Streamlit app** shows pivot widgets only; it has no login of its own and uses one IRIS account for every visitor, so keep port 8501 on a trusted network.
 - **BI dashboard** needs `DeepSeeEnabled` on `/csp/sc` (set by `iris.script` and, for IPM, by the module). Its pivots are static snapshots of the cubes at load time, except the issue pivot, which is rebuilt when an issue is closed from the page.
 - **IPM on the SCO image** must be installed in `%SYS` and mapped (see above).
 - The Docker health check and the loader assume the default port 52773.
@@ -294,6 +339,8 @@ Verified (module 1.1.0, throwaway container from the pristine `supplychainorches
 - **Weather**: [Open-Meteo.com](https://open-meteo.com/), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The recorded fixtures in `src/data/weather/` are Open-Meteo responses (official: Harrisburg, recorded 2026-12-07 for 2026-12-10..15); keep the attribution when redistributing.
 - **Demo dataset**: generated by `src/data/generate.py` (fixed seed), our own work.
 - **Font**: Plus Jakarta Sans, SIL Open Font License 1.1 (`web/fonts/OFL.txt`).
+- **Apache Superset** (Apache License 2.0), **sqlalchemy-iris** (MIT) and its driver `intersystems-irispython` (InterSystems license, installed from PyPI into the Superset image only), used by the optional `superset` service.
+- **Streamlit** (Apache License 2.0) and **pandas** (BSD 3-Clause), used by the optional `bi` service (`streamlit/requirements.txt`), with `requests` (Apache 2.0).
 - **Freshhold code**: GNU General Public License v3.0, see [LICENSE](LICENSE).
 
 ## Contest requirements
@@ -312,14 +359,14 @@ Verified (module 1.1.0, throwaway container from the pristine `supplychainorches
 | Bonus | Points | Claimed | Evidence |
 |---|---|---|---|
 | Build your own dataset | 3 | Yes | Three-warehouse demo dataset with generator: `src/data/demo/`, `src/data/generate.py`, `FRESHHOLD_DATASET=demo` ([Quick start](#quick-start)) |
-| Business Intelligence visualization | 3 | Yes | IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`, [screenshot](docs/screenshots/bi-dashboard.jpg) |
+| Business Intelligence visualization | 3 | Yes | IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`, [screenshot](docs/screenshots/bi-dashboard.jpg); the same dashboard rendered in a Streamlit app: `streamlit/` ([IRIS BI in Streamlit](#iris-bi-in-streamlit-community-idea-dpi-i-710)); external BI tool Apache Superset connected to IRIS over SQL with a six-chart dashboard: `superset/` ([External BI](#external-bi-apache-superset)) |
 | Embedded Python | 3 | Yes | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](#architecture)) |
 | Docker container usage | 2 | Yes | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` |
 | IPM package deployment | 2 | Yes | `module.xml` 1.1.0, install verified on the SCO image ([IPM install](#ipm-install)) |
 | Online demo | 2 | Not yet | |
-| Implement a Community idea | 4 | No | |
+| Implement a Community idea | 4 | Yes | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](#iris-bi-in-streamlit-community-idea-dpi-i-710)) |
 | Find a bug in Supply Chain Orchestrator | 2 + 1 | Yes | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) |
 | Complete the survey | 1 | Pending | |
-| First article on Developer Community | 2 | Pending | link to be added |
-| Second article on Developer Community | 1 | Pending | link to be added |
+| First article on Developer Community | 2 | Yes | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) |
+| Second article on Developer Community | 1 | Yes | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) |
 | Demo video | 3 | Yes | [youtu.be/-sn15SwLkjQ](https://youtu.be/-sn15SwLkjQ), 3:27 |
