@@ -6,6 +6,8 @@
 
 **Demo video (3:27):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/-sn15SwLkjQ)
 
+**Open Exchange:** [openexchange.intersystems.com/package/Freshhold](https://openexchange.intersystems.com/package/Freshhold)
+
 *Freshhold = fresh + threshold.* Everything it shows is a threshold: a supplier's on-time rate, the days a lot has left, the humidity at which cookies go soft.
 
 ## The problem, in Sam's words
