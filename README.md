@@ -4,7 +4,7 @@
 
 **Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO): who to call, what to pack first, what to pull, and when the damp air arrives.**
 
-**Demo video (3:27):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/-sn15SwLkjQ)
+**Demo video (3:55):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/wcupGi1QFpc)
 
 **Open Exchange:** [openexchange.intersystems.com/package/Freshhold](https://openexchange.intersystems.com/package/Freshhold)
 
@@ -371,4 +371,4 @@ Verified (module 1.1.0, throwaway container from the pristine `supplychainorches
 | Complete the survey | 1 | Yes | Submitted by the author on 2026-12-07 |
 | First article on Developer Community | 2 | Yes | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) |
 | Second article on Developer Community | 1 | Yes | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) |
-| Demo video | 3 | Yes | [youtu.be/-sn15SwLkjQ](https://youtu.be/-sn15SwLkjQ), 3:27 |
+| Demo video | 3 | Yes | [youtu.be/wcupGi1QFpc](https://youtu.be/wcupGi1QFpc), 3:55 |
