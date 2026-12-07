@@ -358,17 +358,17 @@ Verified (module 1.1.0, throwaway container from the pristine `supplychainorches
 
 ## Bonus table
 
-| Bonus | Points | Claimed | Evidence |
+| Bonus title | Added | Points | Evidence |
 |---|---|---|---|
-| Build your own dataset | 3 | Yes | Three-warehouse demo dataset with generator: `src/data/demo/`, `src/data/generate.py`, `FRESHHOLD_DATASET=demo` ([Quick start](#quick-start)) |
-| Business Intelligence visualization | 3 | Yes | IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`, [screenshot](docs/screenshots/bi-dashboard.jpg); the same dashboard rendered in a Streamlit app: `streamlit/` ([IRIS BI in Streamlit](#iris-bi-in-streamlit-community-idea-dpi-i-710)); external BI tool Apache Superset connected to IRIS over SQL with a six-chart dashboard: `superset/` ([External BI](#external-bi-apache-superset)) |
-| Embedded Python | 3 | Yes | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](#architecture)) |
-| Docker container usage | 2 | Yes | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` |
-| IPM package deployment | 2 | Yes | `module.xml` 1.1.0, install verified on the SCO image ([IPM install](#ipm-install)) |
-| Online demo | 2 | Not yet | |
-| Implement a Community idea | 4 | Yes | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](#iris-bi-in-streamlit-community-idea-dpi-i-710)) |
-| Find a bug in Supply Chain Orchestrator | 2 + 1 | Yes | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) |
-| Complete the survey | 1 | Yes | Submitted by the author on 2026-12-07 |
-| First article on Developer Community | 2 | Yes | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) |
-| Second article on Developer Community | 1 | Yes | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) |
-| Demo video | 3 | Yes | [youtu.be/wcupGi1QFpc](https://youtu.be/wcupGi1QFpc), 3:55 |
+| Build Your Own Dataset | + | 3 | Three-warehouse demo dataset with generator: `src/data/demo/`, `src/data/generate.py`, `FRESHHOLD_DATASET=demo` ([Quick start](#quick-start)) |
+| Business Intelligence Visualization | + | 3 | IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`, [screenshot](docs/screenshots/bi-dashboard.jpg); the same dashboard rendered in a Streamlit app: `streamlit/` ([IRIS BI in Streamlit](#iris-bi-in-streamlit-community-idea-dpi-i-710)); external BI tool Apache Superset connected to IRIS over SQL with a six-chart dashboard: `superset/` ([External BI](#external-bi-apache-superset)) |
+| Embedded Python | + | 3 | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](#architecture)) |
+| Docker Container Usage | + | 2 | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` |
+| IPM Package Deployment | + | 2 | `module.xml` 1.1.0, install verified on the SCO image ([IPM install](#ipm-install)) |
+| Online Demo | | 2 | |
+| Implement an InterSystems Community Idea | + | 4 | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](#iris-bi-in-streamlit-community-idea-dpi-i-710)) |
+| Find a Bug in Supply Chain Orchestrator | + | 2 + 1 | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) |
+| Complete the Survey | + | 1 | Submitted by the author on 2026-12-07 |
+| First Article on Developer Community | + | 2 | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) |
+| Second Article on Developer Community | + | 1 | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) |
+| Video | + | 3 | [youtu.be/wcupGi1QFpc](https://youtu.be/wcupGi1QFpc), 3:55 |
