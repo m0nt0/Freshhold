@@ -313,11 +313,14 @@ do r.Get("/packages/zpm/latest/installer"),$system.OBJ.LoadStream(r.HttpResponse
 zpm "enable -map -ns SC"
 
 zn "SC"
-zpm "load /path/to/Freshhold -v"
+zpm "repo -r -n registry -url https://pm.community.intersystems.com/"
+zpm "install freshhold"
 do ##class(CrunchCo.Setup.Loader).Run()
 ```
 
-Verified (module 1.1.0, throwaway container from the pristine `supplychainorchestrator-community:2026.1-1.7.3` image, IPM 0.10.11): IPM install in `%SYS`, `enable -map -ns SC`, `zpm "load ..."` (Compile, Configure, Activate all SUCCESS), then `Loader.Run()`; the API routes answer 200, the page is served and the BI dashboard viewer answers 200. The module sets no passwords: **before `Loader.Run()` set the `_SYSTEM` password to `SYS`** (`iris.script` does it for Docker, and the Loader calls the SCO APIs as `_SYSTEM`; without it the loader stops with HTTP 401). The Docker flow does not use IPM; `Loader.Root()` finds the data folder (`/home/irisowner/crunchco/` in Docker, or `^CrunchCo("root")` set by the module). On an IPM install `/crunchco/` has no redirect: open `/crunchco/index.html`.
+The mapping shares the IPM code with `SC` but not its repository list, so `SC` starts with no registry ("No repositories are configured and enabled in this namespace"): the `repo` line adds the public one. From a clone, use `zpm "load /path/to/Freshhold -v"` instead of `install`.
+
+Verified (module 1.1.0, throwaway container from the pristine `supplychainorchestrator-community:2026.1-1.7.3` image, IPM 0.10.11): IPM install in `%SYS`, `enable -map -ns SC`, both `zpm "install freshhold"` from the public registry and `zpm "load ..."` from a clone (Compile, Configure, Activate all SUCCESS), then `Loader.Run()`; the API routes answer 200, the page is served and the BI dashboard viewer answers 200. The module sets no passwords: **before `Loader.Run()` set the `_SYSTEM` password to `SYS`** (`iris.script` does it for Docker, and the Loader calls the SCO APIs as `_SYSTEM`; without it the loader stops with HTTP 401). The Docker flow does not use IPM; `Loader.Root()` finds the data folder (`/home/irisowner/crunchco/` in Docker, or `^CrunchCo("root")` set by the module). On an IPM install `/crunchco/` has no redirect: open `/crunchco/index.html`.
 
 ## Limitations and known issues
 
