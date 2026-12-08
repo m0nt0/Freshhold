@@ -2,6 +2,8 @@ ARG IMAGE=containers.intersystems.com/intersystems/supplychainorchestrator-commu
 FROM ${IMAGE}
 # Same image as intersystems/supplychainorchestrator-community:2026.1-1.7.3 (only reachable on the ISC registry)
 WORKDIR /home/irisowner/crunchco
+# Docker builds (Compose, Developer Cloud) get the demo account sam / sam; IPM installs do not
+ENV FRESHHOLD_DEMO_USER=1
 COPY --chown=irisowner:irisowner src ./src
 COPY --chown=irisowner:irisowner iris.script .
 COPY --chown=irisowner:irisowner web ./web

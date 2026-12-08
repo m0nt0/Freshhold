@@ -1,5 +1,6 @@
 /// Limited demo account for a public deployment: user sam / sam can use the Freshhold page, its API and the BI dashboard,
 /// read SCO data and KPIs, close issues through Freshhold; no management portal, no code, no SCO writes.
+/// The account is created only when asked: demo=1, or FRESHHOLD_DEMO_USER=1 (set by the Dockerfile), so IPM installs get no account with a known password.
 /// FRESHHOLD_ADMIN_PASSWORD (if set) replaces the demo password SYS of _SYSTEM, SuperUser and Admin; the Loader uses it for its SCO calls.
 Class CrunchCo.Setup.DemoUser
 {
@@ -8,8 +9,25 @@ Parameter ROLE = "Freshhold_Demo";
 
 Parameter USER = "sam";
 
-/// Idempotent: (re)creates the role and the user, then applies FRESHHOLD_ADMIN_PASSWORD when set.
-ClassMethod Install() As %Status
+/// Idempotent: (re)creates the role and the user when demo (default: FRESHHOLD_DEMO_USER=1), then applies FRESHHOLD_ADMIN_PASSWORD when set.
+ClassMethod Install(demo As %Boolean = "") As %Status
+{
+    New $Namespace
+    If demo = "" Set demo = ($System.Util.GetEnviron("FRESHHOLD_DEMO_USER") = 1)
+    Set sc = $$$OK
+    If demo Set sc = ..Account()
+    If $$$ISERR(sc) Quit sc
+    Set $Namespace = "%SYS"
+    Set pw = $System.Util.GetEnviron("FRESHHOLD_ADMIN_PASSWORD")
+    If pw '= "" {
+        Set p("Password") = pw, p("ChangePassword") = 0, p("PasswordNeverExpires") = 1
+        For u = "_SYSTEM", "SuperUser", "Admin" { Set sc = ##class(Security.Users).Modify(u, .p) If $$$ISERR(sc) Quit }
+    }
+    Quit sc
+}
+
+/// Role Freshhold_Demo, user sam / sam, read-only SQL on SC_Data and the CrunchCo schemas.
+ClassMethod Account() As %Status
 {
     New $Namespace
     Set $Namespace = "%SYS"
@@ -36,13 +54,7 @@ ClassMethod Install() As %Status
         If g.%SQLCODE < 0 Quit
     }
     If $IsObject($Get(g)), g.%SQLCODE < 0 Quit $$$ERROR($$$SQLError, g.%SQLCODE, g.%Message)
-    Set $Namespace = "%SYS"
-    Set pw = $System.Util.GetEnviron("FRESHHOLD_ADMIN_PASSWORD")
-    If pw '= "" {
-        Kill p Set p("Password") = pw, p("ChangePassword") = 0, p("PasswordNeverExpires") = 1
-        For u = "_SYSTEM", "SuperUser", "Admin" { Set sc = ##class(Security.Users).Modify(u, .p) If $$$ISERR(sc) Quit }
-    }
-    Quit sc
+    Quit $$$OK
 }
 
 }

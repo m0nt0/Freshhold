@@ -54,7 +54,7 @@ ClassMethod Run(force As %Boolean = 0) As %Status [ Language = python ]
         ds = iris.cls("CrunchCo.Config").Dataset()
         if ds not in ("official", "demo"): raise ValueError("dataset must be official or demo, got " + ds)
         g = iris.gref("^CrunchCo")
-        # demo account sam / sam, and FRESHHOLD_ADMIN_PASSWORD for the admin accounts on a public deployment (before the first SCO call)
+        # demo account sam / sam (FRESHHOLD_DEMO_USER=1, Docker), and FRESHHOLD_ADMIN_PASSWORD for the admin accounts on a public deployment (before the first SCO call)
         st = iris.cls("CrunchCo.Setup.DemoUser").Install()
         if st != 1: print("demo user WARNING:", iris.cls("%SYSTEM.Status").GetErrorText(st))
         me.EnsureAttribute()

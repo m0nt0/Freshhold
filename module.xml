@@ -3,7 +3,7 @@
   <Document name="freshhold.ZPM">
     <Module>
       <Name>freshhold</Name>
-      <Version>1.1.0</Version>
+      <Version>1.2.0</Version>
       <Description>Freshhold: Monday-morning brief for CrunchCo Distribution on InterSystems Supply Chain Orchestrator: supplier on-time and fill-rate KPIs, next-expiring lot API, humidity forecast alerts (Open-Meteo, Data Integration production, SCO Issues), Today brief, BI dashboard, and a three-warehouse demo dataset.</Description>
       <Packaging>module</Packaging>
       <SystemRequirements Version=">=2026.1" />

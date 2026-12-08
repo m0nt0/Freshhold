@@ -8,7 +8,7 @@
 
 **Open Exchange:** [openexchange.intersystems.com/package/Freshhold](https://openexchange.intersystems.com/package/Freshhold)
 
-**Try it online:** [freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html), sign in as **`sam` / `sam`** (InterSystems Developer Cloud; data reset every night at 03:00).
+**Try it online:** [freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html), sign in as **`sam` / `sam`** (InterSystems Developer Cloud; data reset every night at 03:00 UTC).
 
 *Freshhold = fresh + threshold.* Everything it shows is a threshold: a supplier's on-time rate, the days a lot has left, the humidity at which cookies go soft.
 
@@ -75,8 +75,8 @@ On IPM installs set `set ^CrunchCo("dataset")="demo"` before `Loader.Run()` (the
 
 **Public demo.** Two settings for a deployment open to anyone (both read at every start of the loader):
 
-- `FRESHHOLD_DAILY_RESET=1` schedules `CrunchCo.Setup.ResetTask` every day at 03:00 (container time): it reloads the dataset, so the issues visitors close with Called / Checked / Pulled reopen. `0` (the default in Compose) removes the task. On IPM installs: `do ##class(CrunchCo.Setup.ResetTask).Install()`.
-- `FRESHHOLD_ADMIN_PASSWORD=...` replaces the demo password `SYS` of `_SYSTEM`, `SuperUser` and `Admin`; the loader uses it for its SCO calls. Visitors sign in as `sam` / `sam` (role `Freshhold_Demo`, created by `CrunchCo.Setup.DemoUser` at every load). Streamlit and Superset keep `_SYSTEM` / `SYS`, so they are for local use only.
+- `FRESHHOLD_DAILY_RESET=1` schedules `CrunchCo.Setup.ResetTask` every day at 03:00 container time (UTC in the InterSystems image): it reloads the dataset, so the issues visitors close with Called / Checked / Pulled reopen. `0` (the default in Compose) removes the task. On IPM installs: `do ##class(CrunchCo.Setup.ResetTask).Install()`.
+- `FRESHHOLD_ADMIN_PASSWORD=...` replaces the demo password `SYS` of `_SYSTEM`, `SuperUser` and `Admin`; the loader uses it for its SCO calls. Visitors sign in as `sam` / `sam` (role `Freshhold_Demo`, created by `CrunchCo.Setup.DemoUser` at every load in Docker, where the Dockerfile sets `FRESHHOLD_DEMO_USER=1`; IPM installs get no demo account unless you run `do ##class(CrunchCo.Setup.DemoUser).Install(1)` in `SC`). Streamlit and Superset keep `_SYSTEM` / `SYS`, so they are for local use only.
 
 On InterSystems Developer Cloud: project from this repository (the root `Dockerfile`), IRIS init method `SC:##class(CrunchCo.Setup.Loader).Run()`, variables `FRESHHOLD_DAILY_RESET=1` and `FRESHHOLD_ADMIN_PASSWORD`.
 
@@ -311,7 +311,7 @@ Last run, official dataset: `All PASSED`: 7 suites, 60 tests (56 passed, 4 skipp
 
 ## IPM install
 
-`module.xml` is the package `freshhold` 1.1.0: classes, both web apps, the datasets (`src/data/official`, `demo`, `weather`), the KPI definitions (`src/kpi`), the Analytics switch (`DeepSeeEnabled` on `/csp/sc`) and the daily expiry task. It needs a namespace that has SCO, so install it in `SC`.
+`module.xml` is the package `freshhold` 1.2.0: classes, both web apps, the datasets (`src/data/official`, `demo`, `weather`), the KPI definitions (`src/kpi`), the Analytics switch (`DeepSeeEnabled` on `/csp/sc`) and the daily expiry task. It needs a namespace that has SCO, so install it in `SC`.
 
 Step by step: [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it).
 
@@ -331,7 +331,7 @@ do ##class(CrunchCo.Setup.Loader).Run()
 
 The mapping shares the IPM code with `SC` but not its repository list, so `SC` starts with no registry ("No repositories are configured and enabled in this namespace"): the `repo` line adds the public one. From a clone, use `zpm "load /path/to/Freshhold -v"` instead of `install`.
 
-Verified (module 1.1.0, throwaway container from the pristine `supplychainorchestrator-community:2026.1-1.7.3` image, IPM 0.10.11): IPM install in `%SYS`, `enable -map -ns SC`, both `zpm "install freshhold"` from the public registry and `zpm "load ..."` from a clone (Compile, Configure, Activate all SUCCESS), then `Loader.Run()`; the API routes answer 200, the page is served and the BI dashboard viewer answers 200. The module sets no passwords: **before `Loader.Run()` set the `_SYSTEM` password to `SYS`** (`iris.script` does it for Docker, and the Loader calls the SCO APIs as `_SYSTEM`; without it the loader stops with HTTP 401). The Docker flow does not use IPM; `Loader.Root()` finds the data folder (`/home/irisowner/crunchco/` in Docker, or `^CrunchCo("root")` set by the module). On an IPM install `/crunchco/` has no redirect: open `/crunchco/index.html`.
+Verified (throwaway container from the pristine `supplychainorchestrator-community:2026.1-1.7.3` image, IPM 0.10.11): IPM install in `%SYS`, `enable -map -ns SC`, `zpm "install freshhold"` from the public registry (1.1.0) and `zpm "load ..."` from a clone (1.2.0) (Compile, Configure, Activate all SUCCESS), then `Loader.Run()`; the API routes answer 200, the page is served and the BI dashboard viewer answers 200. The module sets no passwords: **before `Loader.Run()` set the `_SYSTEM` password to `SYS`** (`iris.script` does it for Docker, and the Loader calls the SCO APIs as `_SYSTEM`; without it the loader stops with HTTP 401). The Docker flow does not use IPM; `Loader.Root()` finds the data folder (`/home/irisowner/crunchco/` in Docker, or `^CrunchCo("root")` set by the module). On an IPM install `/crunchco/` has no redirect: open `/crunchco/index.html`.
 
 ## Limitations and known issues
 
@@ -378,7 +378,7 @@ Verified (module 1.1.0, throwaway container from the pristine `supplychainorches
 | Business Intelligence Visualization | + | 3 | IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`, [screenshot](docs/screenshots/bi-dashboard.jpg); the same dashboard rendered in a Streamlit app: `streamlit/` ([IRIS BI in Streamlit](#iris-bi-in-streamlit-community-idea-dpi-i-710)); external BI tool Apache Superset connected to IRIS over SQL with a six-chart dashboard: `superset/` ([External BI](#external-bi-apache-superset)) |
 | Embedded Python | + | 3 | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](#architecture)) |
 | Docker Container Usage | + | 2 | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` |
-| IPM Package Deployment | + | 2 | `module.xml` 1.1.0, install verified on the SCO image ([IPM install](#ipm-install)) |
+| IPM Package Deployment | + | 2 | `module.xml` 1.2.0, install verified on the SCO image ([IPM install](#ipm-install)) |
 | Online Demo | + | 2 | [https://freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html) on InterSystems Developer Cloud, sign in as `sam` / `sam` (limited demo account, data reset daily; see [Public demo](#quick-start)) |
 | Implement an InterSystems Community Idea | + | 4 | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](#iris-bi-in-streamlit-community-idea-dpi-i-710)) |
 | Find a Bug in Supply Chain Orchestrator | + | 2 + 1 | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) |
