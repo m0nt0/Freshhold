@@ -5,6 +5,8 @@ services:
     environment:
       # official (default): the contest dataset, one warehouse. demo: our generated dataset, three warehouses.
       FRESHHOLD_DATASET: ${FRESHHOLD_DATASET:-official}
+      # 1 = public demo: reload the dataset every day at 03:00 (container time), so issues closed by visitors reopen
+      FRESHHOLD_DAILY_RESET: ${FRESHHOLD_DAILY_RESET:-0}
     # load at every start: official data only when missing; demo data always (its dates are shifted to 'now')
     command: ["-a", "iris session IRIS -U SC '##class(CrunchCo.Setup.Loader).Run()'"]
     ports:

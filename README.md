@@ -71,6 +71,8 @@ FRESHHOLD_DATASET=demo docker compose up -d --build      # back to official: uns
 
 On IPM installs set `set ^CrunchCo("dataset")="demo"` before `Loader.Run()` (the global wins over the variable). Switching wipes what the previous dataset loaded and nothing else.
 
+**Public demo: daily reset.** `FRESHHOLD_DAILY_RESET=1 docker compose up -d --build` schedules `CrunchCo.Setup.ResetTask` every day at 03:00 (container time): it reloads the dataset, so the issues visitors close with Called / Checked / Pulled reopen. `0` (the default) removes the task. On IPM installs: `do ##class(CrunchCo.Setup.ResetTask).Install()`.
+
 **Weather source.** The official dataset is a snapshot pinned to 2026-12-11, so its forecast comes from the recorded Open-Meteo response in `src/data/weather/` (98% peak on 14 Dec, same numbers on every run and offline). The demo dataset runs on the real clock and asks Open-Meteo live, falling back to the recorded response within 8 seconds when offline. Override with `set ^CrunchCo("weatherSource")="live"` (or `"recorded"`) before the loader runs, or in the WeatherService `Source` setting of the production. `dataSource` in the forecast says `open-meteo` or `recorded`. **Offline.** The dashboard makes no external request (font and logo are local); build and start do not need the network beyond pulling the InterSystems image.
 
 ## Definitions that matter

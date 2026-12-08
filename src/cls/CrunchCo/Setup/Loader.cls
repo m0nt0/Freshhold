@@ -78,6 +78,10 @@ ClassMethod Run(force As %Boolean = 0) As %Status [ Language = python ]
         # SQL views with Sam's numbers for external BI tools (Superset)
         try: print("SQL views:", iris.cls("CrunchCo.BI.SupplyViews").Install())
         except Exception as ex: print("SQL views WARNING: %s: %s" % (type(ex).__name__, ex))
+        # public demo: FRESHHOLD_DAILY_RESET=1 reloads every night (issues closed by visitors reopen); 0 unschedules; unset leaves it alone
+        reset = os.environ.get("FRESHHOLD_DAILY_RESET", "").strip().lower()
+        if reset in ("1", "true", "yes"): print("daily reset:", iris.cls("CrunchCo.Setup.ResetTask").Install())
+        elif reset: iris.cls("CrunchCo.Setup.ResetTask").Remove()
         with open("/tmp/crunchco.loaded", "w") as f: f.write(iris.cls("CrunchCo.Config").AsOf() + "\n")
         print("loader done in %.1fs" % (time.time() - t0))
         return 1
