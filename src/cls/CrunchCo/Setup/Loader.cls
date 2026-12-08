@@ -54,6 +54,9 @@ ClassMethod Run(force As %Boolean = 0) As %Status [ Language = python ]
         ds = iris.cls("CrunchCo.Config").Dataset()
         if ds not in ("official", "demo"): raise ValueError("dataset must be official or demo, got " + ds)
         g = iris.gref("^CrunchCo")
+        # demo account sam / sam, and FRESHHOLD_ADMIN_PASSWORD for the admin accounts on a public deployment (before the first SCO call)
+        st = iris.cls("CrunchCo.Setup.DemoUser").Install()
+        if st != 1: print("demo user WARNING:", iris.cls("%SYSTEM.Status").GetErrorText(st))
         me.EnsureAttribute()
         # official data is static: reload only when missing or another dataset was loaded; demo dates shift, so it always reloads
         if not force and ds == "official" and g.get(["loadedDataset"]) == ds and me.Present():
@@ -78,6 +81,8 @@ ClassMethod Run(force As %Boolean = 0) As %Status [ Language = python ]
         # SQL views with Sam's numbers for external BI tools (Superset)
         try: print("SQL views:", iris.cls("CrunchCo.BI.SupplyViews").Install())
         except Exception as ex: print("SQL views WARNING: %s: %s" % (type(ex).__name__, ex))
+        # again now that every schema exists, for the demo user's read grants
+        iris.cls("CrunchCo.Setup.DemoUser").Install()
         # public demo: FRESHHOLD_DAILY_RESET=1 reloads every night (issues closed by visitors reopen); 0 unschedules; unset leaves it alone
         reset = os.environ.get("FRESHHOLD_DAILY_RESET", "").strip().lower()
         if reset in ("1", "true", "yes"): print("daily reset:", iris.cls("CrunchCo.Setup.ResetTask").Install())
@@ -280,9 +285,10 @@ ClassMethod LoadKpis() [ Language = python ]
 /// HTTP call to the local SCO REST API (/api/SC/<path>); raises on non-2xx (with body). Returns the response body text ("" if none).
 ClassMethod Call(method As %String, path As %String, body As %String = "") As %String [ Language = python ]
 {
-    import base64, urllib.request, urllib.error
+    import base64, os, urllib.request, urllib.error
+    auth = ("_SYSTEM:" + (os.environ.get("FRESHHOLD_ADMIN_PASSWORD") or "SYS")).encode()
     req = urllib.request.Request("http://localhost:52773/api/SC/" + path, data=body.encode() if body else None, method=method,
-        headers={"Content-Type": "application/json", "Authorization": "Basic " + base64.b64encode(b"_SYSTEM:SYS").decode()})
+        headers={"Content-Type": "application/json", "Authorization": "Basic " + base64.b64encode(auth).decode()})
     try:
         with urllib.request.urlopen(req, timeout=600) as r: return r.read().decode()
     except urllib.error.HTTPError as e:

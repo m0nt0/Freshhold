@@ -58,7 +58,7 @@ docker inspect -f '{{.State.Health.Status}}' crunchco-iris     # wait for: healt
 
 The image is `containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3` (the same as `intersystems/supplychainorchestrator-community:2026.1-1.7.3`; override with `--build-arg IMAGE=...` if you mirror it). Healthy means the dataset, KPIs and alerts are loaded (a few seconds for the official dataset).
 
-- Dashboard: **http://localhost:52773/crunchco/**, credentials **`_SYSTEM` / `SYS`** (also `SuperUser` / `SYS`). The same credentials work for every API.
+- Dashboard: **http://localhost:52773/crunchco/**, credentials **`_SYSTEM` / `SYS`** (also `SuperUser` / `SYS`). The same credentials work for every API. Or the limited demo account **`sam` / `sam`**: the page, its API and the BI dashboard, read-only on data; no management portal, no code, no SCO API writes.
 - IRIS BI in Streamlit: **http://localhost:8501** (starts with the dashboard; see [IRIS BI in Streamlit](#iris-bi-in-streamlit-community-idea-dpi-i-710)).
 - External BI, Apache Superset: **http://localhost:8088**, login **`admin` / `admin`** (demo only). First start takes about a minute; see [External BI: Apache Superset](#external-bi-apache-superset).
 - Stop: `docker compose down`.
@@ -71,7 +71,12 @@ FRESHHOLD_DATASET=demo docker compose up -d --build      # back to official: uns
 
 On IPM installs set `set ^CrunchCo("dataset")="demo"` before `Loader.Run()` (the global wins over the variable). Switching wipes what the previous dataset loaded and nothing else.
 
-**Public demo: daily reset.** `FRESHHOLD_DAILY_RESET=1 docker compose up -d --build` schedules `CrunchCo.Setup.ResetTask` every day at 03:00 (container time): it reloads the dataset, so the issues visitors close with Called / Checked / Pulled reopen. `0` (the default) removes the task. On IPM installs: `do ##class(CrunchCo.Setup.ResetTask).Install()`.
+**Public demo.** Two settings for a deployment open to anyone (both read at every start of the loader):
+
+- `FRESHHOLD_DAILY_RESET=1` schedules `CrunchCo.Setup.ResetTask` every day at 03:00 (container time): it reloads the dataset, so the issues visitors close with Called / Checked / Pulled reopen. `0` (the default in Compose) removes the task. On IPM installs: `do ##class(CrunchCo.Setup.ResetTask).Install()`.
+- `FRESHHOLD_ADMIN_PASSWORD=...` replaces the demo password `SYS` of `_SYSTEM`, `SuperUser` and `Admin`; the loader uses it for its SCO calls. Visitors sign in as `sam` / `sam` (role `Freshhold_Demo`, created by `CrunchCo.Setup.DemoUser` at every load). Streamlit and Superset keep `_SYSTEM` / `SYS`, so they are for local use only.
+
+On InterSystems Developer Cloud: project from this repository (the root `Dockerfile`), IRIS init method `SC:##class(CrunchCo.Setup.Loader).Run()`, variables `FRESHHOLD_DAILY_RESET=1` and `FRESHHOLD_ADMIN_PASSWORD`.
 
 **Weather source.** The official dataset is a snapshot pinned to 2026-12-11, so its forecast comes from the recorded Open-Meteo response in `src/data/weather/` (98% peak on 14 Dec, same numbers on every run and offline). The demo dataset runs on the real clock and asks Open-Meteo live, falling back to the recorded response within 8 seconds when offline. Override with `set ^CrunchCo("weatherSource")="live"` (or `"recorded"`) before the loader runs, or in the WeatherService `Source` setting of the production. `dataSource` in the forecast says `open-meteo` or `recorded`. **Offline.** The dashboard makes no external request (font and logo are local); build and start do not need the network beyond pulling the InterSystems image.
 
@@ -121,7 +126,7 @@ On IPM installs set `set ^CrunchCo("dataset")="demo"` before `Loader.Run()` (the
 
 ## API reference
 
-Base `http://localhost:52773/api/crunchco/v1`, Basic auth (no credentials gives 401). Full spec: [`docs/openapi.yaml`](docs/openapi.yaml), 13 operations, one per route below. Every example was run against the official dataset; output is trimmed.
+Base `http://localhost:52773/api/crunchco/v1`, Basic auth (no credentials gives 401). Full spec: [`docs/openapi.yaml`](docs/openapi.yaml), 14 operations, one per route below. Every example was run against the official dataset; output is trimmed.
 
 ```bash
 A="curl -s -u _SYSTEM:SYS"; B=http://localhost:52773/api/crunchco/v1; S=http://localhost:52773/api/SC
@@ -235,6 +240,8 @@ Demo dataset: `{"location":"CC-LOC-DRYB","sensorId":"S-DRYB-1","relativeHumidity
 
 ### SCO APIs the page reads (`/api/SC`)
 
+The page reads them through `GET /sco/<path>` (a read-only pass-through, allowed: `scdata/v1/issues`, `supplyshipments`, `suppliers`, `scbi/v1/kpi/values/`, `scbi/v1/kpi/definitions/`), so the demo account needs no SCO API role: SCO's analytics role, required for `scbi`, can also delete KPI definitions.
+
 ```bash
 K=$S/scbi/v1/kpi/values
 $A "$K/SupplierOnTimeRate?expandDimension=supplier"   # {"label":"Cocoa Ridge Chocolatiers","value":68,"details":{"rawValue":185,"baseValue":276}}, ...
@@ -326,7 +333,7 @@ Verified (module 1.1.0, throwaway container from the pristine `supplychainorches
 
 ## Limitations and known issues
 
-- **Demo credentials.** `iris.script` sets `_SYSTEM`, `SuperUser` and `Admin` to `SYS` because the community image ships with unusable passwords. Basic auth over plain HTTP: do not expose it. `Admin` cannot call SCO APIs.
+- **Demo credentials.** `iris.script` sets `_SYSTEM`, `SuperUser` and `Admin` to `SYS` because the community image ships with unusable passwords. Basic auth over plain HTTP: do not expose it as is; for a public demo set `FRESHHOLD_ADMIN_PASSWORD` and share `sam` / `sam` (see Quick start). `Admin` cannot call SCO APIs. The demo account cannot post humidity readings or run a weather refresh (no SQL writes).
 - **Loading is SQL, not REST.** SCO's bulk upload answers "Upload type not supported" in the community edition, so the Loader inserts with prepared SQL into `SC_Data.*` (REST only for the custom attribute, KPI definitions and issues). SCO lists return at most 1,000 rows per page (`pageSize`, `pageIndex`).
 - **SCO KPI quirks.** Percentage KPIs are rounded up. A percentage KPI split by supplier answers HTTP 500 (`<DIVIDE>`) when one supplier in the slice has no delivered shipment, and an unknown `kpiFilter` value also gives 500; `GET /suppliers` works around the first. SCO never evaluates KPI thresholds, so "lower is worse" for on-time and fill rate is our convention, applied by the page. `kpiissues` raises one Issue per late shipment (673 on the official data), not one per supplier.
 - **No received quantity in SCO**: fill rate uses `quantityShipped`.

@@ -7,6 +7,8 @@ services:
       FRESHHOLD_DATASET: ${FRESHHOLD_DATASET:-official}
       # 1 = public demo: reload the dataset every day at 03:00 (container time), so issues closed by visitors reopen
       FRESHHOLD_DAILY_RESET: ${FRESHHOLD_DAILY_RESET:-0}
+      # public demo: replaces the password SYS of _SYSTEM, SuperUser and Admin (visitors sign in as sam / sam)
+      FRESHHOLD_ADMIN_PASSWORD: ${FRESHHOLD_ADMIN_PASSWORD:-}
     # load at every start: official data only when missing; demo data always (its dates are shifted to 'now')
     command: ["-a", "iris session IRIS -U SC '##class(CrunchCo.Setup.Loader).Run()'"]
     ports:
@@ -14,7 +16,7 @@ services:
       - "1972:1972"
     healthcheck:
       # healthy = loader finished (data, KPIs, alerts) and the API answers
-      test: ["CMD-SHELL", "test -f /tmp/crunchco.loaded && curl -sf -o /dev/null -u _SYSTEM:SYS http://localhost:52773/api/crunchco/v1/humidity/status"]
+      test: ["CMD-SHELL", "test -f /tmp/crunchco.loaded && curl -sf -o /dev/null -u sam:sam http://localhost:52773/api/crunchco/v1/humidity/status"]
       interval: 10s
       timeout: 5s
       retries: 30

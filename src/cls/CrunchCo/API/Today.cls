@@ -40,6 +40,28 @@ ClassMethod KpisJson(wh As %String) As %String [ Language = python ]
 }
 
 /// Body (optional): {"note": "..."} up to 200 characters. 404 unknown issue, 409 not open.
+/// Read-only pass-through to the SCO APIs the page reads, run as the Loader's SCO account, so a demo user needs no SCO API role
+/// (SCO's scbi analytics role would also let it delete KPI definitions).
+ClassMethod Sco(path As %String) As %Status
+{
+    Set q = $Get(%request.CgiEnvs("QUERY_STRING"))
+    Set res = {}.%FromJSON(..ScoJson(path, q))
+    Set %response.Status = res.status_" "_$case(res.status, 200:"OK", 403:"Forbidden", 404:"Not Found", :"Error")
+    Write res.body
+    Quit $$$OK
+}
+
+ClassMethod ScoJson(path As %String, query As %String) As %String [ Language = python ]
+{
+    import iris, json, re
+    allowed = ("scdata/v1/issues", "scdata/v1/supplyshipments", "scdata/v1/suppliers", "scbi/v1/kpi/values/", "scbi/v1/kpi/definitions/")
+    if ".." in path or not path.startswith(allowed): return json.dumps({"status": 403, "body": json.dumps({"error": "not allowed"})})
+    try: return json.dumps({"status": 200, "body": iris.cls("CrunchCo.Setup.Loader").Call("GET", path + ("?" + query if query else ""))})
+    except RuntimeError as e:
+        m = re.match(r"HTTP (\d+) GET [^:]*: (.*)", str(e), re.S)
+        return json.dumps({"status": int(m.group(1)) if m else 502, "body": m.group(2) if m else json.dumps({"error": str(e)})})
+}
+
 ClassMethod Close(uid As %String) As %Status
 {
     Set note = ""

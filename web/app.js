@@ -1,5 +1,5 @@
 'use strict';
-const API = '/api/crunchco/v1', SC = '/api/SC';
+const API = '/api/crunchco/v1', SC = API + '/sco';  // SCO reads go through our read-only pass-through
 const $ = (s) => document.querySelector(s);
 const r1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
 

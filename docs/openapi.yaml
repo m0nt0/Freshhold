@@ -107,6 +107,18 @@ paths:
         "400": {description: "Body is not a JSON object, or note too long"}
         "404": {description: Unknown issue}
         "409": {description: Issue is not open}
+  /sco/{path}:
+    get:
+      summary: Read-only pass-through to the SCO APIs the page reads, run with the loader's SCO account
+      description: >-
+        Allowed paths start with scdata/v1/issues, scdata/v1/supplyshipments, scdata/v1/suppliers,
+        scbi/v1/kpi/values/ or scbi/v1/kpi/definitions/; the query string is passed on, and so are SCO's status and body.
+        Lets a demo account read SCO without an SCO API role.
+      parameters:
+        - {name: path, in: path, required: true, schema: {type: string}, example: "scbi/v1/kpi/values/SupplierFillRate"}
+      responses:
+        "200": {description: SCO's answer}
+        "403": {description: Path not allowed}
   /suppliers:
     get:
       summary: Late rate, on-time rate, average delay and fill figures per supplier, read through the SCO KPI framework
