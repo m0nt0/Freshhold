@@ -8,6 +8,8 @@
 
 **Open Exchange:** [openexchange.intersystems.com/package/Freshhold](https://openexchange.intersystems.com/package/Freshhold)
 
+**Try it online:** [freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html), sign in as **`sam` / `sam`** (InterSystems Developer Cloud; data reset every night at 03:00).
+
 *Freshhold = fresh + threshold.* Everything it shows is a threshold: a supplier's on-time rate, the days a lot has left, the humidity at which cookies go soft.
 
 ## The problem, in Sam's words
@@ -377,7 +379,7 @@ Verified (module 1.1.0, throwaway container from the pristine `supplychainorches
 | Embedded Python | + | 3 | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](#architecture)) |
 | Docker Container Usage | + | 2 | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` |
 | IPM Package Deployment | + | 2 | `module.xml` 1.1.0, install verified on the SCO image ([IPM install](#ipm-install)) |
-| Online Demo | | 2 | |
+| Online Demo | + | 2 | [https://freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html) on InterSystems Developer Cloud, sign in as `sam` / `sam` (limited demo account, data reset daily; see [Public demo](#quick-start)) |
 | Implement an InterSystems Community Idea | + | 4 | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](#iris-bi-in-streamlit-community-idea-dpi-i-710)) |
 | Find a Bug in Supply Chain Orchestrator | + | 2 + 1 | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) |
 | Complete the Survey | + | 1 | Submitted by the author on 2026-12-07 |
