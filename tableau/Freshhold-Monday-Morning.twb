@@ -1,0 +1,166 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<workbook original-version='18.1' source-build='2026.3.2 (20263.26.1120.1648)' source-platform='mac' version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
+  <datasources>
+    <datasource caption='Freshhold (IRIS)' inline='true' name='federated.freshhold' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='jdbc:IRIS://localhost:1972/SC' name='genericjdbc.freshhold'>
+            <connection class='genericjdbc' dbname='' dialect='genericjdbc' jdbcproperties='' jdbcurl='jdbc:IRIS://localhost:1972/SC' port='1972' schema='CrunchCo_View' server='localhost' username='_SYSTEM' warehouse='' />
+          </named-connection>
+        </named-connections>
+        <relation connection='genericjdbc.freshhold' name='Freshhold' type='text'>SELECT 'late' AS chart, supplier AS label, 'Late %' AS series, CAST(latePct AS DOUBLE) AS val FROM CrunchCo_View.SupplierDelivery
+UNION ALL SELECT 'fill', supplier, 'Delivered %', CAST(deliveredPct AS DOUBLE) FROM CrunchCo_View.FillRate
+UNION ALL SELECT 'fill', supplier, 'In transit %', CAST(inTransitPct AS DOUBLE) FROM CrunchCo_View.FillRate
+UNION ALL SELECT 'expiry', bucket, bucket, CAST(quantity AS DOUBLE) FROM CrunchCo_View.StockExpiry
+UNION ALL SELECT 'orders', customer, status, CAST(1 AS DOUBLE) FROM CrunchCo_View.LateStoreOrders
+UNION ALL SELECT 'revenue', basket, 'Revenue', CAST(revenue AS DOUBLE) FROM CrunchCo_View.RevenueByBasket</relation>
+      </connection>
+      <aliases enabled='yes' />
+      <column caption='Chart' datatype='string' name='[chart]' role='dimension' type='nominal' /><column caption='Item' datatype='string' name='[label]' role='dimension' type='nominal' /><column caption='Series' datatype='string' name='[series]' role='dimension' type='nominal' /><column caption='Value' datatype='real' name='[val]' role='measure' type='quantitative' />
+    </datasource>
+  </datasources>
+  <actions>
+    <action caption='Highlight the same item' name='[Action1]'>
+      <activation type='on-select' />
+      <source dashboard='Freshhold - Monday Morning' type='sheet' />
+      <command command='tsc:brush'>
+        <param name='field-captions' value='Item' />
+        <param name='target' value='Freshhold - Monday Morning' />
+      </command>
+    </action>
+  </actions>
+  <worksheets>
+    <worksheet name='Late deliveries by supplier (%)'>
+      <layout-options><title><formatted-text><run bold='true'>Late deliveries by supplier (%)</run></formatted-text></title></layout-options>
+      <table>
+        <view>
+          <datasources><datasource caption='Freshhold (IRIS)' name='federated.freshhold' /></datasources>
+          <datasource-dependencies datasource='federated.freshhold'><column caption='Chart' datatype='string' name='[chart]' role='dimension' type='nominal' /><column caption='Item' datatype='string' name='[label]' role='dimension' type='nominal' /><column caption='Series' datatype='string' name='[series]' role='dimension' type='nominal' /><column caption='Value' datatype='real' name='[val]' role='measure' type='quantitative' /><column-instance column='[chart]' derivation='None' name='[none:chart:nk]' pivot='key' type='nominal' /><column-instance column='[label]' derivation='None' name='[none:label:nk]' pivot='key' type='nominal' /><column-instance column='[series]' derivation='None' name='[none:series:nk]' pivot='key' type='nominal' /><column-instance column='[val]' derivation='Sum' name='[sum:val:qk]' pivot='key' type='quantitative' /></datasource-dependencies>
+          <filter class='categorical' column='[federated.freshhold].[none:chart:nk]'><groupfilter function='member' level='[none:chart:nk]' member='&quot;late&quot;' user:ui-domain='database' user:ui-enumeration='inclusive' user:ui-marker='enumerate' /></filter>
+          <sort class='computed' column='[federated.freshhold].[none:label:nk]' direction='DESC' using='[federated.freshhold].[sum:val:qk]' />
+          <slices><column>[federated.freshhold].[none:chart:nk]</column></slices>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane selection-relaxation-option='selection-relaxation-allow'>
+            <view><breakdown value='auto' /></view>
+            <mark class='Bar' />
+            
+          </pane>
+        </panes>
+        <rows>[federated.freshhold].[none:label:nk]</rows>
+        <cols>[federated.freshhold].[sum:val:qk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name='Fill rate by supplier: delivered vs in transit (%)'>
+      <layout-options><title><formatted-text><run bold='true'>Fill rate by supplier: delivered vs in transit (%)</run></formatted-text></title></layout-options>
+      <table>
+        <view>
+          <datasources><datasource caption='Freshhold (IRIS)' name='federated.freshhold' /></datasources>
+          <datasource-dependencies datasource='federated.freshhold'><column caption='Chart' datatype='string' name='[chart]' role='dimension' type='nominal' /><column caption='Item' datatype='string' name='[label]' role='dimension' type='nominal' /><column caption='Series' datatype='string' name='[series]' role='dimension' type='nominal' /><column caption='Value' datatype='real' name='[val]' role='measure' type='quantitative' /><column-instance column='[chart]' derivation='None' name='[none:chart:nk]' pivot='key' type='nominal' /><column-instance column='[label]' derivation='None' name='[none:label:nk]' pivot='key' type='nominal' /><column-instance column='[series]' derivation='None' name='[none:series:nk]' pivot='key' type='nominal' /><column-instance column='[val]' derivation='Sum' name='[sum:val:qk]' pivot='key' type='quantitative' /></datasource-dependencies>
+          <filter class='categorical' column='[federated.freshhold].[none:chart:nk]'><groupfilter function='member' level='[none:chart:nk]' member='&quot;fill&quot;' user:ui-domain='database' user:ui-enumeration='inclusive' user:ui-marker='enumerate' /></filter>
+          <sort class='computed' column='[federated.freshhold].[none:label:nk]' direction='DESC' using='[federated.freshhold].[sum:val:qk]' />
+          <slices><column>[federated.freshhold].[none:chart:nk]</column></slices>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane selection-relaxation-option='selection-relaxation-allow'>
+            <view><breakdown value='auto' /></view>
+            <mark class='Bar' />
+            <encodings><color column='[federated.freshhold].[none:series:nk]' /></encodings>
+          </pane>
+        </panes>
+        <rows>[federated.freshhold].[none:label:nk]</rows>
+        <cols>[federated.freshhold].[sum:val:qk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name='Stock by days to expiry (units; under 21 days cannot ship)'>
+      <layout-options><title><formatted-text><run bold='true'>Stock by days to expiry (units; under 21 days cannot ship)</run></formatted-text></title></layout-options>
+      <table>
+        <view>
+          <datasources><datasource caption='Freshhold (IRIS)' name='federated.freshhold' /></datasources>
+          <datasource-dependencies datasource='federated.freshhold'><column caption='Chart' datatype='string' name='[chart]' role='dimension' type='nominal' /><column caption='Item' datatype='string' name='[label]' role='dimension' type='nominal' /><column caption='Series' datatype='string' name='[series]' role='dimension' type='nominal' /><column caption='Value' datatype='real' name='[val]' role='measure' type='quantitative' /><column-instance column='[chart]' derivation='None' name='[none:chart:nk]' pivot='key' type='nominal' /><column-instance column='[label]' derivation='None' name='[none:label:nk]' pivot='key' type='nominal' /><column-instance column='[series]' derivation='None' name='[none:series:nk]' pivot='key' type='nominal' /><column-instance column='[val]' derivation='Sum' name='[sum:val:qk]' pivot='key' type='quantitative' /></datasource-dependencies>
+          <filter class='categorical' column='[federated.freshhold].[none:chart:nk]'><groupfilter function='member' level='[none:chart:nk]' member='&quot;expiry&quot;' user:ui-domain='database' user:ui-enumeration='inclusive' user:ui-marker='enumerate' /></filter>
+          
+          <slices><column>[federated.freshhold].[none:chart:nk]</column></slices>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane selection-relaxation-option='selection-relaxation-allow'>
+            <view><breakdown value='auto' /></view>
+            <mark class='Bar' />
+            <encodings><color column='[federated.freshhold].[none:series:nk]' /></encodings>
+          </pane>
+        </panes>
+        <rows>[federated.freshhold].[none:label:nk]</rows>
+        <cols>[federated.freshhold].[sum:val:qk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name='Late store orders by customer (orders)'>
+      <layout-options><title><formatted-text><run bold='true'>Late store orders by customer (orders)</run></formatted-text></title></layout-options>
+      <table>
+        <view>
+          <datasources><datasource caption='Freshhold (IRIS)' name='federated.freshhold' /></datasources>
+          <datasource-dependencies datasource='federated.freshhold'><column caption='Chart' datatype='string' name='[chart]' role='dimension' type='nominal' /><column caption='Item' datatype='string' name='[label]' role='dimension' type='nominal' /><column caption='Series' datatype='string' name='[series]' role='dimension' type='nominal' /><column caption='Value' datatype='real' name='[val]' role='measure' type='quantitative' /><column-instance column='[chart]' derivation='None' name='[none:chart:nk]' pivot='key' type='nominal' /><column-instance column='[label]' derivation='None' name='[none:label:nk]' pivot='key' type='nominal' /><column-instance column='[series]' derivation='None' name='[none:series:nk]' pivot='key' type='nominal' /><column-instance column='[val]' derivation='Sum' name='[sum:val:qk]' pivot='key' type='quantitative' /></datasource-dependencies>
+          <filter class='categorical' column='[federated.freshhold].[none:chart:nk]'><groupfilter function='member' level='[none:chart:nk]' member='&quot;orders&quot;' user:ui-domain='database' user:ui-enumeration='inclusive' user:ui-marker='enumerate' /></filter>
+          <sort class='computed' column='[federated.freshhold].[none:label:nk]' direction='DESC' using='[federated.freshhold].[sum:val:qk]' />
+          <slices><column>[federated.freshhold].[none:chart:nk]</column></slices>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane selection-relaxation-option='selection-relaxation-allow'>
+            <view><breakdown value='auto' /></view>
+            <mark class='Bar' />
+            <encodings><color column='[federated.freshhold].[none:series:nk]' /></encodings>
+          </pane>
+        </panes>
+        <rows>[federated.freshhold].[none:label:nk]</rows>
+        <cols>[federated.freshhold].[sum:val:qk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name='Revenue by gift basket'>
+      <layout-options><title><formatted-text><run bold='true'>Revenue by gift basket</run></formatted-text></title></layout-options>
+      <table>
+        <view>
+          <datasources><datasource caption='Freshhold (IRIS)' name='federated.freshhold' /></datasources>
+          <datasource-dependencies datasource='federated.freshhold'><column caption='Chart' datatype='string' name='[chart]' role='dimension' type='nominal' /><column caption='Item' datatype='string' name='[label]' role='dimension' type='nominal' /><column caption='Series' datatype='string' name='[series]' role='dimension' type='nominal' /><column caption='Value' datatype='real' name='[val]' role='measure' type='quantitative' /><column-instance column='[chart]' derivation='None' name='[none:chart:nk]' pivot='key' type='nominal' /><column-instance column='[label]' derivation='None' name='[none:label:nk]' pivot='key' type='nominal' /><column-instance column='[series]' derivation='None' name='[none:series:nk]' pivot='key' type='nominal' /><column-instance column='[val]' derivation='Sum' name='[sum:val:qk]' pivot='key' type='quantitative' /></datasource-dependencies>
+          <filter class='categorical' column='[federated.freshhold].[none:chart:nk]'><groupfilter function='member' level='[none:chart:nk]' member='&quot;revenue&quot;' user:ui-domain='database' user:ui-enumeration='inclusive' user:ui-marker='enumerate' /></filter>
+          <sort class='computed' column='[federated.freshhold].[none:label:nk]' direction='DESC' using='[federated.freshhold].[sum:val:qk]' />
+          <slices><column>[federated.freshhold].[none:chart:nk]</column></slices>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane selection-relaxation-option='selection-relaxation-allow'>
+            <view><breakdown value='auto' /></view>
+            <mark class='Bar' />
+            
+          </pane>
+        </panes>
+        <rows>[federated.freshhold].[none:label:nk]</rows>
+        <cols>[federated.freshhold].[sum:val:qk]</cols>
+      </table>
+    </worksheet>
+  </worksheets>
+  <dashboards>
+    <dashboard name='Freshhold - Monday Morning'>
+      <style />
+      <size maxheight='860' maxwidth='1400' minheight='860' minwidth='1400' />
+      <zones>
+        <zone h='100000' id='2' type-v2='layout-basic' w='100000' x='0' y='0'><zone h='7000' id='3' type-v2='text' w='100000' x='0' y='0'><formatted-text><run bold='true' fontsize='18'>Freshhold - Monday Morning</run><run>Æ&#10;</run><run fontsize='10'>Live from InterSystems IRIS: Supply Chain Orchestrator data through the SQL views CrunchCo_View.* (business date 2026-12-11).</run></formatted-text></zone><zone h='31000' id='10' name='Late deliveries by supplier (%)' w='50000' x='0' y='7000' /><zone h='31000' id='11' name='Fill rate by supplier: delivered vs in transit (%)' w='50000' x='50000' y='7000' /><zone h='31000' id='12' name='Stock by days to expiry (units; under 21 days cannot ship)' w='50000' x='0' y='38000' /><zone h='31000' id='13' name='Late store orders by customer (orders)' w='50000' x='50000' y='38000' /><zone h='31000' id='14' name='Revenue by gift basket' w='50000' x='0' y='69000' /></zone>
+      </zones>
+    </dashboard>
+  </dashboards>
+  <windows source-height='30'>
+    <window class='worksheet' hidden='true' maximized='true' name='Late deliveries by supplier (%)'><cards><edge name='left'><strip size='160'><card type='pages' /><card type='filters' /><card type='marks' /></strip></edge><edge name='top'><strip size='2147483647'><card type='columns' /></strip><strip size='2147483647'><card type='rows' /></strip><strip size='31'><card type='title' /></strip></edge></cards></window>
+    <window class='worksheet' hidden='true' maximized='true' name='Fill rate by supplier: delivered vs in transit (%)'><cards><edge name='left'><strip size='160'><card type='pages' /><card type='filters' /><card type='marks' /></strip></edge><edge name='top'><strip size='2147483647'><card type='columns' /></strip><strip size='2147483647'><card type='rows' /></strip><strip size='31'><card type='title' /></strip></edge></cards></window>
+    <window class='worksheet' hidden='true' maximized='true' name='Stock by days to expiry (units; under 21 days cannot ship)'><cards><edge name='left'><strip size='160'><card type='pages' /><card type='filters' /><card type='marks' /></strip></edge><edge name='top'><strip size='2147483647'><card type='columns' /></strip><strip size='2147483647'><card type='rows' /></strip><strip size='31'><card type='title' /></strip></edge></cards></window>
+    <window class='worksheet' hidden='true' maximized='true' name='Late store orders by customer (orders)'><cards><edge name='left'><strip size='160'><card type='pages' /><card type='filters' /><card type='marks' /></strip></edge><edge name='top'><strip size='2147483647'><card type='columns' /></strip><strip size='2147483647'><card type='rows' /></strip><strip size='31'><card type='title' /></strip></edge></cards></window>
+    <window class='worksheet' hidden='true' maximized='true' name='Revenue by gift basket'><cards><edge name='left'><strip size='160'><card type='pages' /><card type='filters' /><card type='marks' /></strip></edge><edge name='top'><strip size='2147483647'><card type='columns' /></strip><strip size='2147483647'><card type='rows' /></strip><strip size='31'><card type='title' /></strip></edge></cards></window>
+    <window class='dashboard' maximized='true' name='Freshhold - Monday Morning'><viewpoints><viewpoint name='Late deliveries by supplier (%)' /><viewpoint name='Fill rate by supplier: delivered vs in transit (%)' /><viewpoint name='Stock by days to expiry (units; under 21 days cannot ship)' /><viewpoint name='Late store orders by customer (orders)' /><viewpoint name='Revenue by gift basket' /></viewpoints><active id='-1' /></window>
+  </windows>
+</workbook>
