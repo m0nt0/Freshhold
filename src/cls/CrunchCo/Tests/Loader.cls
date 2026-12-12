@@ -134,7 +134,7 @@ Method TestHumidityExcursion()
     If ..Official() { Do $$$AssertSkipped("demo dataset only") Quit }
     Do $$$AssertTrue(..Scalar("SELECT COUNT(*) FROM CrunchCo_Data.HumidityReading r JOIN SC_Data.Location l ON l.uid=r.location WHERE r.relativeHumidity>l.maxHumidity AND r.ts>=DATEADD('hour',-24,CURRENT_TIMESTAMP)")>0,"live excursion in last 24h")
     Do $$$AssertTrue(..Scalar("SELECT COUNT(DISTINCT l.region) FROM CrunchCo_Data.HumidityReading r JOIN SC_Data.Location l ON l.uid=r.location WHERE r.relativeHumidity>l.maxHumidity AND r.ts>=DATEADD('hour',-3,CURRENT_TIMESTAMP)")>=2,"live excursions in at least 2 warehouses")
-    Do $$$AssertTrue(..Scalar("SELECT COUNT(DISTINCT l.region) FROM SC_Data.Issue i JOIN SC_Data.Location l ON l.uid=i.impactedObjectId WHERE i.status='open' AND i.uid %STARTSWITH 'CC-HUM-'")>=2,"open humidity alerts in at least 2 warehouses")
+    Do $$$AssertTrue(..Scalar("SELECT COUNT(DISTINCT l.region) FROM SC_Data.Issue i JOIN SC_Data.Location l ON l.uid=i.impactedObjectId WHERE i.status IN ('open','workflow') AND i.uid %STARTSWITH 'CC-HUM-'")>=2,"open humidity alerts in at least 2 warehouses")
 }
 
 /// Indoor humidity data (zones, sensor readings) only exists in the demo dataset; nothing may break without it. Weather points exist in both.

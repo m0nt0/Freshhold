@@ -99,7 +99,7 @@ ClassMethod ListJson() As %String [ Language = python ]
     W = {}
     for u, n, c, k in iris.sql.exec("SELECT uid,name,city,country FROM SC_Data.Location WHERE type='warehouse' ORDER BY name"):
         W[u] = {"warehouseId": u, "name": n, "city": c, "country": k, "zones": 0, "zonesInAlert": 0, "expired": 0, "critical": 0, "warning": 0}
-    alert = {r[0] for r in iris.sql.exec("SELECT impactedObjectId FROM SC_Data.Issue WHERE impactedObjectType='Location' AND status='open' AND uid %STARTSWITH 'CC-HUM-'")}
+    alert = {r[0] for r in iris.sql.exec("SELECT impactedObjectId FROM SC_Data.Issue WHERE impactedObjectType='Location' AND status IN ('open','workflow') AND uid %STARTSWITH 'CC-HUM-'")}
     for u, wh in iris.sql.exec("SELECT uid,region FROM SC_Data.Location WHERE maxHumidity IS NOT NULL"):
         if wh in W:
             W[wh]["zones"] += 1
@@ -109,9 +109,9 @@ ClassMethod ListJson() As %String [ Language = python ]
     # open issues by owning warehouse: zone issue -> zone; expiry issue -> lot -> zone (or the warehouse itself); KPI issue -> shipment destination
     oi = {w: n for w, n in iris.sql.exec(
         "SELECT w, COUNT(*) FROM ("
-        "SELECT COALESCE(NULLIF(l.region,''),l.uid) w FROM SC_Data.Issue i JOIN SC_Data.Location l ON l.uid=i.impactedObjectId WHERE i.status='open' AND i.impactedObjectType='Location'"
-        " UNION ALL SELECT COALESCE(NULLIF(l.region,''),l.uid) FROM SC_Data.Issue i JOIN SC_Data.ProductInventory p ON p.uid=i.impactedObjectId JOIN SC_Data.Location l ON l.uid=p.siteLocationId WHERE i.status='open' AND i.impactedObjectType='ProductInventory'"
-        " UNION ALL SELECT s.destinationLocationId FROM SC_Data.Issue i JOIN SC_Data.SupplyShipment s ON s.uid=i.impactedObjectId WHERE i.status='open' AND i.impactedObjectType='SupplyShipment'"
+        "SELECT COALESCE(NULLIF(l.region,''),l.uid) w FROM SC_Data.Issue i JOIN SC_Data.Location l ON l.uid=i.impactedObjectId WHERE i.status IN ('open','workflow') AND i.impactedObjectType='Location'"
+        " UNION ALL SELECT COALESCE(NULLIF(l.region,''),l.uid) FROM SC_Data.Issue i JOIN SC_Data.ProductInventory p ON p.uid=i.impactedObjectId JOIN SC_Data.Location l ON l.uid=p.siteLocationId WHERE i.status IN ('open','workflow') AND i.impactedObjectType='ProductInventory'"
+        " UNION ALL SELECT s.destinationLocationId FROM SC_Data.Issue i JOIN SC_Data.SupplyShipment s ON s.uid=i.impactedObjectId WHERE i.status IN ('open','workflow') AND i.impactedObjectType='SupplyShipment'"
         ") GROUP BY w") if w}
     late, delay = me.Kpi("SupplierLateDeliveryRate"), me.Kpi("SupplierAvgDelayDays")
     q = {k: me.Kpi("Supplier" + k) for k in ("FillRate", "InTransitRate", "OrderedQty", "DeliveredQty", "InTransitQty")}

@@ -11,7 +11,7 @@
 ///    that blocks most waiting orders; else the supplier with most inbound-at-risk shipments; else the supplier with the worst on-time rate.
 ///  - Priority: act-now = something that blocks work today (a late shipment that holds back store orders which could otherwise ship; store orders that can be
 ///    packed today; expired lots to pull; a humidity spell starting within 24 h). watch = a decision or a risk within days (humidity spell in 24-72 h, lots expiring
-///    within 7 days or stock that can no longer ship and needs a markdown decision, inbound shipments at risk with no order waiting). ok = nothing to do in that area.
+///    within 7 days or stock that can no longer ship and needs a markdown decision, inbound shipments at risk with no order waiting, products below the minimum stock of the data). ok = nothing to do in that area.
 ///  - Pack first = the shippable lot with the least life left; cannot ship = quantity expired or under Config.ShipDays() days.
 Class CrunchCo.Brief
 {
@@ -35,6 +35,7 @@ ClassMethod ComputeJson(data As %String) As %String [ Language = python ]
 ClassMethod Gather(wh As %String = "") [ Language = python ]
 {
     import iris, json
+    from datetime import date, timedelta
     asof = iris.cls("CrunchCo.Config").AsOf()
     st = ",".join("'%s'" % s for s in iris.cls("CrunchCo.Config").OpenStatuses().split(","))
     # the same lots the expiry API reads (zone lots belong to their warehouse), a decade window = everything that has an expiration date
@@ -56,13 +57,22 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
     orders = {u: o for u, o in orders.items() if o["lines"]}  # the header status alone is not trusted: late means something is still to ship
     # in-transit shipments: no arrival yet (or after asOf); due = own committed date, else requested (shortcut: the PO dates the cube also falls back to are not read)
     ships = {}
-    sql = ("SELECT s.uid, u.name, COALESCE(s.committedTimeOfArrival, s.requestedTimeOfArrival), s.estimatedTimeOfArrival, l.productId, l.quantityShipped FROM SC_Data.SupplyShipment s"
+    sql = ("SELECT s.uid, u.name, COALESCE(s.committedTimeOfArrival, s.requestedTimeOfArrival), s.estimatedTimeOfArrival, s.destinationLocationId, l.productId, l.quantityShipped FROM SC_Data.SupplyShipment s"
            " JOIN SC_Data.SupplyShipmentLine l ON l.supplyShipmentId=s.uid LEFT JOIN SC_Data.Supplier u ON u.uid=s.supplierId WHERE (s.actualTimeOfArrival IS NULL OR s.actualTimeOfArrival > ?)")
     args = [asof]
     if wh: sql, args = sql + " AND s.destinationLocationId = ?", [asof, wh]
-    for u, sup, d, eta, p, q in iris.sql.exec(sql + " ORDER BY s.uid, l.uid", *args):
-        x = ships.setdefault(u, {"uid": u, "supplier": sup or "Unknown supplier", "due": str(d or "")[:19], "eta": str(eta or "")[:19], "items": {}})
+    for u, sup, d, eta, to, p, q in iris.sql.exec(sql + " ORDER BY s.uid, l.uid", *args):
+        x = ships.setdefault(u, {"uid": u, "supplier": sup or "Unknown supplier", "due": str(d or "")[:19], "eta": str(eta or "")[:19], "wh": to or "", "items": {}})
         x["items"][p] = x["items"].get(p, 0) + float(q or 0)
+    # minimum stock (InventoryThreshold) per warehouse and component; what counts is stock that can still ship. Assembled baskets (they have a BOM) are not stocked.
+    have, due_in = {}, {}
+    last = (date.fromisoformat(asof[:10]) + timedelta(days=iris.cls("CrunchCo.Config").ShipDays())).isoformat()
+    for p, w, q in iris.sql.exec("SELECT i.productId, COALESCE(NULLIF(l.region,''),l.uid), i.quantity FROM SC_Data.ProductInventory i JOIN SC_Data.Location l ON l.uid=i.siteLocationId"
+        " WHERE i.expirationDate IS NULL OR i.expirationDate >= ?", last + " 00:00:00"): have[w, p] = have.get((w, p), 0) + float(q or 0)
+    for x in ships.values():
+        for p, q in x["items"].items(): due_in[x["wh"], p] = due_in.get((x["wh"], p), 0) + q
+    minimum = [{"productId": p, "warehouseId": w, "min": float(lo), "have": have.get((w, p), 0), "inbound": due_in.get((w, p), 0)}
+        for p, w, lo in iris.sql.exec("SELECT productId, siteLocationId, quantityLowerThreshold FROM SC_Data.InventoryThreshold WHERE quantityLowerThreshold > 0 ORDER BY uid") if p not in bom and wh in ("", w)]
     sup = {u: n for u, n in iris.sql.exec("SELECT uid, name FROM SC_Data.Supplier")}  # GROUP BY name would upper-case it
     ontime = {sup.get(u, u): [int(b), int(a)] for u, a, b in iris.sql.exec("SELECT supplierId, COUNT(*), SUM(CASE WHEN actualTimeOfArrival <= COALESCE(committedTimeOfArrival, requestedTimeOfArrival) THEN 1 ELSE 0 END)"
         " FROM SC_Data.SupplyShipment WHERE actualTimeOfArrival <= ? GROUP BY supplierId", asof)}  # supplier -> [on time, delivered]
@@ -72,12 +82,12 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
     if fc and fc.get("points"):
         fc["risk"] = [[n, q] for n, q in iris.cls("CrunchCo.Alert.HumidityService").AtRiskItems(fc["warehouseId"], 1)]
     else: fc = None
-    lot_issue = {r[0]: r[1] for r in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='ProductInventory' AND status='open'")}
+    lot_issue = {r[0]: r[1] for r in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='ProductInventory' AND status IN ('open','workflow')")}
     ship_issue = {}
-    for sid, u in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='SupplyShipment' AND status='open' ORDER BY uid"): ship_issue.setdefault(sid, u)
+    for sid, u in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='SupplyShipment' AND status IN ('open','workflow') ORDER BY uid"): ship_issue.setdefault(sid, u)
     cur = next((r[0] for r in iris.sql.exec("SELECT TOP 1 valueCurrency FROM SC_Data.SalesOrderLine WHERE valueCurrency IS NOT NULL")), "")
     return {"asof": asof, "currency": cur or "", "minDays": iris.cls("CrunchCo.Config").ShipDays(), "lots": lots, "names": names, "bom": bom, "orders": list(orders.values()), "ships": list(ships.values()),
-            "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue}
+            "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue, "minimum": minimum}
 }
 
 /// Allocate stock {product: qty} to orders [{uid, due, placed, lines:[[product, qty]]}] through bom {product: [[item, qty]]}, oldest committed first.
@@ -251,8 +261,17 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
         acts.append({"priority": "watch" if deadQty or l["left"] <= d["minDays"] + 14 else "ok", "area": "pack", "title": "Pack first: %s (%d days left)" % (lotName(l), l["left"]),
             "detail": "%s units at %s expire on %s, the least life of any lot that can still ship.%s" % (N(l["qty"]), l["where"], l["exp"], more), "ref": "ProductInventory/" + l["uid"], "actions": []})
 
+    # ---- below the minimum stock
+    low = sorted([m for m in d.get("minimum", []) if m["have"] < m["min"]], key=lambda m: (m["have"] / m["min"], m["productId"], m["warehouseId"]))
+    if low:
+        gap = [m for m in low if m["have"] + m["inbound"] < m["min"]]
+        acts.append({"priority": "watch", "area": "stock", "title": "%d product%s below the minimum stock" % (len(low), " is" if len(low) == 1 else "s are"),
+            "detail": "Counting only lots with at least %d days of life: " % d["minDays"] + ", ".join("%s %s of %s (%s on the way)" % (nm(m["productId"]), N(m["have"]), N(m["min"]), N(m["inbound"])) for m in low[:4]) + (" +%d more" % (len(low) - 4) if len(low) > 4 else "") + ". "
+                + ("Not covered by what is on the way, reorder: %s." % ", ".join(nm(m["productId"]) for m in gap[:4]) if gap else "What is on the way covers every gap: chase those shipments, no new order needed."),
+            "ref": "Product/" + low[0]["productId"], "actions": []})
+
     order = {"act-now": 0, "watch": 1, "ok": 2}
-    area = {"supplier": 0, "orders": 1, "humidity": 2, "expiry": 3, "pack": 4}
+    area = {"supplier": 0, "orders": 1, "humidity": 2, "expiry": 3, "stock": 4, "pack": 5}
     acts.sort(key=lambda a: (order[a["priority"]], area[a["area"]]))
 
     # ---- headline
@@ -268,26 +287,39 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
 }
 
 /// Close an open SCO issue with a note. Returns JSON {"status": 200|400|404|409|502, ...}; the REST route maps status to HTTP.
-/// SCO's closeissue takes no note, so the note (and who/when) goes into resolutionNote / resolutionUser by a PATCH right after the close.
-ClassMethod CloseIssue(uid As %String, note As %String, user As %String) As %String [ Language = python ]
+/// With option (a number of the issue's analysis) the choice goes to SCO's workflow, which records it and closes the issue; without, the issue is just closed.
+/// The note (and who/when) is SCO's close comment, stored in resolutionNote; resolutionUser is written right after.
+ClassMethod CloseIssue(uid As %String, note As %String, user As %String, option As %String = "") As %String [ Language = python ]
 {
-    import iris, json
+    import iris, json, time
     from datetime import datetime, timezone
     out = lambda code, **k: json.dumps(dict(status=code, **k))
     note = (note or "").strip() or "Closed from the dashboard"
     if len(note) > 200: return out(400, error="note must be at most 200 characters")
     row = list(iris.sql.exec("SELECT status FROM SC_Data.Issue WHERE uid=?", uid))
     if not row: return out(404, error="unknown issue")
-    if str(row[0][0]).lower() != "open": return out(409, error="issue is not open")
+    state = str(row[0][0]).lower()
+    if state not in ("open", "workflow"): return out(409, error="issue is not open")
     call = iris.cls("CrunchCo.Setup.Loader").Call
-    try: call("POST", "scbi/v1/closeissue/" + uid, "{}")
+    text = ("%s (by %s, %s UTC)" % (note, user or "unknown", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")))[:250]
+    option = str(option or "")
+    try:
+        if option:
+            if state != "workflow": return out(409, error="issue is not waiting for a choice")
+            a = json.loads(call("GET", "scdata/v1/issues/" + uid)).get("latestAnalysis") or {}
+            if option not in [str(s.get("optionNumber")) for s in a.get("scenarios") or []]: return out(400, error="unknown option")
+            call("POST", "scbi/v1/completeissueworkflow/" + uid, json.dumps({"selectedOption": option, "comment": text}))
+            for _ in range(40):  # the process confirms the choice, then SCO closes the issue: about 2 s
+                if list(iris.sql.exec("SELECT status FROM SC_Data.Issue WHERE uid=?", uid))[0][0] == "closed": break
+                time.sleep(0.25)
+            else: return out(502, error="the choice was sent, but SCO has not closed the issue yet")
+        else: call("POST", "scbi/v1/closeissue/" + uid, json.dumps({"comment": text}))
     except RuntimeError as e: return out(409 if "already closed" in str(e) else 502, error=str(e)[:200])
-    text = "%s (by %s, %s UTC)" % (note, user or "unknown", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
-    try: call("PATCH", "scdata/v1/issues/" + uid, json.dumps({"resolutionNote": text[:250], "resolutionUser": user or "unknown"}))
-    except RuntimeError: text = ""  # closed, only the note could not be saved
+    try: call("PATCH", "scdata/v1/issues/" + uid, json.dumps({"resolutionUser": user or "unknown"}))
+    except RuntimeError: pass  # closed; the note already names the user
     try: iris.cls("CrunchCo.BI.Dashboard").Refresh()  # keep the BI "open issues" pivot current
     except Exception: pass
-    return out(200, uid=uid, closed=True, resolutionNote=text)
+    return out(200, uid=uid, closed=True, resolutionNote=text, **({"option": int(option)} if option else {}))
 }
 
 }

@@ -92,9 +92,29 @@ Method TestExpiryAlertNoDuplicates()
     Set c1 = ##class(CrunchCo.Inventory.ExpiryAlert).Run()
     Set c2 = ##class(CrunchCo.Inventory.ExpiryAlert).Run()
     Do $$$AssertEquals(c2,0,"second run creates nothing")
-    Set rs = ##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(*) FROM SC_Data.Issue WHERE uid LIKE 'CC-EXP-%' AND status='open'")
+    Set rs = ##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(*) FROM SC_Data.Issue WHERE uid LIKE 'CC-EXP-%' AND status IN ('open','workflow')")
     Do rs.%Next()
     Do $$$AssertEquals(rs.%GetData(1),expected,"one open issue per lot")
+}
+
+/// A lot that expires while its issue is open gets the options; an issue Sam closed stays closed and does not stop the job.
+Method TestExpiryAlertExistingIssue()
+{
+    Do ##class(CrunchCo.Inventory.ExpiryAlert).Run()
+    Do ..Get("next-expiring?days=7&limit=1000",.a)
+    Set lot = "", it = a.%GetIterator()
+    While it.%GetNext(,.x) { If x.status = "expired" { Set lot = x.inventoryId Quit } }
+    If lot = "" { Do $$$AssertSkipped("no expired lot in this dataset") Quit }
+    Set uid = "CC-EXP-"_lot
+    Set was = ##class(CrunchCo.Tests.Brief).Scalar("SELECT status FROM SC_Data.Issue WHERE uid=?",uid)
+    // SQL on our own issue: the state before the lot expired
+    Do ##class(%SQL.Statement).%ExecDirect(,"UPDATE SC_Data.Issue SET processName=NULL, severity=3, status='open' WHERE uid=?",uid)
+    Do $$$AssertEquals(##class(CrunchCo.Inventory.ExpiryAlert).Run(),0,"nothing new")
+    Do $$$AssertEquals(##class(CrunchCo.Tests.Brief).Scalar("SELECT processName||'/'||severity FROM SC_Data.Issue WHERE uid=?",uid),"CrunchCo.Issue.Advisor/4","expired: advisor and severity set")
+    Do ##class(%SQL.Statement).%ExecDirect(,"UPDATE SC_Data.Issue SET status='closed' WHERE uid=?",uid)
+    Do $$$AssertEquals(##class(CrunchCo.Inventory.ExpiryAlert).Run(),0,"closed issue: the job goes on, nothing new")
+    Do $$$AssertEquals(##class(CrunchCo.Tests.Brief).Scalar("SELECT status FROM SC_Data.Issue WHERE uid=?",uid),"closed","it stays closed")
+    Do ##class(%SQL.Statement).%ExecDirect(,"UPDATE SC_Data.Issue SET status=? WHERE uid=?",was,uid)
 }
 
 /// Last run already created the issues; the test leaves them in place.

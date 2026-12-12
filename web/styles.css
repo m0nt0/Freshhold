@@ -187,6 +187,11 @@ main section,main .card{scroll-margin-top:20px}
 .rank{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
 .abody{min-width:0;flex:1}.ahead{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.ahead b{font-size:14px}
 .abody p{margin:6px 0 0;font-size:13px;color:var(--soft)}
+.opts{margin-top:10px}.opts>small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.opts ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.opts li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);font-size:13px}
+.opts li.rec{border-color:var(--ok);background:rgba(1,181,116,.08)}.opts li small{color:var(--muted);font-size:12px}
+.opts label{display:flex;align-items:center;gap:8px;min-height:28px;cursor:pointer}.opts input{min-height:0;padding:0;margin:0}
 .abtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .btn.act{min-height:36px;padding:0 12px}.btn[disabled]{opacity:.6;cursor:default}
 .confirm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;font-weight:700}

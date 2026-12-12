@@ -56,7 +56,7 @@ ClassMethod Zone(uid As %String) As %Boolean [ Language = python ]
 ClassMethod OpenIssue(location As %String) As %String [ Language = python ]
 {
     import iris
-    for r in iris.sql.exec("SELECT TOP 1 uid FROM SC_Data.Issue WHERE impactedObjectType='Location' AND impactedObjectId=? AND status='open' AND uid %STARTSWITH ?", location, "CC-HUM-"): return r[0]
+    for r in iris.sql.exec("SELECT TOP 1 uid FROM SC_Data.Issue WHERE impactedObjectType='Location' AND impactedObjectId=? AND status IN ('open','workflow') AND uid %STARTSWITH ?", location, "CC-HUM-"): return r[0]
     return ""
 }
 
@@ -175,6 +175,7 @@ ClassMethod EvalWeather(location, name, opn) [ Language = python ]
         cur = list(iris.sql.exec("SELECT description, issueData FROM SC_Data.Issue WHERE uid=?", opn))[0]
         if (cur[0], cur[1]) == (desc, data): return {}
         iris.cls("CrunchCo.Setup.Loader").Call("PATCH", "scdata/v1/issues/" + opn, json.dumps({"description": desc, "issueData": data, "severity": sev}))
+        me.Reanalyse(opn)
         return {"action": "refreshed", "issueId": opn, "description": desc}
     if peak < lo and opn: return me.Close(opn, location)
     return {}
@@ -190,12 +191,21 @@ ClassMethod Spell(pts, hi) [ Language = python ]
     return i, a, b
 }
 
+/// Ask SCO for a new analysis (it runs one by itself only for an issue that has none). A run still in the queue will read the new text anyway.
+ClassMethod Reanalyse(uid) [ Language = python ]
+{
+    import iris, json
+    L = iris.cls("CrunchCo.Setup.Loader")
+    row = list(iris.sql.exec("SELECT ID FROM SC_Data.Issue WHERE uid=?", uid))
+    if row and L.AnalysisState(row[0][0]) in ("ended", "waiting"): L.Call("POST", "scbi/v1/runissueanalysis/" + uid, json.dumps({"processName": "CrunchCo.Issue.Advisor"}))
+}
+
 /// Create the Issue through the SCO Data API.
 ClassMethod Raise(uid, desc, location, severity, data) [ Language = python ]
 {
     import iris, json
     iris.cls("CrunchCo.Setup.Loader").Call("POST", "scdata/v1/issues", json.dumps({"uid": uid, "description": desc, "triggerType": "API", "triggerObjectId": location,
-        "impactedObjectType": "Location", "impactedObjectId": location, "severity": severity, "issueData": data}))
+        "impactedObjectType": "Location", "impactedObjectId": location, "severity": severity, "issueData": data, "processName": "CrunchCo.Issue.Advisor"}))
     return {"action": "created", "issueId": uid, "description": desc}
 }
 

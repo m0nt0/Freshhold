@@ -69,8 +69,8 @@ $('#login').addEventListener('submit', (e) => {
 $('#signout').addEventListener('click', () => signOut(null));
 
 // ---- state (warehouse kept in the URL so reload and links keep the view) ----
-const st = { confirm: null, pending: {}, notice: '', wh: new URLSearchParams(location.search).get('wh') || 'ALL', zone: null, win: 30, open: false, q: '', tq: '', country: 'ALL', sort: 'urgency', dir: -1, allWh: false, allLots: false };
-const D = { whs: [], status: [], issues: [], lots: [], ship: {}, defs: {}, readings: {}, summary: null, sup: [], net: null, brief: null, kpis: null, err: {} };
+const st = { confirm: null, pending: {}, pick: {}, notice: '', wh: new URLSearchParams(location.search).get('wh') || 'ALL', zone: null, win: 30, open: false, q: '', tq: '', country: 'ALL', sort: 'urgency', dir: -1, allWh: false, allLots: false };
+const D = { opts: {}, whs: [], status: [], issues: [], lots: [], ship: {}, defs: {}, readings: {}, summary: null, sup: [], net: null, brief: null, kpis: null, err: {} };
 function setState(patch, refetch) {
   Object.assign(st, patch);
   if ('wh' in patch) {
@@ -91,7 +91,7 @@ const settle = (p) => p.then((v) => [v, null], (e) => [null, e]);
 async function loadShared() {
   const [[whs, e1], [status, e2], [issues, e3], [lots, e4], [ship, e5], [net, e6], [fc]] = await Promise.all([
     settle(get(API + '/warehouses')), settle(get(API + '/humidity/status')),
-    settle(getAll(SC + '/scdata/v1/issues?status=open&pageSize=1000')), settle(get(API + '/inventory/next-expiring?days=90&limit=1000')),
+    settle(getAll(SC + '/scdata/v1/issues?status=open,workflow&pageSize=1000')), settle(get(API + '/inventory/next-expiring?days=90&limit=1000')),
     settle(Promise.all([getAll(SC + '/scdata/v1/supplyshipments?pageSize=1000'), get(SC + '/scdata/v1/suppliers?pageSize=1000')])),
     settle(Promise.all(['SupplierLateDeliveryRate', 'SupplierFillRate', 'SupplierInTransitRate'].map((k) => get(SC + '/scbi/v1/kpi/values/' + k)))),
     settle(get(API + '/humidity/forecast'))]);
@@ -103,7 +103,7 @@ async function loadShared() {
   Object.assign(D.err, { whs: e1, status: e2, issues: e3, lots: e4, ship: e5, net: e6 });
   if (whs) D.whs = whs;
   if (status) D.status = status;
-  if (issues) D.issues = issues.filter((i) => i.status === 'open');
+  if (issues) D.issues = issues.filter((i) => i.status === 'open' || i.status === 'workflow');
   if (lots) D.lots = lots;
   if (net) D.net = { late: net[0].values[0].value, fill: net[1].values[0].value, transit: net[2].values[0].value };
   if (ship) {
@@ -122,6 +122,11 @@ async function loadView() {
     settle(get(API + '/brief' + q)), settle(get(API + '/kpis' + q))]);
   Object.assign(D.err, { summary: e1, sup: e2, readings: e3, brief: e4, kpis: e5 });
   if (brief) D.brief = brief;
+  if (brief) { // SCO's options for the issues the cards act on (404 = not analysed yet)
+    const ids = [...new Set(brief.actions.flatMap((a) => a.actions.map((x) => x.issueId)).filter(Boolean))];
+    D.opts = {};
+    await Promise.all(ids.map((u) => get(API + '/issues/' + encodeURIComponent(u) + '/analysis').then((r) => { D.opts[u] = r; }, () => {})));
+  }
   if (kpis) D.kpis = kpis;
   D.summary = summary; D.sup = sup || [];
   D.readings = {};
@@ -141,11 +146,21 @@ const dMon = (iso) => (iso ? parseInt(iso.slice(8, 10), 10) + ' ' + MON[parseInt
 const realLot = (l) => (l.lotNumber && l.lotNumber !== l.inventoryId ? l.lotNumber : '');
 const lotCell = (l) => realLot(l) || 'best before ' + dMon(l.expirationDate);
 const lotName = (l) => realLot(l) ? l.productName + ' lot ' + realLot(l) : l.productName + ' - best before ' + dMon(l.expirationDate) + ' - ' + n0(l.quantity) + ' pcs';
+// the option that goes to SCO with the close: the one picked on the card, else the recommended one; null when SCO is not waiting for a choice
+function chosen(id) {
+  const an = D.opts[id];
+  if (!an || an.analysisStatus !== 'workflow') return null;
+  return an.options.find((o) => o.number === st.pick[id]) || an.options.find((o) => o.recommended) || null;
+}
+function closeBody(a) {
+  const o = chosen(a.issueId);
+  return JSON.stringify(o ? { note: (a.note + ' (option ' + o.number + ': ' + o.name + ')').slice(0, 200), option: o.number } : { note: a.note });
+}
 async function closeIssue(a, key) {
   st.pending[key] = true; st.confirm = null; render();
   try {
     const res = await fetch(API + '/issues/' + encodeURIComponent(a.issueId) + '/close', { method: 'POST', credentials: 'omit',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders() }, body: JSON.stringify({ note: a.note }) });
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders() }, body: closeBody(a) });
     if (res.status === 401) { signOut('Your session is no longer valid. Sign in again.'); return; }
     const j = await res.json().catch(() => ({}));
     if (res.ok) st.notice = 'Done: ' + (j.resolutionNote || a.note);
@@ -160,7 +175,7 @@ function actionBtn(a, ctx) {
   const key = ctx + a.issueId;
   if (st.pending[key]) return h('button', { type: 'button', class: 'btn act', disabled: true }, 'Saving...');
   if (st.confirm === key) return h('span', { class: 'confirm', role: 'group', 'aria-label': 'Confirm ' + a.label },
-    h('span', null, 'Close in SCO?'),
+    h('span', null, chosen(a.issueId) ? 'Close in SCO with option ' + chosen(a.issueId).number + '?' : 'Close in SCO?'),
     h('button', { type: 'button', class: 'btn primary act', onclick: () => closeIssue(a, key) }, 'Yes, ' + a.label.toLowerCase()),
     h('button', { type: 'button', class: 'btn act', onclick: () => { st.confirm = null; render(); } }, 'Cancel'));
   return h('button', { type: 'button', class: 'btn act', 'data-issue': a.issueId, onclick: () => { st.confirm = key; render(); } }, a.label);
@@ -250,6 +265,18 @@ document.addEventListener('click', (e) => { if (st.open && !e.target.closest('.c
 const match = (w, q) => !q || (w.name + ' ' + w.city + ' ' + w.country).toLowerCase().includes(q);
 
 const PRIO = { 'act-now': ['Act now', 'bad'], watch: ['Watch', 'warn'], ok: ['OK', 'ok'] };
+// SCO's action scenarios for the issue behind the card: name, cost, time; the recommended one stands out
+function optionList(a) {
+  const x = a.actions.find((y) => D.opts[y.issueId]), an = x && D.opts[x.issueId];
+  if (!an || !an.options.length) return null;
+  const cur = D.brief.lateOrders.currency, unit = a.area === 'humidity' ? ' h to the damp spell' : ' days';
+  // only a reorder is money to spend; the other amounts are stock lost, stock at risk, or store orders left waiting
+  const what = (o) => a.area === 'expiry' ? 'value lost ' : a.area === 'humidity' ? 'value at risk ' : o.number === 1 ? 'orders waiting ' : 'cost ';
+  return h('div', { class: 'opts' }, h('small', null, 'Options from SCO' + (a.actions.length > 1 && x.target ? ' for ' + x.target : '')), h('ul', null, an.options.map((o) => h('li', { class: o.recommended ? 'rec' : '' },
+    an.analysisStatus === 'workflow' ? h('label', null, h('input', { type: 'radio', name: 'opt-' + x.issueId, checked: chosen(x.issueId) === o, disabled: o.description.startsWith('Not feasible'), onchange: () => { st.pick[x.issueId] = o.number; if (st.confirm) render(); } }), h('b', null, o.number + '. ' + o.name)) : h('b', null, o.number + '. ' + o.name), o.recommended ? h('span', { class: 'badge b-ok' }, 'Recommended') : null,
+    a.area === 'humidity' && an.urgency >= 4 && o.recommended ? h('span', { class: 'badge b-bad' }, 'Urgent') : null,
+    h('small', null, o.description.startsWith('Not feasible') ? 'not feasible' : (o.costImpact ? what(o) + n0(Math.round(o.costImpact)) + (cur ? ' ' + cur : '') : o.description.includes('value not in the data') ? 'value not in the data' : 'no cost') + ' \u00b7 ' + n0(Math.round(o.timeImpact * 10) / 10) + unit + ' \u00b7 feasibility ' + o.feasibility + '/5')))));
+}
 function renderToday() {
   const b = D.brief, n = $('#notice');
   $('#headline').textContent = b.headline;
@@ -259,7 +286,7 @@ function renderToday() {
     return h('li', { class: 'action p-' + c },
       h('span', { class: 'rank', 'aria-hidden': 'true' }, k + 1),
       h('div', { class: 'abody' }, h('div', { class: 'ahead' }, h('span', { class: 'badge b-' + c }, t), h('b', null, a.title)),
-        h('p', null, a.detail), a.actions.length ? h('div', { class: 'abtns' }, a.actions.map((x) => h('span', { class: 'abtn' }, a.actions.length > 1 && x.target ? h('small', null, x.target) : null, actionBtn(x, 'today:')))) : null)); }));
+        h('p', null, a.detail), optionList(a), a.actions.length ? h('div', { class: 'abtns' }, a.actions.map((x) => h('span', { class: 'abtn' }, a.actions.length > 1 && x.target ? h('small', null, x.target) : null, actionBtn(x, 'today:')))) : null)); }));
 }
 
 function renderOrders() {

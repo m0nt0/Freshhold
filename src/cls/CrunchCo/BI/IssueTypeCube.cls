@@ -1,4 +1,5 @@
 /// Open issues by kind (late supplier shipment, inbound at risk, expiry, humidity): SCO's own IssueCube has no such grouping and its build is slow.
+/// An issue waiting for Sam's choice (status workflow) counts as open.
 Class CrunchCo.BI.IssueTypeCube Extends %DeepSee.CubeDefinition [ DependsOn = SC.Data.Issue ]
 {
 
@@ -12,7 +13,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   </dimension>
   <dimension name="status" hasAll="false">
     <hierarchy name="H1">
-      <level name="name" sourceExpression="%source.status" nullReplacement="Unknown"/>
+      <level name="name" sourceExpression="$case(%source.status,&quot;workflow&quot;:&quot;open&quot;,:%source.status)" nullReplacement="Unknown"/>
     </hierarchy>
   </dimension>
 </cube>

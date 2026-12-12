@@ -67,7 +67,7 @@ Method TestOpenIssues()
     Do ..Get("warehouses",.a)
     Set it = a.%GetIterator(), t = 0
     While it.%GetNext(,.w) { Set t = t+w.openIssues }
-    Set rs = ##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(*) FROM SC_Data.Issue WHERE status='open' AND impactedObjectType IN ('Location','ProductInventory','SupplyShipment')")
+    Set rs = ##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(*) FROM SC_Data.Issue WHERE status IN ('open','workflow') AND impactedObjectType IN ('Location','ProductInventory','SupplyShipment')")
     Do rs.%Next()
     Do $$$AssertEquals(t,rs.%GetData(1),"openIssues add up to all open issues")
 }

@@ -78,7 +78,7 @@ ClassMethod Fetch(source As %String = "live", baseUrl As %String = "") As %Strin
             if not os.path.exists(f):
                 print("weather: no recorded fixture for", uid, "(skipped)")
                 continue
-            rows, mode = me.Parse(json.load(open(f)), start - timedelta(seconds=shift), end - timedelta(seconds=shift), asof - timedelta(seconds=shift), shift), "recorded"
+            rows, mode = me.Parse(json.load(open(f)), start, end, asof, shift), "recorded"
         out.append(json.dumps({"source": "weather", "mode": mode, "rows": [[uid, "open-meteo" if mode == "live" else "recorded"] + r for r in rows]}))
     return json.dumps(out)
 }

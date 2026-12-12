@@ -12,7 +12,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
 <cube xmlns="http://www.intersystems.com/deepsee" name="SupplierDeliveryCube" displayName="Supplier Delivery" sourceClass="SC.Data.SupplyShipment" countMeasureName="%COUNT" defaultListing="ShipmentListing">
   <dimension name="supplier" hasAll="false">
     <hierarchy name="H1">
-      <level name="name" sourceExpression="##class(SC.Core.Util.CubeUtil).getSupplierName(%source.supplierId)" nullReplacement="Unknown"/>
+      <level name="name" sourceExpression="##class(CrunchCo.BI.SupplierDeliveryCube).SupplierName(%source.supplierId)" nullReplacement="Unknown"/>
     </hierarchy>
   </dimension>
   <dimension name="warehouse" hasAll="false">
@@ -60,6 +60,14 @@ ClassMethod WarehouseName(uid As %String) As %String [ Language = python ]
     import iris
     if not uid: return ""
     for r in iris.sql.exec("SELECT name FROM SC_Data.Location WHERE uid=?", uid): return r[0]
+    return uid
+}
+
+ClassMethod SupplierName(uid As %String) As %String [ Language = python ]
+{
+    import iris
+    if not uid: return ""
+    for r in iris.sql.exec("SELECT name FROM SC_Data.Supplier WHERE uid=?", uid): return r[0]
     return uid
 }
 

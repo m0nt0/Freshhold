@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Freshhold API (CrunchCo Distribution)
-  version: "1.2.0"
+  version: "1.3.0"
 servers:
   - url: http://localhost:52773/api/crunchco/v1
 security:
@@ -40,7 +40,7 @@ paths:
                       type: object
                       properties:
                         priority: {type: string, enum: [act-now, watch, ok]}
-                        area: {type: string, enum: [supplier, orders, humidity, expiry, pack]}
+                        area: {type: string, enum: [supplier, orders, humidity, expiry, stock, pack]}
                         title: {type: string}
                         detail: {type: string, description: "The why, with numbers"}
                         ref: {type: string, description: "SCO issue uid, or Object/uid"}
@@ -84,9 +84,38 @@ paths:
                   currency: {type: string}
                   revenueByProduct: {type: array, items: {type: object, properties: {product: {type: string}, revenue: {type: number}}}}
         "404": {$ref: "#/components/responses/UnknownWarehouse"}
+  /issues/{uid}/analysis:
+    get:
+      summary: The options (action scenarios) SCO's Issue Analysis wrote for an issue (its latest run)
+      description: >-
+        Issues carry the Freshhold advisor as their processName (humidity, expiry, inbound shipment at risk); SCO's master task runs it within about two minutes of the issue being created.
+        costImpact is a value from the data (0 and a "value not in the data" text when the data has none); timeImpact is hours for humidity and days otherwise.
+      parameters:
+        - {name: uid, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: The analysis
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  issueId: {type: string}
+                  analysisStatus: {type: string, description: "workflow = waiting for the choice"}
+                  cause: {type: string}
+                  impact: {type: string}
+                  recommendation: {type: string}
+                  urgency: {type: integer}
+                  updated: {type: string}
+                  options:
+                    type: array
+                    items:
+                      type: object
+                      properties: {number: {type: integer}, name: {type: string}, description: {type: string}, costImpact: {type: number}, timeImpact: {type: number}, feasibility: {type: integer, description: "1-5, 5 = Sam can do it today alone"}, recommended: {type: boolean}}
+        "404": {description: No analysis yet, or unknown issue}
   /issues/{uid}/close:
     post:
-      summary: Close an open SCO issue (scbi closeissue), then record the note, the user and the time in resolutionNote / resolutionUser
+      summary: Close an SCO issue, with the chosen option (scbi completeissueworkflow) or without (scbi closeissue); the note, the user and the time go to resolutionNote / resolutionUser
       parameters:
         - {name: uid, in: path, required: true, schema: {type: string}}
       requestBody:
@@ -95,7 +124,7 @@ paths:
           application/json:
             schema:
               type: object
-              properties: {note: {type: string, maxLength: 200}}
+              properties: {note: {type: string, maxLength: 200}, option: {type: integer, description: "number of the chosen option, only while analysisStatus is workflow"}}
       responses:
         "200":
           description: Closed
@@ -103,10 +132,10 @@ paths:
             application/json:
               schema:
                 type: object
-                properties: {uid: {type: string}, closed: {type: boolean}, resolutionNote: {type: string, example: "Called Cocoa Ridge (by _SYSTEM, 2026-12-11 08:15 UTC)"}}
-        "400": {description: "Body is not a JSON object, or note too long"}
+                properties: {uid: {type: string}, closed: {type: boolean}, option: {type: integer, description: "only when one was chosen"}, resolutionNote: {type: string, example: "Called Cocoa Ridge (by _SYSTEM, 2026-12-11 08:15 UTC)"}}
+        "400": {description: "Body is not a JSON object, note too long, or unknown option"}
         "404": {description: Unknown issue}
-        "409": {description: Issue is not open}
+        "409": {description: "Issue is not open, or not waiting for a choice"}
   /sco/{path}:
     get:
       summary: Read-only pass-through to the SCO APIs the page reads, run with the loader's SCO account

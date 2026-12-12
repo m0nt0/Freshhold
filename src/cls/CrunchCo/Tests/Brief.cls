@@ -55,6 +55,29 @@ Method TestAllocationThroughBom()
     Do $$$AssertTrue($find(b.headline,"2 of 3 late store orders")>0,"headline: "_b.headline)
 }
 
+/// Products below their minimum: worst first, the inbound quantity decides between chasing and reordering; at or above the minimum there is no card.
+Method TestMinimumStock()
+{
+    Set d = {}.%FromJSON(..Data())
+    Set d.minimum = [{"productId":"A","warehouseId":"W","min":100,"have":50,"inbound":60},{"productId":"B","warehouseId":"W","min":100,"have":10,"inbound":95},{"productId":"C","warehouseId":"W","min":100,"have":100,"inbound":0}]
+    Set c = ..StockCard(d)
+    Do $$$AssertTrue($isobject(c)&&($extract(c.title,1,14)="2 products are"),"two below, the one at its minimum is not counted")
+    Do $$$AssertTrue($find(c.detail,"Basket B 10 of 100")<$find(c.detail,"Part A 50 of 100"),"worst first: "_c.detail)
+    Do $$$AssertTrue(c.detail["no new order needed","inbound covers both")
+    Set d.minimum.%Get(0).inbound = 49
+    Set c = ..StockCard(d)
+    Do $$$AssertTrue(c.detail["reorder: Part A.","one unit short even with the inbound: reorder that one only")
+    Set d.minimum = [{"productId":"C","warehouseId":"W","min":100,"have":100,"inbound":0}]
+    Do $$$AssertTrue('$isobject(..StockCard(d)),"nothing below: no card")
+}
+
+ClassMethod StockCard(d As %DynamicObject) As %DynamicObject
+{
+    Set it = {}.%FromJSON(##class(CrunchCo.Brief).ComputeJson(d.%ToJSON())).actions.%GetIterator()
+    While it.%GetNext(,.a) { If a.area = "stock" Return a }
+    Quit ""
+}
+
 /// The supplier of the overdue shipment that blocks a waiting order is called first; the order action follows; output order is stable.
 Method TestRanking()
 {
@@ -162,6 +185,7 @@ Method TestCloseIssue()
     Do ##class(CrunchCo.Setup.Loader).Call("POST","scdata/v1/issues",{"uid":(uid),"description":"test","triggerType":"API","triggerObjectId":"t","impactedObjectType":"Location","impactedObjectId":(loc),"severity":1}.%ToJSON())
     Do $$$AssertEquals(..Http("POST","issues/NO-SUCH-ISSUE/close","{}",.e),404,"unknown issue")
     Do $$$AssertEquals(..Http("POST","issues/"_uid_"/close","[1]",.e),400,"body must be an object")
+    Do $$$AssertEquals(..Http("POST","issues/"_uid_"/close","{""option"":1}",.e),409,"no options to choose from on this issue")
     Do $$$AssertEquals(..Http("POST","issues/"_uid_"/close",{"note":"Called Slow Co"}.%ToJSON(),.ok),200,"closes")
     Do $$$AssertTrue(ok.resolutionNote["Called Slow Co"&&(ok.resolutionNote["_SYSTEM"),"note and user: "_ok.resolutionNote)
     Do $$$AssertEquals(..Scalar("SELECT status FROM SC_Data.Issue WHERE uid=?",uid),"closed","status closed")

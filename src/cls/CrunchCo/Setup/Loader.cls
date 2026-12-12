@@ -119,6 +119,20 @@ ClassMethod EnsureAttribute() [ Language = python ]
     print("created attribute maxHumidity")
 }
 
+/// State of an issue's latest SCO analysis: "none", "running" (or queued), "waiting" (options written, waiting for Sam's choice) or "ended". ObjectScript: Embedded Python cannot take the empty object of an issue without one.
+ClassMethod AnalysisState(issueId As %Integer) As %String
+{
+    Set a = ##class(SC.Data.Issue).%OpenId(issueId).getLatestAnalysis()
+    Quit $select('$isobject(a):"none", $listfind($listbuild("completed","failed","terminated"),a.status):"ended", a.status="workflow":"waiting", 1:"running")
+}
+
+/// Cancel the open tasks of CrunchCo.Issue.Decision, so the processes waiting on issues about to be deleted end.
+ClassMethod CancelDecisions()
+{
+    Set rs = ##class(%SQL.Statement).%ExecDirect(,"SELECT ID FROM EnsLib_Workflow.TaskResponse WHERE TaskStatus_IsComplete=0 AND TaskStatus_RoleName='CrunchCo.Issue.Decision'")
+    While rs.%Next() { Set sc = ##class(EnsLib.Workflow.Engine).CompleteTask(##class(EnsLib.Workflow.TaskResponse).%OpenId(rs.%GetData(1)), "Cancelled") }
+}
+
 /// Wipe what the last load inserted (uids in ^CrunchCo("loaded")), our own issues, and the humidity readings.
 ClassMethod Wipe() [ Language = python ]
 {
@@ -128,8 +142,13 @@ ClassMethod Wipe() [ Language = python ]
         try: st.execute(*args)
         except Exception as e:
             if getattr(e, "sqlcode", None) != 100: raise
-    # KPI issues have GUID uids; ours (humidity, expiry) start with CC-
-    delete(iris.sql.prepare("DELETE FROM SC_Data.Issue WHERE triggerType='KPI' OR uid %STARTSWITH 'CC-'"))
+    iris.cls(__name__).DropKpis()  # or SCO's master task would raise issues from the old cubes while the tables are empty
+    iris.cls(__name__).CancelDecisions()
+    # KPI issues have GUID uids; ours (humidity, expiry) start with CC-. An issue whose SCO analysis has not finished stays: deleting it
+    # makes SCO's "Run Issue Analysis" fail every 30 s on the missing issue and blocks the queue (the next wipe removes it).
+    st = iris.sql.prepare("DELETE FROM SC_Data.Issue WHERE ID = ?")
+    for r in list(iris.sql.exec("SELECT ID, processName FROM SC_Data.Issue WHERE triggerType='KPI' OR uid %STARTSWITH 'CC-'")):
+        if not r[1] or iris.cls(__name__).AnalysisState(r[0]) != "running": delete(st, r[0])
     tables = iris.cls(__name__).Tables().split(",")
     # first run after the REST-based loader (no record yet): it owned the CC-* uids of these tables
     legacy = g.get(["loadedDataset"]) is None
@@ -266,20 +285,40 @@ ClassMethod BuildCubes() [ Language = python ]
         print("built cube", c)
 }
 
-/// (Re)create every src/kpi/*.json definition (delete + post), then let SCO raise KPI issues for the late-rate and inbound-at-risk KPIs.
-ClassMethod LoadKpis() [ Language = python ]
+/// The src/kpi/*.json definitions.
+ClassMethod KpiFiles() [ Language = python ]
 {
     import iris, os, json, glob
+    return [json.load(open(f)) for f in sorted(glob.glob(os.path.join(iris.cls(__name__).Root(), "src", "kpi", "*.json")))]
+}
+
+ClassMethod DropKpis() [ Language = python ]
+{
+    import iris
     me = iris.cls(__name__)
-    for f in sorted(glob.glob(os.path.join(me.Root(), "src", "kpi", "*.json"))):
-        d = json.load(open(f))
+    for d in me.KpiFiles():
         try: me.Call("DELETE", "scbi/v1/kpi/definitions/" + d["name"])
         except Exception: pass
+}
+
+/// (Re)create every KPI definition. The two with issueKpi (late deliveries, inbound at risk) raise one issue per shipment: SCO's master task
+/// does it every minute, so this only waits for it. Forcing it with kpiissues at the same moment makes SCO close valid issues (sco-bug-reports #19).
+ClassMethod LoadKpis() [ Language = python ]
+{
+    import iris, json, time
+    me = iris.cls(__name__)
+    me.DropKpis()
+    for d in me.KpiFiles():
         me.Call("POST", "scbi/v1/kpi/definitions", json.dumps(d))
         print("loaded kpi", d["name"])
-    for k in ("SupplierLateDeliveryRate", "SupplierInboundAtRisk"):
-        me.Call("POST", "scbi/v1/kpiissues", json.dumps({"kpi": k}))
-    print("kpi issues raised")
+    count = lambda: list(iris.sql.exec("SELECT COUNT(*), COUNT(DISTINCT triggerObjectId) FROM SC_Data.Issue WHERE triggerType='KPI'"))[0]
+    t, last = time.time(), [0, 0]
+    while time.time() - t < 150:
+        time.sleep(3)
+        now = list(count())
+        if now[1] == 2 and now == last: break
+        last = now
+    print("kpi issues raised by SCO:", last[0], "in %.0fs" % (time.time() - t))
 }
 
 /// HTTP call to the local SCO REST API (/api/SC/<path>); raises on non-2xx (with body). Returns the response body text ("" if none).
