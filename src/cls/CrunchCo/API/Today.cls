@@ -53,8 +53,8 @@ ClassMethod Sco(path As %String) As %Status
 ClassMethod ScoJson(path As %String, query As %String) As %String [ Language = python ]
 {
     import iris, json, re
-    allowed = ("scdata/v1/issues", "scdata/v1/supplyshipments", "scdata/v1/suppliers", "scbi/v1/kpi/values/", "scbi/v1/kpi/definitions/")
-    if ".." in path or not path.startswith(allowed): return json.dumps({"status": 403, "body": json.dumps({"error": "not allowed"})})
+    # whole-path match, letters and digits only in the variable part: this call runs with the Loader's account, so a path must not be able to leave these routes (encoded ".." included)
+    if not re.fullmatch(r"scdata/v1/(issues|supplyshipments|suppliers)|scbi/v1/kpi/(values|definitions)/[A-Za-z0-9]+", path): return json.dumps({"status": 403, "body": json.dumps({"error": "not allowed"})})
     try: return json.dumps({"status": 200, "body": iris.cls("CrunchCo.Setup.Loader").Call("GET", path + ("?" + query if query else ""))})
     except RuntimeError as e:
         m = re.match(r"HTTP (\d+) GET [^:]*: (.*)", str(e), re.S)

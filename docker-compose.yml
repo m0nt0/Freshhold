@@ -12,8 +12,9 @@ services:
     # load at every start: official data only when missing; Freshhold data always (its dates are shifted to 'now')
     command: ["-a", "iris session IRIS -U SC '##class(CrunchCo.Setup.Loader).Run()'"]
     ports:
-      - "52773:52773"
-      - "1972:1972"
+      # this machine only: the demo passwords are public
+      - "127.0.0.1:52773:52773"
+      - "127.0.0.1:1972:1972"
     healthcheck:
       # healthy = loader finished (data, KPIs, alerts) and the API answers
       test: ["CMD-SHELL", "test -f /tmp/crunchco.loaded && curl -sf -o /dev/null -u sam:sam http://localhost:52773/api/crunchco/v1/humidity/status"]
@@ -34,7 +35,7 @@ services:
       IRIS_USER: ${IRIS_USER:-_SYSTEM}
       IRIS_PASSWORD: ${IRIS_PASSWORD:-SYS}
     ports:
-      - "8501:8501"
+      - "127.0.0.1:8501:8501"
     depends_on:
       iris:
         condition: service_healthy
@@ -52,7 +53,7 @@ services:
       IRIS_USER: ${IRIS_USER:-_SYSTEM}
       IRIS_PASSWORD: ${IRIS_PASSWORD:-SYS}
     ports:
-      - "8088:8088"
+      - "127.0.0.1:8088:8088"
     depends_on:
       iris:
         condition: service_healthy

@@ -65,7 +65,8 @@ ClassMethod NextLotJson(item, asOf, minDays, warehouse, quantity) As %String [ L
     if not prods: return err(404, "unknown item")
     if len(prods) > 1: return err(400, "item name is ambiguous, use the product id")
     pid, pname = prods[0][0], prods[0][1]
-    cutoff = day + timedelta(days=minDays)
+    try: cutoff = day + timedelta(days=minDays)
+    except OverflowError: return err(400, "asOf is out of range")
     sql = ("SELECT i.uid, i.lotNumber, i.siteLocationId, l.name, l.region, l.type, i.quantity, i.expirationDate"
         " FROM SC_Data.ProductInventory i LEFT JOIN SC_Data.Location l ON l.uid = i.siteLocationId WHERE i.productId = ? AND i.quantity > 0")
     args = [pid]

@@ -316,7 +316,7 @@ Demo dataset: `{"location":"CC-LOC-DRYB","sensorId":"S-DRYB-1","relativeHumidity
 
 ### SCO APIs the page reads (`/api/SC`)
 
-The page reads them through `GET /sco/<path>` (a read-only pass-through, allowed: `scdata/v1/issues`, `supplyshipments`, `suppliers`, `scbi/v1/kpi/values/`, `scbi/v1/kpi/definitions/`), so the demo account needs no SCO API role: SCO's analytics role, required for `scbi`, can also delete KPI definitions.
+The page reads them through `GET /sco/<path>` (a read-only pass-through that accepts exactly `scdata/v1/issues`, `supplyshipments`, `suppliers`, `scbi/v1/kpi/values/<KPI>` and `scbi/v1/kpi/definitions/<KPI>`, and answers 403 to anything else), so the demo account needs no SCO API role: SCO's analytics role, required for `scbi`, can also delete KPI definitions.
 
 ```bash
 K=$S/scbi/v1/kpi/values
@@ -428,7 +428,7 @@ Verified (throwaway container from the pristine `supplychainorchestrator-communi
 
 ## Limitations and known issues
 
-- **Demo credentials.** `iris.script` sets `_SYSTEM`, `SuperUser` and `Admin` to `SYS` because the community image ships with unusable passwords. Basic auth over plain HTTP: do not expose it as is; for a public demo set `FRESHHOLD_ADMIN_PASSWORD` and share `sam` / `sam` (see Quick start). `Admin` cannot call SCO APIs. The demo account cannot post humidity readings or run a weather refresh (no SQL writes).
+- **Demo credentials.** `iris.script` sets `_SYSTEM`, `SuperUser` and `Admin` to `SYS` because the community image ships with unusable passwords. Basic auth over plain HTTP: do not expose it as is; for a public demo set `FRESHHOLD_ADMIN_PASSWORD` and share `sam` / `sam` (see Quick start). `Admin` cannot call SCO APIs. The demo account cannot post humidity readings or run a weather refresh (403: both need the SQL insert privilege). Compose publishes its ports on `127.0.0.1` only; edit `docker-compose.yml` to reach them from another machine.
 - **Loading is SQL, not REST.** SCO's bulk upload answers "Upload type not supported" in the community edition, so the Loader inserts with prepared SQL into `SC_Data.*` (REST only for the custom attribute, KPI definitions and issues). SCO lists return at most 1,000 rows per page (`pageSize`, `pageIndex`).
 - **SCO KPI quirks.** Percentage KPIs are rounded up. A percentage KPI split by supplier answers HTTP 500 (`<DIVIDE>`) when one supplier in the slice has no delivered shipment, and an unknown `kpiFilter` value also gives 500; `GET /suppliers` works around the first. SCO never evaluates KPI thresholds, so "lower is worse" for on-time and fill rate is our convention, applied by the page. `kpiissues` raises one Issue per late shipment (673 on the official data), not one per supplier.
 - **No received quantity in SCO**: fill rate uses `quantityShipped`.

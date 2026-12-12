@@ -24,8 +24,15 @@ ClassMethod Fail(code As %String, msg As %String) As %Status
     Quit $$$OK
 }
 
+/// Only users who may insert readings (SQL privilege) can post them or run an ingest: the demo account cannot.
+ClassMethod CanWrite() As %Boolean
+{
+    Quit $System.SQL.Security.CheckPrivilege($Username, 1, "CrunchCo_Data.HumidityReading", "i", "SC")
+}
+
 ClassMethod PostReadings() As %Status
 {
+    If '..CanWrite() Return ..Fail("403 Forbidden","not allowed")
     Try {
         Set body = ##class(%DynamicAbstractObject).%FromJSON(%request.Content)
     } Catch { Return ..Fail("400 Bad Request","invalid JSON body") }
@@ -65,6 +72,7 @@ ClassMethod GetForecast() As %Status
 /// One weather ingest now (the WeatherService host); returns [{"location","mode","saved","alerts"}].
 ClassMethod PostRefresh() As %Status
 {
+    If '..CanWrite() Return ..Fail("403 Forbidden","not allowed")
     Try { Write ##class(CrunchCo.Humidity.Weather).Refresh() } Catch ex { Return ..Fail("500 Internal Server Error",ex.DisplayString()) }
     Quit $$$OK
 }

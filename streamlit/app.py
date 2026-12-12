@@ -68,11 +68,11 @@ for i, w in enumerate(widgets):
             first = df.iloc[:, 0].rename("value").rename_axis("label").reset_index()
             st.vega_lite_chart(first, {"mark": {"type": "arc", "innerRadius": 40}, "encoding": {
                 "theta": {"field": "value", "type": "quantitative"},
-                "color": {"field": "label", "type": "nominal", "scale": {"range": ["#4B23D9", "#8F7BEA", "#FFB547", "#FF8A8A", "#0F123B"]}}}}, use_container_width=True)
+                "color": {"field": "label", "type": "nominal", "scale": {"range": ["#4B23D9", "#8F7BEA", "#FFB547", "#FF8A8A", "#0F123B"]}}}}, width='stretch')
         else:
-            st.dataframe(df, use_container_width=True)
+            st.dataframe(df, width='stretch')
         if pivot in CAPTIONS:
             st.caption(CAPTIONS[pivot])
         with st.expander("MDX"):
             st.code(mdx, language="sql")
-            st.dataframe(df, use_container_width=True)
+            st.dataframe(df, width='stretch')

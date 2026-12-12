@@ -13,6 +13,30 @@ ClassMethod Http(method As %String, path As %String, body As %String = "", Outpu
     Quit r.HttpResponse.StatusCode
 }
 
+/// The SCO pass-through runs with the Loader's account: only the page's own paths may pass, however the rest is written.
+Method TestPassThroughPaths()
+{
+    For p = "scdata/v1/issues","scdata/v1/supplyshipments","scdata/v1/suppliers","scbi/v1/kpi/values/SupplierFillRate","scbi/v1/kpi/definitions/LateSalesOrders" {
+        Do $$$AssertEquals({}.%FromJSON(##class(CrunchCo.API.Today).ScoJson(p,"pageSize=1")).status,200,p)
+    }
+    For p = "scdata/v1/customers","scdata/v1/issuesX","scdata/v1/issues/","scdata/v1/issues/../customers","scdata/v1/issues/%2e%2e/customers","scdata/v1/issues/%252e%252e/customers",
+        "scdata/v1/issues/%2e%2e/%2e%2e/%2e%2e/%2e%2e/atelier/","scbi/v1/kpi/values/","scbi/v1/kpi/values/..","scbi/v1/kpi/values/a/b","scdata/v1/issues"_$c(10),"scdata/v1/issues?x","" {
+        Do $$$AssertEquals({}.%FromJSON(##class(CrunchCo.API.Today).ScoJson(p,"")).status,403,"refused: "_p)
+    }
+}
+
+/// The demo account reads, but posts no humidity readings and runs no ingest.
+Method TestDemoAccountCannotWrite()
+{
+    If '##class(%SYSTEM.SQL.Security).UserExists("sam") { Do $$$AssertSkipped("no demo account") Quit }
+    Do $$$AssertEquals($System.SQL.Security.CheckPrivilege("sam",1,"CrunchCo_Data.HumidityReading","i","SC"),0,"sam has no insert privilege")
+    For p = "humidity/readings","humidity/refresh" {
+        Set r = ##class(%Net.HttpRequest).%New(), r.Server = "localhost", r.Port = 52773, r.Username = "sam", r.Password = "sam", r.ContentType = "application/json"
+        Do r.EntityBody.Write("[]"), r.Send("POST","/api/crunchco/v1/"_p)
+        Do $$$AssertEquals(r.HttpResponse.StatusCode,403,p_" as the demo account")
+    }
+}
+
 ClassMethod Scalar(sql As %String, args... As %String) As %String
 {
     Set rs = ##class(%SQL.Statement).%ExecDirect(,sql,args...)

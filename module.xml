@@ -24,7 +24,7 @@
       </Invoke>
       <Invoke Class="CrunchCo.Setup.Loader" Method="EnableAnalytics" Phase="Activate" When="After"></Invoke>
       <Invoke Class="CrunchCo.Inventory.ExpiryAlert" Method="Install" Phase="Activate" When="After"></Invoke>
-      <CSPApplication Url="/api/crunchco/v1" DispatchClass="CrunchCo.API.REST" MatchRoles=":%All" PasswordAuthEnabled="1" UnauthenticatedEnabled="0" Recurse="1" CookiePath="/api/crunchco/v1"/>
+      <CSPApplication Url="/api/crunchco/v1" DispatchClass="CrunchCo.API.REST" PasswordAuthEnabled="1" UnauthenticatedEnabled="0" Recurse="1" CookiePath="/api/crunchco/v1"/>
       <CSPApplication Url="/crunchco" SourcePath="/web" DeployPath="${cspdir}crunchco" ServeFiles="1" ServeFilesTimeout="0" PasswordAuthEnabled="0" UnauthenticatedEnabled="1" Recurse="1" CookiePath="/crunchco"/>
     </Module>
   </Document>

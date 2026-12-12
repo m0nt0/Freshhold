@@ -177,8 +177,8 @@ paths:
     get:
       summary: Read-only pass-through to the SCO APIs the page reads, run with the loader's SCO account
       description: >-
-        Allowed paths start with scdata/v1/issues, scdata/v1/supplyshipments, scdata/v1/suppliers,
-        scbi/v1/kpi/values/ or scbi/v1/kpi/definitions/; the query string is passed on, and so are SCO's status and body.
+        Allowed paths, exactly: scdata/v1/issues, scdata/v1/supplyshipments, scdata/v1/suppliers,
+        scbi/v1/kpi/values/KPI or scbi/v1/kpi/definitions/KPI; the query string is passed on, and so are SCO's status and body.
         Lets a demo account read SCO without an SCO API role.
       parameters:
         - {name: path, in: path, required: true, schema: {type: string}, example: "scbi/v1/kpi/values/SupplierFillRate"}
