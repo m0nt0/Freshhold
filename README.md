@@ -116,7 +116,7 @@ SCO analyses an issue when the issue names a process. Freshhold names its own, `
 
 **Sam decides, SCO records it.** After writing the options the advisor opens a workflow task (`CrunchCo.Issue.Decision`, an `EnsLib.Workflow.Operation`) and waits; the issue is in SCO status `workflow`. Sam picks an option on the card and confirms: `POST /issues/{uid}/close` with `option` calls SCO's `completeissueworkflow`, the advisor confirms with `WorkflowActionStatus`, and SCO closes the issue with the option in `actionTaken`. An option that is not feasible cannot be picked. Closing without an option still works and ends the task. When a new forecast changes an open humidity issue, Freshhold asks SCO for a new analysis, so the options follow the forecast. The choice is a record of the decision: Freshhold does not place orders or move stock.
 
-Every number comes from the data. A value that is not there counts 0 and the text says "value not in the data" (the demo dataset has no purchase order values, so its costs are 0). Nothing is estimated: no expedite fee, no markdown, no disposal cost. Moving stock inside the warehouse costs 0 and only counts as urgency.
+Every number comes from the data. A value that is not there counts 0 and the text says "value not in the data". Nothing is estimated: no expedite fee, no markdown, no disposal cost. Moving stock inside the warehouse costs 0 and only counts as urgency.
 
 | Issue | Option 1 | Option 2 | Recommended |
 |---|---|---|---|
@@ -138,6 +138,8 @@ Where the numbers come from:
 The Today card of the supplier and the description of the option "Wait for the shipment" repeat the figure ("Last known position in the data: 56 km from the warehouse"), and the advice does not change. Nothing is invented: no speed, no new ETA, no cost; a shipment without a mode says "mode not in the data" (55 of 110 on the official data; 30 Truck, 25 Rail), one without coordinates has null km. Nothing is written to SCO's tracking objects.
 
 ## Scenario analysis (SCO `scsam`)
+
+Step-by-step article on the Developer Community: [What if? Scenario analysis in Supply Chain Orchestrator, step by step](https://community.intersystems.com/post/what-if-scenario-analysis-supply-chain-orchestrator-step-step).
 
 Two kinds of issue are simulated with SCO's scenario analysis module (`scsam/v1`, template `FreshholdSupply`, `CrunchCo.SAM.Supply`): the shipments at risk (SCO's `SupplierInboundAtRisk`; 37 on the official data), and the products under their minimum stock (`CC-LOW-<warehouse>-<product>`, raised by `CrunchCo.Inventory.LowStockAlert`; 4 on the official data, 6 on the Freshhold dataset). Transformations: *wait* (for the shipment, or for what is on the way to the warehouse), *reorder from* each other supplier that already delivered the component, and *move from another warehouse* (one per warehouse that holds shippable stock of the product). They add a purchase order or only record the mode in the snapshot; nothing is applied. Validations: the supplier is active and has a lead time in the data; the giving warehouse stays at or above its own minimum (shippable stock only) and the data has the road (`RouteLeg`). Impacts: days and cost, from the data only (`Issue.Options` has the same definitions; the road's days come from `RouteLeg`, its cost per unit from `ShippingCost`; a missing cost counts 0 and the text says "value not in the data"). A rule class recommends fewer days, then lower cost. The move option exists only where the dataset has more than one warehouse with the product, so it never appears on the official dataset.
 
@@ -430,7 +432,7 @@ Verified (throwaway container from the pristine `supplychainorchestrator-communi
 - **Items in SCO's production.** Only one production runs per namespace, so our 6 items and that interval are set in SCO's own `SC.Core.BP.SCDefaultProduction` instead of replacing it. An SCO upgrade that restores its production drops them; running the Loader again puts them back.
 - **Scenario analysis covers shipments at risk and products below the minimum stock; lots and predicted inventory are left out**, see FINDINGS ("Phase 7 trials"). A run that Sam's choice resolves keeps the tables of its chosen snapshot (about 12 tables); the others are removed by SCO's `DeleteOldSnapshots` task after 14 days. Lots keep `CrunchCo.Issue.Options` (the simulation could never say anything but "withdraw"). Moves between warehouses are recorded as a choice only: nothing is moved. SCO's inventory forecast can be fed with the components' demand, but its result is readable only through an internal table or a route that the guide does not describe.
 - **In transit distances are straight lines** from the last position in the data; the position can be older than the data's date, and no speed or ETA is derived from it.
-- **Minimum stock** comes from the dataset's `InventoryThreshold` rows (the demo dataset has none, so no card there). It counts only lots that can still ship and compares with what is on the way; it does not forecast consumption.
+- **Minimum stock** comes from the dataset's `InventoryThreshold` rows. It counts only lots that can still ship and compares with what is on the way; it does not forecast consumption.
 - **IPM on the SCO image** must be installed in `%SYS` and mapped (see above).
 - The Docker health check and the loader assume the default port 52773.
 
@@ -472,4 +474,5 @@ Verified (throwaway container from the pristine `supplychainorchestrator-communi
 | Complete the Survey | Submitted by the author on 2026-12-07 | + |
 | First Article on Developer Community | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) | + |
 | Second Article on Developer Community | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) | + |
+| Third Article on Developer Community | [What if? Scenario analysis in Supply Chain Orchestrator, step by step](https://community.intersystems.com/post/what-if-scenario-analysis-supply-chain-orchestrator-step-step). Not a listed bonus, just for sport | + |
 | Video | [youtu.be/YYrn2_97tr0](https://youtu.be/YYrn2_97tr0), 3:19 | + |
