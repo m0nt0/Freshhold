@@ -4,7 +4,7 @@
 
 **Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO): who to call, what to pack first, what to pull, and when the damp air arrives.**
 
-**Demo video (3:55):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/wcupGi1QFpc)
+**Demo video (3:19):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/YYrn2_97tr0)
 
 **Open Exchange:** [openexchange.intersystems.com/package/Freshhold](https://openexchange.intersystems.com/package/Freshhold)
 
@@ -93,7 +93,7 @@ On IPM installs the option is a module parameter: `zpm "install freshhold -DData
 
 On InterSystems Developer Cloud: project from this repository (the root `Dockerfile`), IRIS init method `SC:##class(CrunchCo.Setup.Loader).Run()`, variables `FRESHHOLD_DAILY_RESET=1` and `FRESHHOLD_ADMIN_PASSWORD`.
 
-**Weather source.** The official dataset is a snapshot pinned to 2026-12-11, so its forecast comes from the recorded Open-Meteo response in `src/data/weather/` (98% peak on 14 Dec, same numbers on every run and offline). The Freshhold dataset (default) runs on the real clock and asks Open-Meteo live, falling back to the recorded response within 8 seconds when offline. Override with `set ^CrunchCo("weatherSource")="live"` (or `"recorded"`) before the loader runs, or in the WeatherService `Source` setting of the production. `dataSource` in the forecast says `open-meteo` or `recorded`. **Offline.** The dashboard makes no external request (font and logo are local); build and start do not need the network beyond pulling the InterSystems image.
+**Weather source.** The official dataset is a snapshot pinned to 2026-12-11, so its forecast comes from the recorded Open-Meteo response in `src/data/weather/` (98% peak on 14 Dec, same numbers on every run and offline). The Freshhold dataset (default) runs on the real clock and asks Open-Meteo live, falling back to the recorded response within 8 seconds when offline. Override with `set ^CrunchCo("weatherSource")="live"` (or `"recorded"`) before the loader runs, or in the WeatherService `Source` setting of the production. `dataSource` in the forecast says `open-meteo` or `recorded`. **Offline.** The only external request of the dashboard is the map background of *In transit*: the browser asks tile.openstreetmap.org for the tiles of the area shown, and the page works without them (font and logo are local); build and start do not need the network beyond pulling the InterSystems image.
 
 ## Definitions that matter
 
@@ -133,7 +133,7 @@ Where the numbers come from:
 
 ## In transit
 
-*In transit* (menu entry, section on the page) lists the supplier shipments that have not arrived at the data's date (110 on the official data, 27 of them past their promised date). For each one: supplier, destination, mode, promised date, days late, the components, and **how far the last position the data holds is from the warehouse, in straight-line km** (`SupplyShipment.latestCoordinate`, haversine, never a route). A small SVG map shows the positions, the warehouse and a line to it, late ones in red; there is no tile and no map library. The table lists late shipments first, then fewest km left, with "Show all". Under 50 km (constant `NearKm`) a row says "nearly there". The bar shows the share of the origin-to-destination distance already covered; what counts is the km.
+*In transit* (menu entry, section on the page) lists the supplier shipments that have not arrived at the data's date (110 on the official data, 27 of them past their promised date). For each one: supplier, destination, mode, promised date, days late, the components, and **how far the last position the data holds is from the warehouse, in straight-line km** (`SupplyShipment.latestCoordinate`, haversine, never a route). A small SVG map shows the positions, the warehouse and a line to it, late ones in red; the background is made of OpenStreetMap tiles, with no map library; without a connection the points stay on a plain background. The table lists late shipments first, then fewest km left, with "Show all". Under 50 km (constant `NearKm`) a row says "nearly there". The bar shows the share of the origin-to-destination distance already covered; what counts is the km.
 
 The Today card of the supplier and the description of the option "Wait for the shipment" repeat the figure ("Last known position in the data: 56 km from the warehouse"), and the advice does not change. Nothing is invented: no speed, no new ETA, no cost; a shipment without a mode says "mode not in the data" (55 of 110 on the official data; 30 Truck, 25 Rail), one without coordinates has null km. Nothing is written to SCO's tracking objects.
 
@@ -152,7 +152,7 @@ Lots that expire are not simulated: the option "use it first" is feasible only w
 ## Architecture
 
 ```
- Browser (web/: HTML + vanilla JS + SVG, no build step, no external request)
+ Browser (web/: HTML + vanilla JS + SVG, no build step; only map tiles come from outside)
         |  Basic auth
         v
  IRIS 2026.1 + SCO 1.7.3  (namespace SC, port 52773)
@@ -347,14 +347,16 @@ Tests: `pip install -r streamlit/requirements-dev.txt && cd streamlit && pytest`
 
 <img src="docs/screenshots/tableau.jpg" alt="Tableau dashboard Freshhold - Monday Morning, live on IRIS" width="760">
 
+*Screenshot: Freshhold dataset (the default).*
+
 **Open it.**
 1. Start the stack (`docker compose up -d --build`): IRIS publishes its SQL port 1972.
 2. Put the InterSystems JDBC driver where Tableau looks for drivers. It ships in the IRIS image: `docker cp crunchco-iris:/usr/irissys/dev/java/lib/1.8/intersystems-jdbc-3.10.5.jar ~/Library/Tableau/Drivers/` (macOS; on Windows `C:\Program Files\Tableau\Drivers`). Restart Tableau after copying it.
 3. Open `tableau/Freshhold-Monday-Morning.twb` and sign in as `_SYSTEM` / `SYS`. The connection is *Other Databases (JDBC)*, URL `jdbc:IRIS://localhost:1972/SC`, dialect SQL92.
 
-**What Sam sees.** Late-delivery rate per supplier, fill rate per supplier (delivered vs in transit), stock by days to expiry (what is under 21 days cannot ship), late store orders by customer (97 in all, by status) and revenue by gift basket: the numbers of the Freshhold page and of the IRIS BI dashboard. Click a bar and the same supplier, customer or basket is highlighted in every chart; hover for the values; Sam can drag any field of the data source into a new sheet.
+**What Sam sees.** Late-delivery rate per supplier, fill rate per supplier (delivered vs in transit), stock by days to expiry (what is under 21 days cannot ship), late store orders by customer (30 in all on the default dataset, 97 on the official one, by status) and revenue by gift basket: the numbers of the Freshhold page and of the IRIS BI dashboard. Click a bar and the same supplier, customer or basket is highlighted in every chart; hover for the values; Sam can drag any field of the data source into a new sheet.
 
-**How it reads IRIS.** One data source, one custom SQL query over the views `CrunchCo_View.*` (`src/cls/CrunchCo/BI/SupplyViews.cls`, recreated by the Loader at the business date) in long form: chart, item, series, value. One data source instead of five because the IRIS Community license allows 8 connections and Tableau opens several per data source; with five, IRIS answers *License Violation*. The workbook is generated by `tableau/make_workbook.py` (plain XML, no Tableau API), so it can be rebuilt and reviewed as text. Tableau Desktop is commercial software (a 14-day trial is enough to open the workbook) and is not part of the Docker stack or the IPM module.
+**How it reads IRIS.** One data source, one custom SQL query over the views `CrunchCo_View.*` (`src/cls/CrunchCo/BI/SupplyViews.cls`, recreated by the Loader at the business date) in long form: chart, item, series, value. One data source instead of five because the IRIS Community license allows 8 connections and Tableau opens several per data source; with five, IRIS answers *License Violation*. The first version of the workbook was generated by `tableau/make_workbook.py` (plain XML, no Tableau API); the file in the repository was then adjusted and saved in Tableau Desktop, so running the script again replaces those adjustments. Tableau Desktop is commercial software (a 14-day trial is enough to open the workbook) and is not part of the Docker stack or the IPM module.
 
 ## External BI: Apache Superset
 
@@ -435,6 +437,7 @@ Verified (throwaway container from the pristine `supplychainorchestrator-communi
 ## Data sources and licenses
 
 - **Official dataset**: the contest's CrunchCo "Holiday Rush" data, MIT License, Copyright (c) 2026 InterSystems Corporation, commit `90f15b9` (see `src/data/official/README.md`). The CSV files are loaded unchanged; `mapping.json` maps their columns to SCO attributes.
+- **Map**: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (data under ODbL), tiles from tile.openstreetmap.org under its [usage policy](https://operations.osmfoundation.org/policies/tiles/).
 - **Weather**: [Open-Meteo.com](https://open-meteo.com/), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The recorded fixtures in `src/data/weather/` are Open-Meteo responses (official: Harrisburg, recorded 2026-12-07 for 2026-12-10..15); keep the attribution when redistributing.
 - **Demo dataset**: generated by `src/data/generate.py` (fixed seed), our own work.
 - **Font**: Plus Jakarta Sans, SIL Open Font License 1.1 (`web/fonts/OFL.txt`).
@@ -469,4 +472,4 @@ Verified (throwaway container from the pristine `supplychainorchestrator-communi
 | Complete the Survey | Submitted by the author on 2026-12-07 | + |
 | First Article on Developer Community | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) | + |
 | Second Article on Developer Community | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) | + |
-| Video | [youtu.be/wcupGi1QFpc](https://youtu.be/wcupGi1QFpc), 3:55 | + |
+| Video | [youtu.be/YYrn2_97tr0](https://youtu.be/YYrn2_97tr0), 3:19 | + |

@@ -511,7 +511,7 @@ function issueWh(i) {
 const issuesInView = () => all() ? D.issues : D.issues.filter((i) => issueWh(i) === st.wh);
 function renderIssues() {
   const wh = curWh(), list = issuesInView(), items = [], sup = {}, exp = [];
-  let nHum = 0;
+  let nHum = 0, nLow = 0;
   for (const i of list) {
     if (i.uid.startsWith('CC-HUM')) { nHum++; items.push(['Humidity', 'bad', I.drop, (i.description || i.uid).replace(/ for \d+ readings$/, ''), (i.description.startsWith('Humidity forecast') ? 'Forecast at or above the warning level' : 'Consecutive readings above limit') + ' \u00b7 products at risk listed in the issue',
       { label: 'Checked', issueId: i.uid, note: 'Checked the lots at risk from humidity' }]); }
@@ -519,6 +519,7 @@ function renderIssues() {
       const n = D.ship[i.impactedObjectId]?.supplier || 'Unknown supplier', x = sup[n] || (sup[n] = { late: 0, risk: 0 });
       if ((i.triggerObjectId || '').toUpperCase().includes('RISK')) x.risk++; else x.late++;
     } else if (i.uid.startsWith('CC-EXP')) exp.push(i);
+    else if (i.uid.startsWith('CC-LOW')) { nLow++; items.push(['Stock', 'warn', I.box, i.description, 'Below the minimum stock \u00b7 options on the Today card']); }
     else items.push(['Other', '', I.bell, i.description || 'SCO issue', 'SCO issue']);
   }
   const lot = (i) => D.lots.find((x) => x.inventoryId === i.impactedObjectId);
@@ -532,7 +533,7 @@ function renderIssues() {
   for (const [n, c] of sups.slice(0, 3)) items.push(['Supplier', 'warn', I.truck, n + ' \u00b7 ' + c.late + ' late, ' + c.risk + ' at risk', 'KPI issues, one per shipment (late = delivered after the committed date, at risk = still in transit past it)']);
   if (sups.length > 3) items.push(['Supplier', 'warn', I.truck, (sups.length - 3) + ' more suppliers with shipment issues', 'See the supplier table']);
   const nShip = Object.values(sup).reduce((a, x) => a + x.late + x.risk, 0);
-  $('#iss-sub').textContent = list.length + ' open in Supply Chain Orchestrator' + (wh ? ' for ' + wh.name : '') + ': ' + nShip + ' shipment, ' + exp.length + ' expiry, ' + nHum + ' humidity';
+  $('#iss-sub').textContent = list.length + ' open in Supply Chain Orchestrator' + (wh ? ' for ' + wh.name : '') + ': ' + nShip + ' shipment, ' + exp.length + ' expiry, ' + nHum + ' humidity, ' + nLow + ' low stock';
   $('#issues .issue-list').replaceChildren(...(items.length ? items.map(([tag, c, ic, title, detail, act]) => h('li', null,
     h('span', { class: 'ic', style: 'background:color-mix(in srgb,var(--' + (c || 'muted') + ') 30%,transparent)' }, icon(ic)),
     h('div', null, h('b', null, title), h('small', null, detail), act ? h('div', { class: 'abtns' }, actionBtn(act, 'issues:')) : null), h('span', { class: 'tag c-' + c }, tag))) : [h('li', null, 'No open issues.')]));
@@ -547,28 +548,38 @@ function humCell(w) {
   if (fl) return h('span', { class: 'badge b-' + (f.state === 'alert' ? 'bad' : 'warn'), title: f.openIssueId ? 'Issue open' : null }, fl + (f.openIssueId ? ', issue open' : ''));
   return h('span', { class: 'badge b-ok' }, w.zones || f ? 'All OK' : 'No data');
 }
-// In transit: the map only projects the points the data holds (no tiles, no library); km are straight-line from the last known position
+// In transit: the points the data holds over OpenStreetMap tiles (Web Mercator, no library; offline the tiles are left out); km are straight-line from the last known position
 function renderTransit() {
-  const T = D.transit, el = $('#transit'), late = T.filter((x) => x.late).length, W = 600, H = 300, P = 24;
+  const T = D.transit, el = $('#transit'), late = T.filter((x) => x.late).length, P = 30;
   el.querySelector('.sub').textContent = (curWh() ? curWh().name : 'All warehouses') + ' \u00b7 ' + T.length + ' supplier shipment' + (T.length === 1 ? '' : 's') + ' on the way, ' + late + ' late';
   const pts = T.flatMap((x) => [x.latestCoordinate, x.destination]).filter(Boolean), map = $('#transit-map');
   map.hidden = $('#transit-legend').hidden = !pts.length;
   if (pts.length) {
-    const la = pts.map((p) => p.latitude), lo = pts.map((p) => p.longitude), cy = (Math.min(...la) + Math.max(...la)) / 2, cx = (Math.min(...lo) + Math.max(...lo)) / 2, kx = Math.cos(cy * Math.PI / 180);
-    const dx = (Math.max(...lo) - Math.min(...lo)) * kx, dy = Math.max(...la) - Math.min(...la);
-    const k = Math.min((W - 2 * P) / (dx || 1e-9), (H - 2 * P) / (dy || 1e-9), 1e6);
-    const X = (p) => (W / 2 + (p.longitude - cx) * kx * k).toFixed(1), Y = (p) => (H / 2 - (p.latitude - cy) * k).toFixed(1);
+    const W = map.clientWidth || 600, PX = W > 700 ? 110 : P, H = Math.min(380, Math.round(W * 0.62));
+    map.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    // Web Mercator, the world is 1 x 1
+    const mx = (p) => p.longitude / 360 + 0.5, my = (p) => 0.5 - Math.asinh(Math.tan(p.latitude * Math.PI / 180)) / (2 * Math.PI);
+    const xs = pts.map(mx), ys = pts.map(my), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const k = Math.min((W - 2 * PX) / (x1 - x0 || 1e-9), (H - 2 * P) / (y1 - y0 || 1e-9), 256 * 2 ** 11), left0 = (x0 + x1) / 2 - W / 2 / k, top0 = (y0 + y1) / 2 - H / 2 / k;
+    const X = (p) => ((mx(p) - left0) * k).toFixed(1), Y = (p) => ((my(p) - top0) * k).toFixed(1);
+    const z = Math.max(0, Math.round(Math.log2(k / 256))), n = 2 ** z, size = k / n, tiles = [];
+    for (let i = Math.floor(left0 * n); i < (left0 + W / k) * n; i++) for (let j = Math.max(0, Math.floor(top0 * n)); j < Math.min(n, (top0 + H / k) * n); j++) {
+      const t = s('image', { href: 'https://tile.openstreetmap.org/' + z + '/' + ((i % n) + n) % n + '/' + j + '.png', x: (i / n - left0) * k, y: (j / n - top0) * k, width: size + 0.5, height: size + 0.5 });
+      t.addEventListener('error', () => t.remove());  // offline: the points alone
+      tiles.push(t);
+    }
     const dests = new Map(T.filter((x) => x.destination).map((x) => [x.warehouseId, x]));
-    map.replaceChildren(
+    map.replaceChildren(s('g', { class: 'tiles', 'aria-hidden': 'true' }, tiles),
       ...[...T].reverse().filter((x) => x.latestCoordinate && x.destination).map((x) => s('line', { x1: X(x.latestCoordinate), y1: Y(x.latestCoordinate), x2: X(x.destination), y2: Y(x.destination), class: x.late ? 'late' : 'ok' })),
       ...[...T].reverse().filter((x) => x.latestCoordinate).map((x) => s('circle', { cx: X(x.latestCoordinate), cy: Y(x.latestCoordinate), r: 4.5, class: x.late ? 'late' : 'ok' },
         s('title', null, x.supplier + (x.kmLeft == null ? '' : ' \u00b7 ' + n0(Math.round(x.kmLeft)) + ' km left') + (x.late ? ' \u00b7 late' : '')))),
       ...[...dests.values()].map((x) => s('rect', { x: +X(x.destination) - 6, y: +Y(x.destination) - 6, width: 12, height: 12, rx: 3, class: 'wh' }, s('title', null, x.warehouse))),
       // names on the outer side, so warehouses close to each other do not write over one another
-      ...[...dests.values()].map((x) => { const cx = +X(x.destination), left = cx > W - 110 || (dests.size > 1 && cx < [...dests.values()].reduce((m, y) => m + +X(y.destination), 0) / dests.size);
+      ...[...dests.values()].map((x) => { const cx = +X(x.destination), left = cx > W - 110 || (dests.size > 1 && cx > 100 && cx < [...dests.values()].reduce((m, y) => m + +X(y.destination), 0) / dests.size);
         return s('text', { x: +X(x.destination) + (left ? -11 : 11), y: +Y(x.destination) + 4, 'text-anchor': left ? 'end' : 'start' }, x.warehouse); }));
     map.setAttribute('aria-label', 'Map of ' + T.filter((x) => x.latestCoordinate).length + ' shipment positions and their warehouse, ' + late + ' late');
-    $('#transit-legend').replaceChildren(...[['Warehouse', 'var(--accent)'], ['On the way', 'var(--chart)'], ['Late', 'var(--bad)']].map(([t, c]) => h('span', null, h('i', { style: 'background:' + c }), t)));
+    $('#transit-legend').replaceChildren(...[['Warehouse', 'var(--accent)'], ['On the way', 'var(--chart)'], ['Late', 'var(--bad)']].map(([t, c]) => h('span', null, h('i', { style: 'background:' + c }), t)),
+      h('span', null, '\u00a9 ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap contributors')));
   }
   const rows = st.allTransit ? T : T.slice(0, 10);
   el.querySelector('tbody').replaceChildren(...rows.map((x) => h('tr', null, h('th', { scope: 'row' }, x.supplier, h('small', null, 'to ' + x.warehouse)),

@@ -213,9 +213,10 @@ main section,main .card{scroll-margin-top:20px}
 .abtn{display:inline-flex;align-items:center;gap:6px}.abtn small{color:var(--muted,#6b7280)}
 
 /* in transit */
-#transit-map{display:block;width:100%;max-height:340px;margin-top:14px}
-#transit-map line{stroke-width:1.5;stroke-linecap:round}#transit-map line.ok{stroke:var(--chart);opacity:.45}#transit-map line.late{stroke:var(--bad);opacity:.7}
-#transit-map circle.ok{fill:var(--chart)}#transit-map circle.late{fill:var(--bad)}#transit-map rect.wh{fill:var(--accent)}#transit-map text{fill:var(--fg);font-size:11px;font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+#transit-map{display:block;width:100%;margin-top:14px;border-radius:14px;background:var(--chip)}.t-dark #transit-map .tiles{filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.9)}
+#transit-legend a{color:inherit}
+#transit-map line{stroke-width:2;stroke-linecap:round}#transit-map line.ok{stroke:var(--chart);opacity:.6}#transit-map line.late{stroke:var(--bad);opacity:.7}
+#transit-map circle,#transit-map rect{stroke:var(--panel);stroke-width:1.5px}#transit-map circle.ok{fill:var(--chart)}#transit-map circle.late{fill:var(--bad)}#transit-map rect.wh{fill:var(--accent)}#transit-map text{fill:var(--fg);font-size:11px;font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 #transit-legend{margin-top:8px}
 #transit table{min-width:560px}#transit td small,#transit th small{display:block;font-size:11px;color:var(--muted);font-weight:500}
 #transit .bar b{width:76px}

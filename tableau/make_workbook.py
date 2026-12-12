@@ -98,7 +98,7 @@ def dashboard():
                     for i, s in enumerate(SHEETS))
     title = ("<zone h='7000' id='3' type-v2='text' w='100000' x='0' y='0'><formatted-text>"
              f"<run bold='true' fontsize='18'>{DASH}</run><run>Æ&#10;</run>"
-             "<run fontsize='10'>Live from InterSystems IRIS: Supply Chain Orchestrator data through the SQL views CrunchCo_View.* (business date 2026-12-11).</run>"
+             "<run fontsize='10'>Live from InterSystems IRIS: Supply Chain Orchestrator data through the SQL views CrunchCo_View.*.</run>"
              "</formatted-text></zone>")
     return f"""  <dashboards>
     <dashboard name='{DASH}'>
