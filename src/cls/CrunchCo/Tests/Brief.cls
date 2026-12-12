@@ -25,6 +25,55 @@ Method TestPassThroughPaths()
     }
 }
 
+/// What somebody acted on leaves the cards, the next one takes its place, and the facts do not change.
+Method TestDone()
+{
+    Set d = {}.%FromJSON(..Data())
+    Do d.ships.%Push({"uid":"S-LATE2","supplier":"Late Co","due":"2026-12-09 00:00:00","eta":"","items":{"A":50}})
+    Do d.lots.%Push({"uid":"L3","productId":"A","name":"Part A","lot":"LOT-3","qty":7,"exp":"2026-12-01","expired":true,"where":"Dock","wh":"W"})
+    Do d.lots.%Push({"uid":"L4","productId":"A","name":"Part A","lot":"LOT-4","qty":5,"exp":"2026-12-02","expired":true,"where":"Dock","wh":"W"})
+    Set d.minimum = [{"productId":"A","warehouseId":"W","min":500,"have":10,"inbound":0},{"productId":"B","warehouseId":"W","min":5,"have":1,"inbound":0}]
+    Set b = {}.%FromJSON(##class(CrunchCo.Brief).ComputeJson(d.%ToJSON()))
+    Do $$$AssertEquals(b.done.%Size(),0,"nothing done yet")
+    Do $$$AssertTrue(..Card(b,"supplier").title["Slow Co","first call: "_..Card(b,"supplier").title)
+    Do $$$AssertTrue(..Card(b,"expiry").title["Pull 2 expired lots","two lots")
+    Do $$$AssertTrue(..Card(b,"stock").title["2 products","two below the minimum")
+    Set d.done = [{"issueId":"I1","type":"SupplyShipment","objectId":"S-LATE","note":"Called Slow Co","user":"sam","at":"2026-12-11 10:00"},
+        {"issueId":"I2","type":"ProductInventory","objectId":"L3","note":"Pulled","user":"sam","at":"2026-12-11 09:00"},
+        {"issueId":"CC-LOW-W-A","type":"Product","objectId":"A","note":"Decided","user":"sam","at":"2026-12-11 08:00"},
+        {"issueId":"I9","type":"SupplyShipment","objectId":"OTHER-WAREHOUSE","note":"x","user":"sam","at":"2026-12-11 08:00"}]
+    Set a = {}.%FromJSON(##class(CrunchCo.Brief).ComputeJson(d.%ToJSON()))
+    Do $$$AssertEquals(a.done.%Size(),3,"three done, the one out of scope is not listed")
+    Do $$$AssertEquals(a.done.%Get(0).note,"Called Slow Co","with its note")
+    Do $$$AssertTrue(..Card(a,"supplier").title["Late Co","next call: "_..Card(a,"supplier").title)
+    Do $$$AssertTrue(..Card(a,"expiry").title["Pull 1 expired lot","one lot left: "_..Card(a,"expiry").title)
+    Do $$$AssertTrue(..Card(a,"stock").title["1 product is","one product left: "_..Card(a,"stock").title)
+    Do $$$AssertEquals(a.lateOrders.waiting,b.lateOrders.waiting,"the orders still wait")
+    Do $$$AssertEquals(a.stock.%ToJSON(),b.stock.%ToJSON(),"the stock is still there")
+    // everything acted on
+    Do d.done.%Push({"issueId":"I3","type":"SupplyShipment","objectId":"S-LATE2","note":"Called","user":"sam","at":"2026-12-11 10:00"})
+    Do d.done.%Push({"issueId":"I4","type":"ProductInventory","objectId":"L4","note":"Pulled","user":"sam","at":"2026-12-11 10:00"})
+    Do d.done.%Push({"issueId":"CC-LOW-W-B","type":"Product","objectId":"B","note":"Decided","user":"sam","at":"2026-12-11 10:00"})
+    Set a = {}.%FromJSON(##class(CrunchCo.Brief).ComputeJson(d.%ToJSON()))
+    Do $$$AssertEquals(..Card(a,"supplier"),"","nobody left to call")
+    Do $$$AssertEquals(..Card(a,"stock"),"","no stock card")
+    Do $$$AssertTrue(..Card(a,"expiry").title'["Pull","no lot left to pull: "_..Card(a,"expiry").title)
+}
+
+ClassMethod IsDone(uid As %String) As %Boolean [ Language = python ]
+{
+    import iris
+    return int(any(x["issueId"] == uid and x["user"] == "_SYSTEM" for x in iris.cls("CrunchCo.Brief").Done()))
+}
+
+ClassMethod Card(b As %DynamicObject, area As %String) As %DynamicObject
+{
+    Set it = b.actions.%GetIterator()
+    While it.%GetNext(, .x) { If x.area = area Quit }
+    If $IsObject($Get(x)), x.area = area Quit x
+    Quit ""
+}
+
 /// The demo account reads, but posts no humidity readings and runs no ingest.
 Method TestDemoAccountCannotWrite()
 {
@@ -223,6 +272,7 @@ Method TestCloseIssue()
     Do $$$AssertTrue(ok.resolutionNote["Called Slow Co"&&(ok.resolutionNote["_SYSTEM"),"note and user: "_ok.resolutionNote)
     Do $$$AssertEquals(..Scalar("SELECT status FROM SC_Data.Issue WHERE uid=?",uid),"closed","status closed")
     Do $$$AssertEquals(..Scalar("SELECT resolutionUser FROM SC_Data.Issue WHERE uid=?",uid),"_SYSTEM","resolutionUser")
+    Do $$$AssertTrue(##class(CrunchCo.Tests.Brief).IsDone(uid),"and it is listed as done")
     Do $$$AssertEquals(..Http("POST","issues/"_uid_"/close","{}",.e),409,"already closed")
     Do ##class(CrunchCo.Setup.Loader).Call("DELETE","scdata/v1/issues/"_uid)
 }

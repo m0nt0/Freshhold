@@ -12,6 +12,8 @@
 ///  - Priority: act-now = something that blocks work today (a late shipment that holds back store orders which could otherwise ship; store orders that can be
 ///    packed today; expired lots to pull; a humidity spell starting within 24 h). watch = a decision or a risk within days (humidity spell in 24-72 h, lots expiring
 ///    within 7 days or stock that can no longer ship and needs a markdown decision, inbound shipments at risk with no order waiting, products below the minimum stock of the data). ok = nothing to do in that area.
+///  - Done = an issue somebody closed from the page (its note ends with who and when). What was acted on leaves the cards and the next one takes its place
+///    (next shipment to call, next lots to pull); orders, stock and percentages stay what the data says until the data changes. "done" lists the last ones.
 ///  - Pack first = the shippable lot with the least life left; cannot ship = quantity expired or under Config.ShipDays() days.
 Class CrunchCo.Brief
 {
@@ -22,6 +24,17 @@ ClassMethod BriefJson(wh As %String = "") As %String [ Language = python ]
     import iris, json
     me = iris.cls(__name__)
     return json.dumps(me.Compute(me.Gather(wh), wh), separators=(",", ":"))
+}
+
+/// Issues closed by a person from the page, latest first: CloseIssue ends the note with "(by user, yyyy-mm-dd hh:mm UTC)"; a close by the humidity rule has no such note.
+ClassMethod Done() [ Language = python ]
+{
+    import iris, re
+    out = []
+    for u, t, o, n in iris.sql.exec("SELECT uid, impactedObjectType, impactedObjectId, resolutionNote FROM SC_Data.Issue WHERE status='closed' AND resolutionNote LIKE '%(by % UTC)'"):
+        m = re.fullmatch(r"(.*) \(by (.*), (\d{4}-\d\d-\d\d \d\d:\d\d) UTC\)", n or "", re.S)
+        if m: out.append({"issueId": u, "type": t, "objectId": o, "note": m.group(1), "user": m.group(2), "at": m.group(3)})
+    return sorted(out, key=lambda x: (x["at"], x["issueId"]), reverse=True)
 }
 
 /// Compute() on a JSON dataset (for the unit tests).
@@ -80,8 +93,13 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
         " FROM SC_Data.SupplyShipment WHERE actualTimeOfArrival <= ? GROUP BY supplierId", asof)}  # supplier -> [on time, delivered]
     # humidity: the forecast of the warehouse in scope, or the one with the highest peak
     fc = json.loads(iris.cls("CrunchCo.Humidity.Weather").Forecast(wh, 72) or "null")
-    if isinstance(fc, list): fc = max((f for f in fc if f["points"]), key=lambda f: (f["peak"], f["warehouseId"]), default=None)
+    home = {u: w for u, w in iris.sql.exec("SELECT uid, COALESCE(NULLIF(region,''),uid) FROM SC_Data.Location")}
+    done = [x for x in iris.cls(__name__).Done() if x["type"] != "Location" or wh in ("", home.get(x["objectId"]))]
+    checked = {x["objectId"] for x in done if x["type"] == "Location"}
+    seen = lambda f: f["warehouseId"] in checked and not f.get("openIssueId")  # somebody checked it and nothing new was raised
+    if isinstance(fc, list): fc = max((f for f in fc if f["points"]), key=lambda f: (not seen(f), f["peak"], f["warehouseId"]), default=None)
     if fc and fc.get("points"):
+        fc["seen"] = seen(fc)
         fc["risk"] = [[n, q] for n, q in iris.cls("CrunchCo.Alert.HumidityService").AtRiskItems(fc["warehouseId"], 1)]
     else: fc = None
     lot_issue = {r[0]: r[1] for r in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='ProductInventory' AND status IN ('open','workflow')")}
@@ -90,7 +108,7 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
     for sid, u in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='SupplyShipment' AND status IN ('open','workflow') ORDER BY uid"): ship_issue.setdefault(sid, u)
     cur = next((r[0] for r in iris.sql.exec("SELECT TOP 1 valueCurrency FROM SC_Data.SalesOrderLine WHERE valueCurrency IS NOT NULL")), "")
     return {"asof": asof, "currency": cur or "", "minDays": iris.cls("CrunchCo.Config").ShipDays(), "lots": lots, "names": names, "bom": bom, "orders": list(orders.values()), "ships": list(ships.values()),
-            "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue, "lowIssue": low_issue, "minimum": minimum}
+            "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue, "lowIssue": low_issue, "minimum": minimum, "done": done}
 }
 
 /// Allocate stock {product: qty} to orders [{uid, due, placed, lines:[[product, qty]]}] through bom {product: [[item, qty]]}, oldest committed first.
@@ -134,6 +152,13 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     stock = {}
     for l in ship: stock[l["productId"]] = stock.get(l["productId"], 0) + l["qty"]
     acts = []
+    minimum = d.get("minimum", [])
+    lowUid = lambda m: "CC-LOW-%s-%s" % (m["warehouseId"], m["productId"])
+    # acted on from the page, in scope: it leaves the cards
+    scope = {"SupplyShipment": {s["uid"] for s in d["ships"]}, "ProductInventory": {l["uid"] for l in lots}}
+    lowAll = {lowUid(m) for m in minimum}
+    done = [x for x in d.get("done", []) if x["type"] == "Location" or x["objectId"] in scope.get(x["type"], ()) or x["issueId"] in lowAll]
+    did = {x["objectId"] for x in done if x["type"] in scope} | {x["issueId"] for x in done}
 
     # ---- late store orders
     orders = {o["uid"]: o for o in d["orders"]}
@@ -180,7 +205,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     risk = lambda s: s["due"] and (s["late"] > 0 or (s["eta"] and s["eta"] > s["due"]))
     items = lambda s: ", ".join("%s %s" % (nm(p), N(q)) for p, q in sorted(s["items"].items(), key=lambda x: (-x[1], x[0]))[:3]) + (" +%d more" % (len(s["items"]) - 3) if len(s["items"]) > 3 else "")
     where = lambda s: " Last known position in the data: %s km from the warehouse%s." % (N(s["km"]), " (%s)" % s["mode"] if s.get("mode") else "") if s.get("km") is not None else ""
-    best = max(((len(v), byid[u]["late"], u) for u, v in blocked.items() if v), default=None)
+    best = max(((len(v), byid[u]["late"], u) for u, v in blocked.items() if v and u not in did), default=None)
     if best:
         s = byid[best[2]]
         title = "Call %s first: its shipment due %s is %d day%s late" % (s["supplier"], dm(s["due"]), s["late"], "" if s["late"] == 1 else "s")
@@ -189,7 +214,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     else:
         per = {}
         for s in ships:
-            if risk(s): per.setdefault(s["supplier"], []).append(s)
+            if risk(s) and s["uid"] not in did: per.setdefault(s["supplier"], []).append(s)
         if per:
             sup = max(per, key=lambda k: (len(per[k]), -len(k), k))
             s = max(per[sup], key=lambda s: (s["late"], s["uid"]))
@@ -201,7 +226,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
         else:
             rate = {k: 100.0 * a / b for k, (a, b) in d["ontime"].items() if b}
             shp = None
-            if rate:
+            if rate and not any(risk(s) for s in ships):  # shipments at risk, but every supplier was called: nothing to add
                 sup = min(rate, key=lambda k: (rate[k], k))
                 title, prio = "Call %s: the lowest on-time rate" % sup, "watch"
                 detail = "%s of its %d delivered shipments arrived on time. Nothing is overdue right now; agree next week's delivery dates." % ("%.0f%%" % rate[sup], d["ontime"][sup][1])
@@ -227,7 +252,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
 
     # ---- humidity
     h = d.get("humidity")
-    if h:
+    if h and not h.get("seen"):
         lo_, hi_ = h["thresholds"]["watching"], h["thresholds"]["warning"]
         until = (datetime.strptime(d["asof"], "%Y-%m-%d %H:%M:%S") + timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
         soon = bool(h["spell"]) and h["spell"]["start"].replace("T", " ")[:19] <= until  # spell starts within 24 h
@@ -244,7 +269,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
                 "ref": iss or "Location/" + h["warehouseId"], "actions": [{"label": "Checked", "issueId": iss, "note": "Checked the lots at risk from humidity"}] if iss else []})
 
     # ---- expiry: expired lots to pull
-    gone = sorted([l for l in lots if l["expired"]], key=lambda l: (-l["qty"], l["uid"]))
+    gone = sorted([l for l in lots if l["expired"] and l["uid"] not in did], key=lambda l: (-l["qty"], l["uid"]))
     soon7 = [l for l in lots if not l["expired"] and l["left"] <= 7]
     if gone:
         top = gone[:3]
@@ -253,7 +278,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
             "ref": d["lotIssue"].get(top[0]["uid"]) or "ProductInventory/" + top[0]["uid"],
             "actions": [{"label": "Pulled", "issueId": d["lotIssue"][l["uid"]], "target": lotName(l), "note": "Pulled expired lot: %s" % lotName(l)} for l in top if l["uid"] in d["lotIssue"]]})
     elif soon7: acts.append({"priority": "watch", "area": "expiry", "title": "%d lot%s expire within 7 days" % (len(soon7), "" if len(soon7) == 1 else "s"), "detail": "Pack them first; none is expired yet.", "ref": "ProductInventory/" + soon7[0]["uid"], "actions": []})
-    else: acts.append({"priority": "ok", "area": "expiry", "title": "No expired lots", "detail": "Nothing to pull today.", "ref": "", "actions": []})
+    else: acts.append({"priority": "ok", "area": "expiry", "title": "No expired lots" + (" left to pull" if any(l["expired"] for l in lots) else ""), "detail": "Nothing to pull today.", "ref": "", "actions": []})
 
     # ---- pack first, and what can no longer ship
     pct = 100.0 * deadQty / onhand if onhand else 0.0
@@ -269,10 +294,10 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
             "detail": "%s units at %s expire on %s, the least life of any lot that can still ship.%s" % (N(l["qty"]), l["where"], l["exp"], more), "ref": "ProductInventory/" + l["uid"], "actions": []})
 
     # ---- below the minimum stock
-    low = sorted([m for m in d.get("minimum", []) if m["have"] < m["min"]], key=lambda m: (m["have"] / m["min"], m["productId"], m["warehouseId"]))
+    low = sorted([m for m in minimum if m["have"] < m["min"] and lowUid(m) not in did], key=lambda m: (m["have"] / m["min"], m["productId"], m["warehouseId"]))
     if low:
         gap = [m for m in low if m["have"] + m["inbound"] < m["min"]]
-        li = lambda m: d.get("lowIssue", {}).get("CC-LOW-%s-%s" % (m["warehouseId"], m["productId"]))
+        li = lambda m: d.get("lowIssue", {}).get(lowUid(m))
         acts.append({"priority": "watch", "area": "stock", "title": "%d product%s below the minimum stock" % (len(low), " is" if len(low) == 1 else "s are"),
             "detail": "Counting only lots with at least %d days of life: " % d["minDays"] + ", ".join("%s %s of %s (%s on the way)" % (nm(m["productId"]), N(m["have"]), N(m["min"]), N(m["inbound"])) for m in low[:4]) + (" +%d more" % (len(low) - 4) if len(low) > 4 else "") + ". "
                 + ("Not covered by what is on the way, reorder: %s." % ", ".join(nm(m["productId"]) for m in gap[:4]) if gap else "What is on the way covers every gap: chase those shipments, no new order needed."),
@@ -293,7 +318,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     if h and h["state"] != "ok": parts.append("humidity peaks at %g%% on %s" % (h["peak"], datetime.strptime(h["peakAt"][:16], "%Y-%m-%dT%H:%M").strftime("%d %b")))
     a = datetime.strptime(d["asof"][:10], "%Y-%m-%d")
     return {"asOf": d["asof"], "warehouse": wh or None, "headline": "%s %d %s: %s." % (a.strftime("%A"), a.day, a.strftime("%b"), "; ".join(parts)), "actions": acts[:6],
-            "lateOrders": lo, "stock": {"onHand": round(onhand, 2), "cannotShip": round(deadQty, 2), "cannotShipPct": round(pct, 1), "lots": len(lots), "cannotShipLots": len(dead)}}
+            "done": [{k: x[k] for k in ("issueId", "note", "user", "at")} for x in done[:10]], "lateOrders": lo, "stock": {"onHand": round(onhand, 2), "cannotShip": round(deadQty, 2), "cannotShipPct": round(pct, 1), "lots": len(lots), "cannotShipLots": len(dead)}}
 }
 
 /// Close an open SCO issue with a note. Returns JSON {"status": 200|400|404|409|502, ...}; the REST route maps status to HTTP.
@@ -319,7 +344,7 @@ ClassMethod CloseIssue(uid As %String, note As %String, user As %String, option 
             a = json.loads(call("GET", "scdata/v1/issues/" + uid)).get("latestAnalysis") or {}
             if option not in [str(s.get("optionNumber")) for s in a.get("scenarios") or []]: return out(400, error="unknown option")
             call("POST", "scbi/v1/completeissueworkflow/" + uid, json.dumps({"selectedOption": option, "comment": text}))
-            for _ in range(40):  # the process confirms the choice, then SCO closes the issue: about 2 s
+            for _ in range(120):  # the process confirms the choice, then SCO closes the issue: two polls of 5 s, so up to 10 s; the page does not wait for it
                 if list(iris.sql.exec("SELECT status FROM SC_Data.Issue WHERE uid=?", uid))[0][0] == "closed": break
                 time.sleep(0.25)
             else: return out(502, error="the choice was sent, but SCO has not closed the issue yet")

@@ -179,7 +179,8 @@ main section,main .card{scroll-margin-top:20px}
 
 /* Today */
 .headline{margin:14px 0 0;font-size:17px;font-weight:700;line-height:1.4}
-.notice{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(1,181,116,.12);color:var(--ok);font-size:13px;font-weight:600}
+/* always in sight, wherever the button was */
+.notice{position:fixed;z-index:8;left:50%;bottom:20px;transform:translateX(-50%);margin:0;padding:12px 16px;width:max-content;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;border-radius:12px;border:1px solid var(--ok);background:var(--panel);color:var(--ok);font-size:13px;font-weight:600;box-shadow:0 12px 32px rgba(0,0,0,.3)}.notice.bad{border-color:var(--bad);color:var(--bad)}
 .actions{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
 .action{display:flex;gap:14px;padding:14px;border-radius:14px;background:var(--chip);border:1px solid var(--line);border-left-width:4px}
 .action.p-bad{border-left-color:var(--bad)}.action.p-warn{border-left-color:var(--warn)}.action.p-ok{border-left-color:var(--ok)}
@@ -194,6 +195,10 @@ main section,main .card{scroll-margin-top:20px}
 .abtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .btn.act{min-height:36px;padding:0 12px}.btn[disabled]{opacity:.6;cursor:default}
 .confirm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;font-weight:700}
+
+#done{margin-top:18px;outline:none}#done h3{margin:0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+#done ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:8px 20px}
+#done li{display:flex;gap:10px;font-size:13px}#done small{display:block;color:var(--muted);font-size:12px}.tick{color:var(--ok);font-weight:800}
 
 /* late store orders, revenue */
 #orders h3{margin:16px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}

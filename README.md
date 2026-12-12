@@ -208,7 +208,7 @@ Every row that names a lot, shipment or order carries a readable `label`; ids st
 $A "$B/shipments/in-transit" | head -c 400
 ```
 
-**`GET /brief[?warehouse=uid]`**: the Today brief. `actions[]` = `{priority, area, title, detail, ref, actions:[{label, issueId, target, note}]}`; `lateOrders` holds the allocation (`packNow`, `waiting`, `pack[]`, `wait[]`, `blocking[]` with the inbound shipment).
+**`GET /brief[?warehouse=uid]`**: the Today brief. `actions[]` = `{priority, area, title, detail, ref, actions:[{label, issueId, target, note}]}`; `lateOrders` holds the allocation (`packNow`, `waiting`, `pack[]`, `wait[]`, `blocking[]` with the inbound shipment). `done[]` lists the issues closed from the page (note, user, time): what they are about is left out of the cards and the next one takes its place, while orders and stock stay what the data says. The page moves an action to *Done* at once and shows "saving in SCO" until SCO has closed the issue (5 to 10 s: SCO checks every 5 s).
 ```bash
 $A $B/brief
 ```

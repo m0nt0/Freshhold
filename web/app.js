@@ -157,27 +157,32 @@ function closeBody(a) {
   const o = chosen(a.issueId);
   return JSON.stringify(o ? { note: (a.note + ' (option ' + o.number + ': ' + o.name + ')').slice(0, 200), option: o.number } : { note: a.note });
 }
-async function closeIssue(a, key) {
-  st.pending[key] = true; st.confirm = null; render();
+let noticeTimer = 0;
+// the page answers at once: the action moves to "Done" as "saving", and comes back with the error if SCO refuses (SCO takes up to 10 s to close an issue)
+async function closeIssue(a) {
+  const body = closeBody(a);
+  st.pending[a.issueId] = a; st.confirm = null; st.notice = ''; st.failed = false; clearTimeout(noticeTimer); render(); $('#done').focus({ preventScroll: true });
   try {
     const res = await fetch(API + '/issues/' + encodeURIComponent(a.issueId) + '/close', { method: 'POST', credentials: 'omit',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders() }, body: closeBody(a) });
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders() }, body });
     if (res.status === 401) { signOut('Your session is no longer valid. Sign in again.'); return; }
     const j = await res.json().catch(() => ({}));
-    if (res.ok) st.notice = 'Done: ' + (j.resolutionNote || a.note);
-    else if (res.status === 409) st.notice = 'That issue was already closed.';
-    else st.notice = 'Could not close the issue: ' + (j.error || 'HTTP ' + res.status);
-  } catch (e) { st.notice = 'Could not close the issue: ' + e.message; }
-  delete st.pending[key];
+    if (res.ok) D.brief.done = [{ issueId: a.issueId, note: a.note, user: 'you', at: new Date().toISOString().slice(0, 16).replace('T', ' ') }, ...(D.brief.done || [])]; // until the next refresh brings SCO's own
+    else { st.failed = true; st.notice = (res.status === 409 ? 'SCO did not accept it, the issue may be closed already: ' : 'Could not close the issue: ') + a.note + ' (' + (j.error || 'HTTP ' + res.status) + ')'; }
+  } catch (e) { st.failed = true; st.notice = 'Could not close the issue: ' + a.note + ' (' + e.message + ')'; }
+  // the refresh that brings the next card: wait for one already running, its answer may be older than this close
+  while (busy) await new Promise((r) => setTimeout(r, 100));
   await refresh();
+  delete st.pending[a.issueId];
+  if (!st.notice && !Object.keys(st.pending).length) { st.notice = '\u2713 Saved in SCO'; noticeTimer = setTimeout(() => { st.notice = ''; render(); }, 4000); } // an error stays until the next action
+  render();
 }
 // one button; first click asks "Mark as done?", second click confirms
 function actionBtn(a, ctx) {
   const key = ctx + a.issueId;
-  if (st.pending[key]) return h('button', { type: 'button', class: 'btn act', disabled: true }, 'Saving...');
   if (st.confirm === key) return h('span', { class: 'confirm', role: 'group', 'aria-label': 'Confirm ' + a.label },
     h('span', null, chosen(a.issueId) ? 'Close in SCO with option ' + chosen(a.issueId).number + '?' : 'Close in SCO?'),
-    h('button', { type: 'button', class: 'btn primary act', onclick: () => closeIssue(a, key) }, 'Yes, ' + a.label.toLowerCase()),
+    h('button', { type: 'button', class: 'btn primary act', onclick: () => closeIssue(a) }, 'Yes, ' + a.label.toLowerCase()),
     h('button', { type: 'button', class: 'btn act', onclick: () => { st.confirm = null; render(); } }, 'Cancel'));
   return h('button', { type: 'button', class: 'btn act', 'data-issue': a.issueId, onclick: () => { st.confirm = key; render(); } }, a.label);
 }
@@ -294,8 +299,18 @@ function renderToday() {
   const b = D.brief, n = $('#notice');
   $('#headline').textContent = b.headline;
   $('#today-sub').textContent = (curWh() ? curWh().name : 'All warehouses') + ' \u00b7 as of ' + b.asOf + ' UTC \u00b7 ranked, with the numbers behind each step';
-  n.hidden = !st.notice; n.textContent = st.notice;
-  $('#actions').replaceChildren(...b.actions.map((a, k) => { const [t, c] = PRIO[a.priority];
+  const now = Object.values(st.pending), last = now[now.length - 1];
+  n.hidden = !st.notice && !last; n.className = 'notice' + (st.notice && st.failed ? ' bad' : '');
+  n.textContent = st.notice || (last ? '\u2713 ' + last.note + ' \u00b7 saving in SCO\u2026' : '');
+  const saving = Object.values(st.pending), ids = new Set(saving.map((x) => x.issueId));
+  // what was just acted on leaves the cards; a card with nothing else to do goes with it
+  const cards = b.actions.map((a) => ({ ...a, actions: a.actions.filter((x) => !ids.has(x.issueId)) })).filter((a, k) => a.actions.length || !b.actions[k].actions.length);
+  const done = (b.done || []).filter((x) => !ids.has(x.issueId)), box = $('#done');
+  box.hidden = !saving.length && !done.length;
+  box.replaceChildren(h('h3', null, 'Done'), h('ul', null,
+    ...saving.map((x) => h('li', null, h('span', { class: 'tick' }, '\u2713'), h('span', null, x.note, h('small', null, 'saving in SCO\u2026')))),
+    ...done.map((x) => h('li', null, h('span', { class: 'tick' }, '\u2713'), h('span', null, x.note, h('small', null, x.user + ' \u00b7 ' + dMon(x.at) + ' ' + x.at.slice(11) + ' UTC'))))));
+  $('#actions').replaceChildren(...cards.map((a, k) => { const [t, c] = PRIO[a.priority];
     return h('li', { class: 'action p-' + c },
       h('span', { class: 'rank', 'aria-hidden': 'true' }, k + 1),
       h('div', { class: 'abody' }, h('div', { class: 'ahead' }, h('span', { class: 'badge b-' + c }, t), h('b', null, a.title)),
@@ -518,7 +533,7 @@ function issueWh(i) {
 }
 const issuesInView = () => all() ? D.issues : D.issues.filter((i) => issueWh(i) === st.wh);
 function renderIssues() {
-  const wh = curWh(), list = issuesInView(), items = [], sup = {}, exp = [];
+  const wh = curWh(), list = issuesInView().filter((i) => !st.pending[i.uid]), items = [], sup = {}, exp = [];
   let nHum = 0, nLow = 0;
   for (const i of list) {
     if (i.uid.startsWith('CC-HUM')) { nHum++; items.push(['Humidity', 'bad', I.drop, (i.description || i.uid).replace(/ for \d+ readings$/, ''), (i.description.startsWith('Humidity forecast') ? 'Forecast at or above the warning level' : 'Consecutive readings above limit') + ' \u00b7 products at risk listed in the issue',

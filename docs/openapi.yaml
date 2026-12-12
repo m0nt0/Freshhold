@@ -86,6 +86,12 @@ paths:
                           items:
                             type: object
                             properties: {label: {type: string}, issueId: {type: string}, note: {type: string}}
+                  done:
+                    type: array
+                    description: "Issues closed from the page, latest first (up to 10). What they are about is left out of `actions`, and the next one takes its place"
+                    items:
+                      type: object
+                      properties: {issueId: {type: string}, note: {type: string}, user: {type: string}, at: {type: string, example: "2026-12-11 08:15", description: UTC}}
                   lateOrders:
                     type: object
                     description: "Late store orders (not fully shipped, committed ship date before asOf) allocated oldest first against lots with at least 21 days of life"

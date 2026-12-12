@@ -169,6 +169,9 @@ ClassMethod EvalWeather(location, name, opn) [ Language = python ]
         data += me.AtRisk(location, 1)[:512 - len(data)]
         sev = 4 if peak >= hi + 10 else 3
         if not opn:
+            # somebody checked this warehouse from the page in the last 24 hours: do not ask again at the next hourly forecast
+            since = (datetime.utcnow() - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M")
+            if any(x["objectId"] == location and x["at"] >= since for x in iris.cls("CrunchCo.Brief").Done()): return {}
             uid = "CC-HUM-" + location + "-" + pts[a][0].replace("-", "").replace(" ", "T").replace(":", "")
             n = list(iris.sql.exec("SELECT COUNT(*) FROM SC_Data.Issue WHERE uid %STARTSWITH ?", uid))[0][0]  # the same spell can come back after a close
             return me.Raise(uid + ("-%d" % n if n else ""), desc, location, sev, data)
