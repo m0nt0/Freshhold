@@ -23,20 +23,27 @@ Late suppliers, expiring stock and humidity. Freshhold turns the SCO data that a
 This walk-through uses the default **Freshhold dataset** (three warehouses, real clock), screenshots of 12 December 2026. Its dates move with the clock, so the stock and order numbers stay about the same on every load, while dates and weather follow the real day. The official contest dataset's numbers are [below](#the-same-morning-on-the-official-contest-dataset).
 
 1. **Sign in.** Open http://localhost:52773/crunchco/ and sign in with the SCO credentials. Nothing is shown before that.
+
    <img src="docs/screenshots/login.jpg" alt="Sign-in screen" width="480">
 2. **Read Today.** One sentence and a ranked list: *"10 of 30 late store orders can ship today, 20 wait for stock; call Harvest Moon Foods first, its shipment due 10 Dec blocks 9 of them; 22% of stock can no longer ship; humidity peaks at 99% on 14 Dec."* Below it, six actions, each with a priority (Act now / Watch / OK) and the numbers behind it. Under the supplier, expiry, humidity and minimum-stock actions, SCO's options for the issue with the recommended one marked ([details](#options-on-each-issue)); after a fresh load they appear as SCO works through its queue, about 5 minutes for all.
+
    <img src="docs/screenshots/today-light.jpg" alt="Today brief, light theme" width="760">
 3. **Compare the ways out.** Crunchy Potato Chips are under the minimum in Milano (200 of 260). SCO simulates each option on its own copy of the data ([scenario analysis](#scenario-analysis-sco-scsam)): waiting is not feasible (nothing is on the way), a reorder takes 4.4 days and 622 EUR, moving stock from Rotterdam takes 2 days and 41 EUR and leaves Rotterdam above its own minimum: recommended.
 4. **Act.** Pick an option (the recommended one is preselected), press **Called**, **Checked**, **Pulled** or **Decided** and confirm. SCO's workflow records the choice and closes the Issue, and the note, user and time are stored in its resolution note. Before the options are there, the same button just closes the Issue. The list refreshes.
 5. **See what is on the way.** 38 supplier shipments, 15 late, with the last known position and the km left ([In transit](#in-transit)).
+
    <img src="docs/screenshots/in-transit.jpg" alt="Shipments on the way: map and list" width="760">
 6. **Pick a lot.** *Next to expire* lists lots first-expired-first-out. For one product, `GET /lots/next?item=CC-PRD-03` returns the lot to pack (21-day rule below) and why the others were skipped.
+
    <img src="docs/screenshots/overview-dark.jpg" alt="Overview tiles and gauges, dark theme" width="760">
 7. **Check suppliers.** Late rate, average delay and fill rate, as **delivered** and including what is **in transit**.
+
    <img src="docs/screenshots/suppliers-fillrate.jpg" alt="Supplier late rate and fill rate, delivered and in transit" width="480">
 8. **Look ahead at humidity.** Sensors in 12 zones (2 in alert here) and the live 72-hour Open-Meteo forecast of each warehouse. An SCO Issue is opened for a zone over its limit and for a damp spell; where no sensitive stock is at risk, the advice is to do nothing.
+
    <img src="docs/screenshots/humidity-forecast.jpg" alt="Humidity of the last 24 hours in the zones of the three warehouses" width="480">
 9. **Open the BI dashboard** (link in the page header): the SCO Analytics dashboard *Freshhold / Monday Morning* with the pivots behind the KPIs (screenshot: official contest dataset).
+
    <img src="docs/screenshots/bi-dashboard.jpg" alt="IRIS BI dashboard Freshhold / Monday Morning" width="760">
 
 ### The same morning on the official contest dataset
@@ -413,7 +420,7 @@ The mapping shares the IPM code with `SC` but not its repository list, so `SC` s
 
 Dataset option: `zpm "load /path/to/Freshhold -DDataset=official"` (or `install freshhold -DDataset=official`) selects the official contest dataset; without it the Freshhold dataset is used. Verified with a real install in a throwaway container (pristine SCO image, IPM from the public installer, container removed afterwards): `-DDataset=official` leaves `^CrunchCo("dataset")="official"`; a second load without the parameter keeps it; after `kill ^CrunchCo("dataset")` a load without the parameter gives `demo`; `Loader.Run()` then loads three warehouses. A published registry version cannot be tried before it is published: the registry's 1.2.0 has no such parameter.
 
-Verified (throwaway container from the pristine `supplychainorchestrator-community:2026.1-1.7.3` image, IPM 0.10.11): IPM install in `%SYS`, `enable -map -ns SC`, `zpm "install freshhold"` from the public registry (1.2.0) and `zpm "load ..."` from a clone (1.3.0, re-run for the issue options: the BPL compiles, `CrunchCo.Issue.Advisor` joins the production, `GET /issues/{uid}/analysis` answers) (Compile, Configure, Activate all SUCCESS), then `Loader.Run()`; the API routes answer 200, the page is served and the BI dashboard viewer answers 200. The module sets no passwords: **before `Loader.Run()` set the `_SYSTEM` password to `SYS`** (`iris.script` does it for Docker, and the Loader calls the SCO APIs as `_SYSTEM`; without it the loader stops with HTTP 401). The Docker flow does not use IPM; `Loader.Root()` finds the data folder (`/home/irisowner/crunchco/` in Docker, or `^CrunchCo("root")` set by the module). On an IPM install `/crunchco/` has no redirect: open `/crunchco/index.html`.
+Verified (throwaway container from the pristine `supplychainorchestrator-community:2026.1-1.7.3` image, IPM 0.10.11): IPM install in `%SYS`, `enable -map -ns SC`, `zpm "install freshhold"` from the public registry (1.3.0, 12 December 2026) and `zpm "load ..."` from a clone (1.3.0, re-run for the issue options: the BPL compiles, `CrunchCo.Issue.Advisor` joins the production, `GET /issues/{uid}/analysis` answers) (Compile, Configure, Activate all SUCCESS), then `Loader.Run()`; the API routes answer 200, the page is served and the BI dashboard viewer answers 200. The module sets no passwords: **before `Loader.Run()` set the `_SYSTEM` password to `SYS`** (`iris.script` does it for Docker, and the Loader calls the SCO APIs as `_SYSTEM`; without it the loader stops with HTTP 401). The Docker flow does not use IPM; `Loader.Root()` finds the data folder (`/home/irisowner/crunchco/` in Docker, or `^CrunchCo("root")` set by the module). On an IPM install `/crunchco/` has no redirect: open `/crunchco/index.html`.
 
 ## Limitations and known issues
 
