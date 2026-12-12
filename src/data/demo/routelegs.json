@@ -1,0 +1,50 @@
+[
+{
+"uid": "CC-RL-MIL-RTM",
+"startLocationId": "CC-WH",
+"endLocationId": "CC-WH-RTM",
+"leadTime": 2,
+"leadTimeUom": "day",
+"mode": "TRUCK"
+},
+{
+"uid": "CC-RL-MIL-LYO",
+"startLocationId": "CC-WH",
+"endLocationId": "CC-WH-LYO",
+"leadTime": 1,
+"leadTimeUom": "day",
+"mode": "TRUCK"
+},
+{
+"uid": "CC-RL-RTM-MIL",
+"startLocationId": "CC-WH-RTM",
+"endLocationId": "CC-WH",
+"leadTime": 2,
+"leadTimeUom": "day",
+"mode": "TRUCK"
+},
+{
+"uid": "CC-RL-RTM-LYO",
+"startLocationId": "CC-WH-RTM",
+"endLocationId": "CC-WH-LYO",
+"leadTime": 2,
+"leadTimeUom": "day",
+"mode": "TRUCK"
+},
+{
+"uid": "CC-RL-LYO-MIL",
+"startLocationId": "CC-WH-LYO",
+"endLocationId": "CC-WH",
+"leadTime": 1,
+"leadTimeUom": "day",
+"mode": "TRUCK"
+},
+{
+"uid": "CC-RL-LYO-RTM",
+"startLocationId": "CC-WH-LYO",
+"endLocationId": "CC-WH-RTM",
+"leadTime": 2,
+"leadTimeUom": "day",
+"mode": "TRUCK"
+}
+]

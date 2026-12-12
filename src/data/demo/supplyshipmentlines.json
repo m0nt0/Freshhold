@@ -3968,5 +3968,425 @@
 "purchaseOrderLineNumber": "3",
 "productId": "CC-PRD-25",
 "quantityShipped": 60
+},
+{
+"uid": "CC-SH-301-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-301",
+"purchaseOrderId": "CC-PO-301",
+"purchaseOrderLineId": "CC-PO-301-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-23",
+"quantityShipped": 60
+},
+{
+"uid": "CC-SH-301-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-301",
+"purchaseOrderId": "CC-PO-301",
+"purchaseOrderLineId": "CC-PO-301-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-15",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-302-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-302",
+"purchaseOrderId": "CC-PO-302",
+"purchaseOrderLineId": "CC-PO-302-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-15",
+"quantityShipped": 100
+},
+{
+"uid": "CC-SH-303-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-303",
+"purchaseOrderId": "CC-PO-303",
+"purchaseOrderLineId": "CC-PO-303-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-15",
+"quantityShipped": 60
+},
+{
+"uid": "CC-SH-304-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-304",
+"purchaseOrderId": "CC-PO-304",
+"purchaseOrderLineId": "CC-PO-304-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-22",
+"quantityShipped": 300
+},
+{
+"uid": "CC-SH-305-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-305",
+"purchaseOrderId": "CC-PO-305",
+"purchaseOrderLineId": "CC-PO-305-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-03",
+"quantityShipped": 300
+},
+{
+"uid": "CC-SH-305-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-305",
+"purchaseOrderId": "CC-PO-305",
+"purchaseOrderLineId": "CC-PO-305-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-08",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-306-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-306",
+"purchaseOrderId": "CC-PO-306",
+"purchaseOrderLineId": "CC-PO-306-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-06",
+"quantityShipped": 60
+},
+{
+"uid": "CC-SH-306-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-306",
+"purchaseOrderId": "CC-PO-306",
+"purchaseOrderLineId": "CC-PO-306-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-22",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-307-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-307",
+"purchaseOrderId": "CC-PO-307",
+"purchaseOrderLineId": "CC-PO-307-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-24",
+"quantityShipped": 200
+},
+{
+"uid": "CC-SH-308-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-308",
+"purchaseOrderId": "CC-PO-308",
+"purchaseOrderLineId": "CC-PO-308-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-20",
+"quantityShipped": 300
+},
+{
+"uid": "CC-SH-309-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-309",
+"purchaseOrderId": "CC-PO-309",
+"purchaseOrderLineId": "CC-PO-309-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-15",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-309-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-309",
+"purchaseOrderId": "CC-PO-309",
+"purchaseOrderLineId": "CC-PO-309-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-12",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-310-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-310",
+"purchaseOrderId": "CC-PO-310",
+"purchaseOrderLineId": "CC-PO-310-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-18",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-311-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-311",
+"purchaseOrderId": "CC-PO-311",
+"purchaseOrderLineId": "CC-PO-311-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-01",
+"quantityShipped": 60
+},
+{
+"uid": "CC-SH-311-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-311",
+"purchaseOrderId": "CC-PO-311",
+"purchaseOrderLineId": "CC-PO-311-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-10",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-312-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-312",
+"purchaseOrderId": "CC-PO-312",
+"purchaseOrderLineId": "CC-PO-312-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-04",
+"quantityShipped": 60
+},
+{
+"uid": "CC-SH-313-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-313",
+"purchaseOrderId": "CC-PO-313",
+"purchaseOrderLineId": "CC-PO-313-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-03",
+"quantityShipped": 100
+},
+{
+"uid": "CC-SH-313-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-313",
+"purchaseOrderId": "CC-PO-313",
+"purchaseOrderLineId": "CC-PO-313-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-04",
+"quantityShipped": 100
+},
+{
+"uid": "CC-SH-314-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-314",
+"purchaseOrderId": "CC-PO-314",
+"purchaseOrderLineId": "CC-PO-314-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-13",
+"quantityShipped": 200
+},
+{
+"uid": "CC-SH-315-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-315",
+"purchaseOrderId": "CC-PO-315",
+"purchaseOrderLineId": "CC-PO-315-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-07",
+"quantityShipped": 200
+},
+{
+"uid": "CC-SH-315-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-315",
+"purchaseOrderId": "CC-PO-315",
+"purchaseOrderLineId": "CC-PO-315-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-20",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-316-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-316",
+"purchaseOrderId": "CC-PO-316",
+"purchaseOrderLineId": "CC-PO-316-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-20",
+"quantityShipped": 200
+},
+{
+"uid": "CC-SH-316-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-316",
+"purchaseOrderId": "CC-PO-316",
+"purchaseOrderLineId": "CC-PO-316-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-07",
+"quantityShipped": 100
+},
+{
+"uid": "CC-SH-317-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-317",
+"purchaseOrderId": "CC-PO-317",
+"purchaseOrderLineId": "CC-PO-317-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-22",
+"quantityShipped": 100
+},
+{
+"uid": "CC-SH-317-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-317",
+"purchaseOrderId": "CC-PO-317",
+"purchaseOrderLineId": "CC-PO-317-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-06",
+"quantityShipped": 300
+},
+{
+"uid": "CC-SH-318-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-318",
+"purchaseOrderId": "CC-PO-318",
+"purchaseOrderLineId": "CC-PO-318-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-17",
+"quantityShipped": 60
+},
+{
+"uid": "CC-SH-319-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-319",
+"purchaseOrderId": "CC-PO-319",
+"purchaseOrderLineId": "CC-PO-319-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-24",
+"quantityShipped": 100
+},
+{
+"uid": "CC-SH-319-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-319",
+"purchaseOrderId": "CC-PO-319",
+"purchaseOrderLineId": "CC-PO-319-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-03",
+"quantityShipped": 300
+},
+{
+"uid": "CC-SH-320-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-320",
+"purchaseOrderId": "CC-PO-320",
+"purchaseOrderLineId": "CC-PO-320-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-24",
+"quantityShipped": 200
+},
+{
+"uid": "CC-SH-321-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-321",
+"purchaseOrderId": "CC-PO-321",
+"purchaseOrderLineId": "CC-PO-321-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-06",
+"quantityShipped": 100
+},
+{
+"uid": "CC-SH-322-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-322",
+"purchaseOrderId": "CC-PO-322",
+"purchaseOrderLineId": "CC-PO-322-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-24",
+"quantityShipped": 60
+},
+{
+"uid": "CC-SH-323-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-323",
+"purchaseOrderId": "CC-PO-323",
+"purchaseOrderLineId": "CC-PO-323-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-04",
+"quantityShipped": 100
+},
+{
+"uid": "CC-SH-324-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-324",
+"purchaseOrderId": "CC-PO-324",
+"purchaseOrderLineId": "CC-PO-324-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-04",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-325-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-325",
+"purchaseOrderId": "CC-PO-325",
+"purchaseOrderLineId": "CC-PO-325-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-18",
+"quantityShipped": 100
+},
+{
+"uid": "CC-SH-326-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-326",
+"purchaseOrderId": "CC-PO-326",
+"purchaseOrderLineId": "CC-PO-326-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-19",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-327-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-327",
+"purchaseOrderId": "CC-PO-327",
+"purchaseOrderLineId": "CC-PO-327-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-01",
+"quantityShipped": 200
+},
+{
+"uid": "CC-SH-327-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-327",
+"purchaseOrderId": "CC-PO-327",
+"purchaseOrderLineId": "CC-PO-327-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-14",
+"quantityShipped": 60
+},
+{
+"uid": "CC-SH-328-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-328",
+"purchaseOrderId": "CC-PO-328",
+"purchaseOrderLineId": "CC-PO-328-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-14",
+"quantityShipped": 200
+},
+{
+"uid": "CC-SH-328-L2",
+"lineNumber": "2",
+"supplyShipmentId": "CC-SH-328",
+"purchaseOrderId": "CC-PO-328",
+"purchaseOrderLineId": "CC-PO-328-L2",
+"purchaseOrderLineNumber": "2",
+"productId": "CC-PRD-06",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-329-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-329",
+"purchaseOrderId": "CC-PO-329",
+"purchaseOrderLineId": "CC-PO-329-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-03",
+"quantityShipped": 150
+},
+{
+"uid": "CC-SH-330-L1",
+"lineNumber": "1",
+"supplyShipmentId": "CC-SH-330",
+"purchaseOrderId": "CC-PO-330",
+"purchaseOrderLineId": "CC-PO-330-L1",
+"purchaseOrderLineNumber": "1",
+"productId": "CC-PRD-04",
+"quantityShipped": 300
 }
 ]

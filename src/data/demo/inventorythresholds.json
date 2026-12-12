@@ -1,0 +1,275 @@
+[
+{
+"uid": "CC-TH--WH-01",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-01",
+"quantityLowerThreshold": 260,
+"quantityUpperThreshold": 600
+},
+{
+"uid": "CC-TH--WH-02",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-02",
+"quantityLowerThreshold": 480,
+"quantityUpperThreshold": 1200
+},
+{
+"uid": "CC-TH--WH-03",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-03",
+"quantityLowerThreshold": 370,
+"quantityUpperThreshold": 770
+},
+{
+"uid": "CC-TH--WH-04",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-04",
+"quantityLowerThreshold": 250,
+"quantityUpperThreshold": 530
+},
+{
+"uid": "CC-TH--WH-05",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-05",
+"quantityLowerThreshold": 100,
+"quantityUpperThreshold": 600
+},
+{
+"uid": "CC-TH--WH-06",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-06",
+"quantityLowerThreshold": 70,
+"quantityUpperThreshold": 430
+},
+{
+"uid": "CC-TH--WH-07",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-07",
+"quantityLowerThreshold": 60,
+"quantityUpperThreshold": 360
+},
+{
+"uid": "CC-TH--WH-09",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-09",
+"quantityLowerThreshold": 60,
+"quantityUpperThreshold": 360
+},
+{
+"uid": "CC-TH--WH-11",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-11",
+"quantityLowerThreshold": 120,
+"quantityUpperThreshold": 720
+},
+{
+"uid": "CC-TH--WH-12",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-12",
+"quantityLowerThreshold": 120,
+"quantityUpperThreshold": 140
+},
+{
+"uid": "CC-TH--WH-13",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-13",
+"quantityLowerThreshold": 140,
+"quantityUpperThreshold": 870
+},
+{
+"uid": "CC-TH--WH-14",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-14",
+"quantityLowerThreshold": 70,
+"quantityUpperThreshold": 460
+},
+{
+"uid": "CC-TH--WH-15",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-15",
+"quantityLowerThreshold": 290,
+"quantityUpperThreshold": 640
+},
+{
+"uid": "CC-TH--WH-16",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-16",
+"quantityLowerThreshold": 40,
+"quantityUpperThreshold": 240
+},
+{
+"uid": "CC-TH--WH-17",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-17",
+"quantityLowerThreshold": 40,
+"quantityUpperThreshold": 240
+},
+{
+"uid": "CC-TH--WH-19",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-19",
+"quantityLowerThreshold": 60,
+"quantityUpperThreshold": 360
+},
+{
+"uid": "CC-TH--WH-21",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-21",
+"quantityLowerThreshold": 0,
+"quantityUpperThreshold": 30
+},
+{
+"uid": "CC-TH--WH-22",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-22",
+"quantityLowerThreshold": 160,
+"quantityUpperThreshold": 990
+},
+{
+"uid": "CC-TH--WH-23",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-23",
+"quantityLowerThreshold": 110,
+"quantityUpperThreshold": 700
+},
+{
+"uid": "CC-TH--WH-24",
+"siteLocationId": "CC-WH",
+"productId": "CC-PRD-24",
+"quantityLowerThreshold": 20,
+"quantityUpperThreshold": 170
+},
+{
+"uid": "CC-TH-LYO-07",
+"siteLocationId": "CC-WH-LYO",
+"productId": "CC-PRD-07",
+"quantityLowerThreshold": 150,
+"quantityUpperThreshold": 900
+},
+{
+"uid": "CC-TH-LYO-09",
+"siteLocationId": "CC-WH-LYO",
+"productId": "CC-PRD-09",
+"quantityLowerThreshold": 160,
+"quantityUpperThreshold": 980
+},
+{
+"uid": "CC-TH-LYO-10",
+"siteLocationId": "CC-WH-LYO",
+"productId": "CC-PRD-10",
+"quantityLowerThreshold": 120,
+"quantityUpperThreshold": 740
+},
+{
+"uid": "CC-TH-LYO-13",
+"siteLocationId": "CC-WH-LYO",
+"productId": "CC-PRD-13",
+"quantityLowerThreshold": 150,
+"quantityUpperThreshold": 900
+},
+{
+"uid": "CC-TH-LYO-19",
+"siteLocationId": "CC-WH-LYO",
+"productId": "CC-PRD-19",
+"quantityLowerThreshold": 80,
+"quantityUpperThreshold": 520
+},
+{
+"uid": "CC-TH-LYO-20",
+"siteLocationId": "CC-WH-LYO",
+"productId": "CC-PRD-20",
+"quantityLowerThreshold": 120,
+"quantityUpperThreshold": 770
+},
+{
+"uid": "CC-TH-RTM-01",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-01",
+"quantityLowerThreshold": 30,
+"quantityUpperThreshold": 360
+},
+{
+"uid": "CC-TH-RTM-03",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-03",
+"quantityLowerThreshold": 100,
+"quantityUpperThreshold": 360
+},
+{
+"uid": "CC-TH-RTM-05",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-05",
+"quantityLowerThreshold": 100,
+"quantityUpperThreshold": 600
+},
+{
+"uid": "CC-TH-RTM-07",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-07",
+"quantityLowerThreshold": 130,
+"quantityUpperThreshold": 810
+},
+{
+"uid": "CC-TH-RTM-08",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-08",
+"quantityLowerThreshold": 150,
+"quantityUpperThreshold": 910
+},
+{
+"uid": "CC-TH-RTM-11",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-11",
+"quantityLowerThreshold": 100,
+"quantityUpperThreshold": 600
+},
+{
+"uid": "CC-TH-RTM-13",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-13",
+"quantityLowerThreshold": 100,
+"quantityUpperThreshold": 600
+},
+{
+"uid": "CC-TH-RTM-15",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-15",
+"quantityLowerThreshold": 100,
+"quantityUpperThreshold": 600
+},
+{
+"uid": "CC-TH-RTM-17",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-17",
+"quantityLowerThreshold": 110,
+"quantityUpperThreshold": 660
+},
+{
+"uid": "CC-TH-RTM-18",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-18",
+"quantityLowerThreshold": 80,
+"quantityUpperThreshold": 530
+},
+{
+"uid": "CC-TH-RTM-19",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-19",
+"quantityLowerThreshold": 150,
+"quantityUpperThreshold": 900
+},
+{
+"uid": "CC-TH-RTM-21",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-21",
+"quantityLowerThreshold": 100,
+"quantityUpperThreshold": 600
+},
+{
+"uid": "CC-TH-RTM-23",
+"siteLocationId": "CC-WH-RTM",
+"productId": "CC-PRD-23",
+"quantityLowerThreshold": 150,
+"quantityUpperThreshold": 900
+}
+]

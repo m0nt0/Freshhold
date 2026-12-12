@@ -1648,5 +1648,170 @@
 "quantityUom": "case",
 "status": "available",
 "locationNumber": "B22"
+},
+{
+"uid": "CC-INV-151",
+"productId": "CC-PRD-01",
+"siteLocationId": "CC-LOC-RTM-SNCK",
+"lotNumber": "LOT-1151",
+"expirationDate": "2027-05-03T12:00:00Z",
+"quantity": 120,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B39"
+},
+{
+"uid": "CC-INV-152",
+"productId": "CC-PRD-03",
+"siteLocationId": "CC-LOC-RTM-SNCK",
+"lotNumber": "LOT-1152",
+"expirationDate": "2027-03-21T12:00:00Z",
+"quantity": 120,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B14"
+},
+{
+"uid": "CC-INV-153",
+"productId": "CC-PRD-05",
+"siteLocationId": "CC-LOC-RTM-DRY",
+"lotNumber": "LOT-1153",
+"expirationDate": "2027-05-20T12:00:00Z",
+"quantity": 200,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B27"
+},
+{
+"uid": "CC-INV-154",
+"productId": "CC-PRD-07",
+"siteLocationId": "CC-LOC-DRYB",
+"lotNumber": "LOT-1154",
+"expirationDate": "2027-06-03T12:00:00Z",
+"quantity": 120,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B38"
+},
+{
+"uid": "CC-INV-155",
+"productId": "CC-PRD-07",
+"siteLocationId": "CC-LOC-LYO-AMB",
+"lotNumber": "LOT-1155",
+"expirationDate": "2027-01-28T12:00:00Z",
+"quantity": 300,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B21"
+},
+{
+"uid": "CC-INV-156",
+"productId": "CC-PRD-09",
+"siteLocationId": "CC-LOC-DRYA",
+"lotNumber": "LOT-1156",
+"expirationDate": "2027-01-30T12:00:00Z",
+"quantity": 120,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B08"
+},
+{
+"uid": "CC-INV-157",
+"productId": "CC-PRD-11",
+"siteLocationId": "CC-LOC-RTM-DRY",
+"lotNumber": "LOT-1157",
+"expirationDate": "2027-05-06T12:00:00Z",
+"quantity": 200,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B09"
+},
+{
+"uid": "CC-INV-158",
+"productId": "CC-PRD-13",
+"siteLocationId": "CC-LOC-RTM-DRY",
+"lotNumber": "LOT-1158",
+"expirationDate": "2027-02-09T12:00:00Z",
+"quantity": 200,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B22"
+},
+{
+"uid": "CC-INV-159",
+"productId": "CC-PRD-13",
+"siteLocationId": "CC-LOC-LYO-AMB",
+"lotNumber": "LOT-1159",
+"expirationDate": "2027-06-10T12:00:00Z",
+"quantity": 300,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B40"
+},
+{
+"uid": "CC-INV-160",
+"productId": "CC-PRD-15",
+"siteLocationId": "CC-LOC-RTM-SNCK",
+"lotNumber": "LOT-1160",
+"expirationDate": "2027-06-17T12:00:00Z",
+"quantity": 200,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B33"
+},
+{
+"uid": "CC-INV-161",
+"productId": "CC-PRD-17",
+"siteLocationId": "CC-LOC-SNCK",
+"lotNumber": "LOT-1161",
+"expirationDate": "2027-02-25T12:00:00Z",
+"quantity": 80,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B30"
+},
+{
+"uid": "CC-INV-162",
+"productId": "CC-PRD-19",
+"siteLocationId": "CC-LOC-SNCK",
+"lotNumber": "LOT-1162",
+"expirationDate": "2027-01-26T12:00:00Z",
+"quantity": 120,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B31"
+},
+{
+"uid": "CC-INV-163",
+"productId": "CC-PRD-19",
+"siteLocationId": "CC-LOC-RTM-DRY",
+"lotNumber": "LOT-1163",
+"expirationDate": "2027-04-17T12:00:00Z",
+"quantity": 300,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B15"
+},
+{
+"uid": "CC-INV-164",
+"productId": "CC-PRD-21",
+"siteLocationId": "CC-LOC-RTM-DRY",
+"lotNumber": "LOT-1164",
+"expirationDate": "2027-01-24T12:00:00Z",
+"quantity": 200,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B37"
+},
+{
+"uid": "CC-INV-165",
+"productId": "CC-PRD-23",
+"siteLocationId": "CC-LOC-RTM-DRY",
+"lotNumber": "LOT-1165",
+"expirationDate": "2027-04-03T12:00:00Z",
+"quantity": 300,
+"quantityUom": "case",
+"status": "available",
+"locationNumber": "B38"
 }
 ]

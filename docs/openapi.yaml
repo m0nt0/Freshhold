@@ -18,6 +18,42 @@ paths:
               schema:
                 type: array
                 items: {$ref: "#/components/schemas/Warehouse"}
+  /shipments/in-transit:
+    get:
+      summary: Supplier shipments not yet arrived at the data's date, with the last known position and the straight-line km to the destination
+      description: >-
+        Read only. Km are haversine (straight line) between SupplyShipment.latestCoordinate and the destination Location; null when a coordinate is missing.
+        transportMode is null when the data has none. Late first (promised date before the data's date), then kmLeft ascending, null last.
+      parameters:
+        - {$ref: "#/components/parameters/warehouse"}
+      responses:
+        "200":
+          description: One row per shipment
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    uid: {type: string}
+                    supplier: {type: string}
+                    warehouseId: {type: string}
+                    warehouse: {type: string}
+                    origin: {type: object, nullable: true, properties: {name: {type: string}, city: {type: string}, latitude: {type: number}, longitude: {type: number}}}
+                    destination: {type: object, nullable: true, properties: {latitude: {type: number}, longitude: {type: number}}}
+                    latestCoordinate: {type: object, nullable: true, properties: {latitude: {type: number}, longitude: {type: number}}}
+                    kmLeft: {type: number, nullable: true, description: "Straight-line km from the last known position to the destination"}
+                    kmTotal: {type: number, nullable: true, description: "Straight-line km from the origin to the destination"}
+                    transportMode: {type: string, nullable: true}
+                    promised: {type: string, nullable: true, description: "Committed (else requested) arrival date"}
+                    late: {type: boolean}
+                    daysLate: {type: integer}
+                    eta: {type: string, nullable: true, description: "The data's own ETA date"}
+                    components: {type: array, items: {type: object, properties: {productId: {type: string}, name: {type: string}, quantity: {type: number}}}}
+                    issueId: {type: string, nullable: true, description: "Open SCO issue of the shipment"}
+                    nearlyThere: {type: boolean, description: "kmLeft under 50"}
+        "404": {$ref: "#/components/responses/UnknownWarehouse"}
   /brief:
     get:
       summary: "Today brief: one headline and 3-6 ranked actions (call first, late store orders through the BOM, humidity, expiry, pack first)"

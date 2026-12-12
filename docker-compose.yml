@@ -3,13 +3,13 @@ services:
     build: .
     container_name: crunchco-iris
     environment:
-      # official (default): the contest dataset, one warehouse. demo: our generated dataset, three warehouses.
-      FRESHHOLD_DATASET: ${FRESHHOLD_DATASET:-official}
+      # demo (default): the Freshhold dataset, three warehouses. official: the official contest dataset, one warehouse.
+      FRESHHOLD_DATASET: ${FRESHHOLD_DATASET:-demo}
       # 1 = public demo: reload the dataset every day at 03:00 (container time), so issues closed by visitors reopen
       FRESHHOLD_DAILY_RESET: ${FRESHHOLD_DAILY_RESET:-0}
       # public demo: replaces the password SYS of _SYSTEM, SuperUser and Admin (visitors sign in as sam / sam)
       FRESHHOLD_ADMIN_PASSWORD: ${FRESHHOLD_ADMIN_PASSWORD:-}
-    # load at every start: official data only when missing; demo data always (its dates are shifted to 'now')
+    # load at every start: official data only when missing; Freshhold data always (its dates are shifted to 'now')
     command: ["-a", "iris session IRIS -U SC '##class(CrunchCo.Setup.Loader).Run()'"]
     ports:
       - "52773:52773"

@@ -57,7 +57,16 @@ ClassMethod Gather(uid) [ Language = python ]
     cur = next((r[0] for r in iris.sql.exec("SELECT TOP 1 valueCurrency FROM SC_Data.PurchaseOrderLine WHERE valueCurrency IS NOT NULL")), "") or ""
     if typ == "Location": return me.GatherHumidity(uid, obj, cur)
     if typ == "ProductInventory": return me.GatherExpiry(obj, cur)
-    if typ == "SupplyShipment": return me.GatherShipment(obj, cur)
+    if typ == "Product" and uid.startswith("CC-LOW-"):
+        d = me.GatherLowStock(obj, list(iris.sql.exec("SELECT issueRegion FROM SC_Data.Issue WHERE uid=?", uid))[0][0], cur)
+        d["move"] = me.Move(obj, d["warehouseId"], max(d["min"] - d["have"], 0), iris.cls("CrunchCo.Config").AsOf())
+        d["sim"] = iris.cls("CrunchCo.SAM.Sim").Result(uid, d["alt"], d["move"])
+        return d
+    if typ == "SupplyShipment":
+        d = me.GatherShipment(obj, cur)
+        d["move"] = me.Move(d["mainId"], d["dest"], d["qty"], iris.cls("CrunchCo.Config").AsOf())
+        d["sim"] = iris.cls("CrunchCo.SAM.Sim").Result(uid, d["alt"], d["move"])  # SCO's scenario analysis already run for the issue, if any
+        return d
     return None
 }
 
@@ -114,6 +123,78 @@ ClassMethod GatherExpiry(lot, cur) [ Language = python ]
             "minDays": minDays, "use": use, "ahead": ahead, "unitCost": iris.cls(__name__).UnitCosts().get(pid), "currency": cur}
 }
 
+/// Warehouses other than "dest" that hold shippable stock (life left >= ShipDays) of the product, sorted.
+ClassMethod Holders(product, dest, asof) [ Language = python ]
+{
+    import iris
+    from datetime import date, timedelta
+    last = (date.fromisoformat(asof[:10]) + timedelta(days=iris.cls("CrunchCo.Config").ShipDays())).isoformat() + " 00:00:00"
+    return sorted({w for (w,) in iris.sql.exec("SELECT DISTINCT COALESCE(NULLIF(l.region,''),l.uid) FROM SC_Data.ProductInventory i JOIN SC_Data.Location l ON l.uid=i.siteLocationId"
+        " WHERE i.productId=? AND i.quantity>0 AND (i.expirationDate IS NULL OR i.expirationDate >= ?)", product, last)} - {dest})
+}
+
+/// The best warehouse to move "qty" of the product to "dest" from, or None: it must stay at or above its own minimum (shippable stock only), the data must have its road (RouteLeg)
+/// and, for the cost, its ShippingCost (else cost 0 and the text says so). Fewest days, then lowest cost, then id. {id, name, days, unitCost, have, min}.
+ClassMethod Move(product, dest, qty, asof) [ Language = python ]
+{
+    import iris
+    from datetime import date, timedelta
+    last = (date.fromisoformat(asof[:10]) + timedelta(days=iris.cls("CrunchCo.Config").ShipDays())).isoformat() + " 00:00:00"
+    region = {u: r or u for u, r in iris.sql.exec("SELECT uid, region FROM SC_Data.Location")}
+    have = {}
+    for s, q, e in iris.sql.exec("SELECT siteLocationId, quantity, expirationDate FROM SC_Data.ProductInventory WHERE productId=? AND quantity>0", product):
+        if not e or str(e) >= last: have[region.get(s, s)] = have.get(region.get(s, s), 0) + float(q)
+    best = None
+    for w in iris.cls(__name__).Holders(product, dest, asof):
+        lo = list(iris.sql.exec("SELECT quantityLowerThreshold FROM SC_Data.InventoryThreshold WHERE siteLocationId=? AND productId=?", w, product))
+        lo = float(lo[0][0]) if lo and lo[0][0] is not None else 0.0
+        leg = list(iris.sql.exec("SELECT leadTime FROM SC_Data.RouteLeg WHERE startLocationId=? AND endLocationId=?", w, dest))
+        if have.get(w, 0) - qty < lo or not leg or leg[0][0] is None: continue
+        c = list(iris.sql.exec("SELECT unitCost FROM SC_Data.ShippingCost WHERE originLocationId=? AND destinationLocationId=? AND productId=?", w, dest, product))
+        x = {"id": w, "name": list(iris.sql.exec("SELECT name FROM SC_Data.Location WHERE uid=?", w))[0][0], "days": float(leg[0][0]), "unitCost": float(c[0][0]) if c and c[0][0] is not None else None, "have": have.get(w, 0), "min": lo}
+        if best is None or (x["days"], x["unitCost"] if x["unitCost"] is not None else 0, w) < (best["days"], best["unitCost"] if best["unitCost"] is not None else 0, best["id"]): best = x
+    return best
+}
+
+/// The most punctual supplier other than "own" that already delivered the product: {id, supplier, onTimePct, shipments, leadDays, unitCost}, None when there is none.
+ClassMethod Alt(main, own, asof) [ Language = python ]
+{
+    import iris
+    from datetime import datetime
+    me = iris.cls(__name__)
+    dd = lambda a, c: (datetime.strptime(str(a)[:19], "%Y-%m-%d %H:%M:%S") - datetime.strptime(str(c)[:19], "%Y-%m-%d %H:%M:%S")).total_seconds() / 86400.0
+    cand = {}
+    for sup, a, c, placed, u in iris.sql.exec("SELECT DISTINCT s.supplierId, s.actualTimeOfArrival, COALESCE(s.committedTimeOfArrival, s.requestedTimeOfArrival), o.orderPlacedDate, s.uid FROM SC_Data.SupplyShipment s"
+            " JOIN SC_Data.SupplyShipmentLine l ON l.supplyShipmentId=s.uid LEFT JOIN SC_Data.PurchaseOrder o ON o.uid=s.purchaseOrder WHERE l.productId=? AND s.supplierId<>? AND s.supplierId IS NOT NULL AND s.actualTimeOfArrival <= ?",
+            main, own, asof):
+        x = cand.setdefault(sup, {"n": 0, "ok": 0, "delay": [], "lead": []})
+        x["n"] += 1
+        if c:
+            x["delay"].append(dd(a, c))
+            x["ok"] += dd(a, c) <= 0
+        if placed: x["lead"].append(dd(a, placed))
+    best = max(cand, key=lambda s: (cand[s]["ok"] / cand[s]["n"], -(me.Median(cand[s]["delay"]) or 0), s)) if cand else None
+    if not best: return None
+    x = cand[best]
+    return {"id": best, "supplier": list(iris.sql.exec("SELECT name FROM SC_Data.Supplier WHERE uid=?", best))[0][0], "onTimePct": round(100.0 * x["ok"] / x["n"]), "shipments": x["n"],
+            "leadDays": me.Median(x["lead"]), "unitCost": me.UnitCosts(best).get(main)}
+}
+
+/// A product under the minimum stock of a warehouse (the brief's own figures): what is short, what is on the way and when, who could deliver it.
+ClassMethod GatherLowStock(product, wh, cur) [ Language = python ]
+{
+    import iris
+    from datetime import date
+    me = iris.cls(__name__)
+    asof = iris.cls("CrunchCo.Config").AsOf()
+    m = next(x for x in iris.cls("CrunchCo.Brief").Gather(wh)["minimum"] if x["productId"] == product and x["warehouseId"] == wh)
+    eta = [str(r[0])[:10] for r in iris.sql.exec("SELECT COALESCE(s.estimatedTimeOfArrival, s.committedTimeOfArrival, s.requestedTimeOfArrival) FROM SC_Data.SupplyShipment s JOIN SC_Data.SupplyShipmentLine l ON l.supplyShipmentId=s.uid"
+        " WHERE l.productId=? AND s.destinationLocationId=? AND (s.actualTimeOfArrival IS NULL OR s.actualTimeOfArrival > ?)", product, wh, asof) if r[0]]
+    name = list(iris.sql.exec("SELECT name FROM SC_Data.Product WHERE uid=?", product))[0][0]
+    return {"kind": "lowstock", "productId": product, "warehouseId": wh, "where": list(iris.sql.exec("SELECT name FROM SC_Data.Location WHERE uid=?", wh))[0][0], "product": name, "min": m["min"], "have": m["have"], "inbound": m["inbound"],
+            "etaDays": max(0, (date.fromisoformat(min(eta)) - date.fromisoformat(asof[:10])).days) if eta else None, "currency": cur, "alt": me.Alt(product, "-", asof)}  # not "": SQL reads it as NULL and finds no supplier
+}
+
 ClassMethod GatherShipment(ship, cur) [ Language = python ]
 {
     import iris
@@ -143,23 +224,10 @@ ClassMethod GatherShipment(ship, cur) [ Language = python ]
     # history of delivered shipments: this supplier's delay, and who else has delivered the main component
     dd = lambda a, c: (datetime.strptime(str(a)[:19], "%Y-%m-%d %H:%M:%S") - datetime.strptime(str(c)[:19], "%Y-%m-%d %H:%M:%S")).total_seconds() / 86400.0
     delays = [dd(r[1], r[2]) for r in iris.sql.exec("SELECT s.uid, s.actualTimeOfArrival, COALESCE(s.committedTimeOfArrival, s.requestedTimeOfArrival) FROM SC_Data.SupplyShipment s WHERE s.supplierId=? AND s.actualTimeOfArrival <= ?", sid, asof) if r[2]]
-    cand = {}
-    for sup, a, c, placed, u in iris.sql.exec("SELECT DISTINCT s.supplierId, s.actualTimeOfArrival, COALESCE(s.committedTimeOfArrival, s.requestedTimeOfArrival), o.orderPlacedDate, s.uid FROM SC_Data.SupplyShipment s"
-            " JOIN SC_Data.SupplyShipmentLine l ON l.supplyShipmentId=s.uid LEFT JOIN SC_Data.PurchaseOrder o ON o.uid=s.purchaseOrder WHERE l.productId=? AND s.supplierId<>? AND s.supplierId IS NOT NULL AND s.actualTimeOfArrival <= ?",
-            main, sid or "", asof):
-        x = cand.setdefault(sup, {"n": 0, "ok": 0, "delay": [], "lead": []})
-        x["n"] += 1
-        if c:
-            x["delay"].append(dd(a, c))
-            x["ok"] += dd(a, c) <= 0
-        if placed: x["lead"].append(dd(a, placed))
-    best = max(cand, key=lambda s: (cand[s]["ok"] / cand[s]["n"], -(me.Median(cand[s]["delay"]) or 0), s)) if cand else None
-    alt = None
-    if best:
-        x = cand[best]
-        alt = {"supplier": list(iris.sql.exec("SELECT name FROM SC_Data.Supplier WHERE uid=?", best))[0][0], "onTimePct": round(100.0 * x["ok"] / x["n"]), "shipments": x["n"],
-               "leadDays": me.Median(x["lead"]), "unitCost": me.UnitCosts(best).get(main)}
-    return {"kind": "shipment", "supplier": sname, "late": late, "due": str(due or "")[:10], "main": pn.get(main, main), "qty": items[main], "currency": cur,
+    alt = me.Alt(main, sid or "-", asof)
+    I = iris.cls("CrunchCo.API.InTransit")
+    pos = next(iter(I.Compute(I.Gather("", ship))), {})  # last known position, from the data
+    return {"kind": "shipment", "ship": ship, "supplierId": sid or "-", "mainId": main, "dest": list(iris.sql.exec("SELECT destinationLocationId FROM SC_Data.SupplyShipment WHERE uid=?", ship))[0][0], "km": pos.get("kmLeft"), "mode": pos.get("transportMode"), "supplier": sname, "late": late, "due": str(due or "")[:10], "main": pn.get(main, main), "qty": items[main], "currency": cur,
             "orders": len(blocked), "orderValue": round(sum(val[w["uid"]] for w in blocked), 2), "delayDays": me.Median(delays), "etaDays": dd(eta, due) if eta and due else 0, "alt": alt}
 }
 
@@ -173,6 +241,13 @@ ClassMethod Compute(d) [ Language = python ]
     money = lambda x: N(x) + cur
     opt = lambda n, name, desc, cost, t, f, rec: {"number": n, "name": name[:64], "description": desc[:512], "costImpact": round(cost, 2), "timeImpact": round(t, 1), "feasibility": f, "recommended": 1 if rec else 0}
     k = d["kind"]
+    def moveopt(qty, sim, via):  # option "Move from another warehouse": road days and unit cost come from the data (RouteLeg, ShippingCost); a missing cost counts 0 and the text says so
+        mv = d["move"]
+        cost = qty * mv["unitCost"] if mv["unitCost"] is not None else 0
+        days = mv["days"]
+        if sim and sim.get("moveDays") is not None: cost, days = sim["moveCost"], sim["moveDays"]
+        return opt(3, "Move from %s" % mv["name"], "Move %s units of %s by road from %s, which stays above its own minimum of %s (%s left). Cost %s; the road takes %s days.%s" % (
+                   N(qty), d.get("product") or d.get("main"), mv["name"], N(mv["min"]), N(mv["have"] - qty), money(cost) if mv["unitCost"] is not None else "value not in the data (counted as 0)", N(days), via), cost, days, 4, False)
     if k == "humidity":
         soon = d["hours"] <= 24
         known = [(n, q, c) for n, q, c in d["items"] if c is not None]
@@ -181,13 +256,14 @@ ClassMethod Compute(d) [ Language = python ]
         when = ("the spell starts in about %d h" % round(d["hours"])) if d["hours"] > 0 else "the humidity is above the limit now"
         lim = ("%g%% limit" % d["limit"]) if d.get("limit") is not None else "limit"
         o1 = opt(1, "Move the sensitive lots away from the dock",
-                 "Move the humidity-sensitive lots (%s) away from the dock before the peak. Moving stock inside the warehouse costs nothing in the data; %s." % (names or "none in stock", when), 0, d["hours"], 5 if d["hours"] >= 2 else 4, True)
+                 "Move the humidity-sensitive lots (%s) away from the dock before the peak. Moving stock inside the warehouse costs nothing in the data; %s." % (names, when) if names
+                 else "Not feasible: no humidity-sensitive lot is in stock there.", 0, d["hours"], (5 if d["hours"] >= 2 else 4) if names else 1, bool(names))
         o2 = opt(2, "Do nothing",
                  ("Leave the lots where they are. At risk: %s of sensitive stock at its purchase cost%s." % (money(risk), "" if len(known) == len(d["items"]) else "; some products have no cost in the data and count 0")) if known
-                 else "Leave the lots where they are. Value at risk: value not in the data, counted as 0.", risk, d["hours"], 5, False)
+                 else "Leave the lots where they are. Value at risk: value not in the data, counted as 0." if names else "No humidity-sensitive lot is in stock there: nothing to move.", risk, d["hours"], 5, not names)
         return {"cause": ("Humidity %s%% against the %s at %s." % (("%g" % d["peak"]) if d.get("peak") is not None else "above the limit", lim, d["where"]))[:512],
                 "impact": ("%d humidity-sensitive product%s in stock there%s." % (len(d["items"]), "" if len(d["items"]) == 1 else "s", (", worth %s at purchase cost" % money(risk)) if known else "; value not in the data"))[:512],
-                "recommendation": "Move the sensitive lots away from the dock" + (" now" if soon else " before the peak"), "urgency": 4 if soon else 3, "options": [o1, o2]}
+                "recommendation": "Move the sensitive lots away from the dock" + (" now" if soon else " before the peak") if names else "Do nothing", "urgency": (4 if soon else 3) if names else 1, "options": [o1, o2]}
     if k == "expiry":
         free = d["use"] - d["ahead"]
         can = not d["expired"] and d["left"] > d["minDays"] and free >= d["qty"]
@@ -204,26 +280,65 @@ ClassMethod Compute(d) [ Language = python ]
         return {"cause": ("%s, %s units at %s, %s." % (d["product"], N(d["qty"]), d["where"], "expired" if d["expired"] else "expires in %d days" % d["left"]))[:512],
                 "impact": ("Stock value %s." % v)[:512],
                 "recommendation": ("Use it first in the baskets" if can else "Withdraw the lot")[:128], "urgency": 4 if d["expired"] or d["left"] <= 3 else 3 if d["left"] <= 7 else 2, "options": [o1, o2]}
+    if k == "lowstock":
+        a, sim = d.get("alt"), d.get("sim")
+        short = max(d["min"] - d["have"], 0)
+        via = " Days and cost from SCO's scenario analysis." if sim else ""
+        cover = d["inbound"] >= short
+        wdays = (sim["waitDays"] if sim and sim["waitDays"] is not None else d["etaDays"]) if d["etaDays"] is not None else None
+        o1 = opt(1, "Wait for what is on the way",
+                 ("%s units of %s are on the way to %s (%s of the %s short), the first due in %s days.%s" % (N(d["inbound"]), d["product"], d["where"], "all" if cover else "not all", N(short), N(wdays), via)) if wdays is not None
+                 else "Not feasible: no shipment of %s is on the way to %s." % (d["product"], d["where"]), 0, wdays or 0, (4 if cover else 2) if wdays is not None else 1, False)
+        if a:
+            cost = short * a["unitCost"] if a["unitCost"] is not None else 0
+            lead = a["leadDays"] if a["leadDays"] is not None else 0
+            if sim and sim["altDays"] is not None: cost, lead = sim["altCost"], sim["altDays"]
+            o2 = opt(2, "Reorder from %s" % a["supplier"],
+                     "Order %s %s from %s, the most punctual supplier that already delivered it (%d%% on time in %d shipments). Cost %s; its median lead time is %s days%s.%s" % (
+                        N(short), d["product"], a["supplier"], a["onTimePct"], a["shipments"], money(cost) if a["unitCost"] is not None else "value not in the data (counted as 0)",
+                        N(lead) if a["leadDays"] is not None else "not in the data", "" if a["leadDays"] is not None else ", counted as 0", via), cost, lead, 3, False)
+        else:
+            o2 = opt(2, "Reorder from another supplier", "No supplier has delivered %s in the data: no one to reorder from." % d["product"], 0, 0, 1, False)
+        opts = [o1, o2]
+        mv = d.get("move")
+        if mv: opts.append(moveopt(short, sim, via))
+        # what is on the way if it covers the shortfall; else the feasible option with the fewest days, then the lowest cost
+        ok = [o for o in opts if o["feasibility"] > 1]
+        rec = None if not ok else 1 if cover and wdays is not None else min(ok, key=lambda o: (o["timeImpact"], o["costImpact"], o["number"]))["number"]
+        if rec: opts[rec - 1]["recommended"] = 1
+        return {"cause": ("%s at %s: %s on hand that can still ship, minimum %s." % (d["product"], d["where"], N(d["have"]), N(d["min"])))[:512],
+                "impact": ("%s units short of the minimum; %s on the way." % (N(short), N(d["inbound"])))[:512],
+                "recommendation": (opts[rec - 1]["name"] if rec else "No feasible option in the data")[:128], "urgency": 3 if not cover else 2, "options": opts}
     if k == "shipment":
         a, orders = d.get("alt"), d["orders"]
-        wait = max(d["delayDays"] or 0, d["late"], d.get("etaDays") or 0)
+        sim = d.get("sim")
+        wait = sim["waitDays"] if sim and sim["waitDays"] is not None else max(d["delayDays"] or 0, d["late"], d.get("etaDays") or 0)
+        via = " Days and cost from SCO's scenario analysis." if sim else ""
         o1 = opt(1, "Wait for the shipment",
-                 "Keep the order with %s%s. Expected delay %s days (the longest of its median historical delay, the days already late and the ETA past the committed date). %s" % (d["supplier"], (", due %s" % d["due"]) if d["due"] else "", N(wait),
-                    ("%d store order%s wait for it, worth %s." % (orders, "" if orders == 1 else "s", money(d["orderValue"]))) if orders else "No store order waits for it yet."), d["orderValue"], wait, 4, False)
+                 "Keep the order with %s%s. Expected delay %s days (the longest of its median historical delay, the days already late and the ETA past the committed date). %s%s" % (d["supplier"], (", due %s" % d["due"]) if d["due"] else "", N(wait),
+                    ("%d store order%s wait for it, worth %s." % (orders, "" if orders == 1 else "s", money(d["orderValue"]))) if orders else "No store order waits for it yet.",
+                    (" Last known position in the data: %s km away%s." % (N(d["km"]), " (%s)" % d["mode"] if d.get("mode") else "")) if d.get("km") is not None else "") + via, sim["waitCost"] if sim and sim["waitCost"] is not None else d["orderValue"], wait, 4, False)
         if a:
             cost = d["qty"] * a["unitCost"] if a["unitCost"] is not None else 0
             lead = a["leadDays"] if a["leadDays"] is not None else 0
+            if sim and sim["altDays"] is not None: cost, lead = sim["altCost"], sim["altDays"]
             o2 = opt(2, "Reorder from %s" % a["supplier"],
-                     "Order %s %s from %s, the most punctual supplier that already delivered it (%d%% on time in %d shipments). Cost %s; its median lead time is %s days%s." % (
+                     "Order %s %s from %s, the most punctual supplier that already delivered it (%d%% on time in %d shipments). Cost %s; its median lead time is %s days%s.%s" % (
                         N(d["qty"]), d["main"], a["supplier"], a["onTimePct"], a["shipments"], money(cost) if a["unitCost"] is not None else "value not in the data (counted as 0)",
-                        N(lead) if a["leadDays"] is not None else "not in the data", "" if a["leadDays"] is not None else ", counted as 0"), cost, lead, 3, False)
+                        N(lead) if a["leadDays"] is not None else "not in the data", "" if a["leadDays"] is not None else ", counted as 0", via), cost, lead, 3, False)
         else:
             o2 = opt(2, "Reorder from another supplier", "No other supplier has delivered %s in the data: no alternative to cost." % d["main"], 0, 0, 1, False)
         rec = 2 if a and a["leadDays"] is not None and orders and a["leadDays"] < wait else 1
-        (o1 if rec == 1 else o2)["recommended"] = 1
+        opts = [o1, o2]
+        mv = d.get("move")
+        if mv:
+            o3 = moveopt(d["qty"], sim, via)
+            opts.append(o3)
+            if o3["timeImpact"] < opts[rec - 1]["timeImpact"]: rec = 3
+        opts[rec - 1]["recommended"] = 1
         return {"cause": ("Shipment from %s %s." % (d["supplier"], ("is %d days past its committed date" % d["late"]) if d["late"] else "is at risk of arriving after its committed date"))[:512],
                 "impact": (("%d store order%s wait for it, worth %s." % (orders, "" if orders == 1 else "s", money(d["orderValue"]))) if orders else "No store order waits for it yet.")[:512],
-                "recommendation": ("Wait for the shipment" if rec == 1 else "Reorder from " + a["supplier"])[:128], "urgency": 4 if orders and d["late"] else 3 if orders else 2, "options": [o1, o2]}
+                "recommendation": ("Wait for the shipment" if rec == 1 else "Move from " + mv["name"] if rec == 3 else "Reorder from " + a["supplier"])[:128], "urgency": 4 if orders and d["late"] else 3 if orders else 2, "options": opts}
     return {"cause": "", "impact": "", "recommendation": "", "urgency": 1, "options": []}
 }
 

@@ -20,21 +20,33 @@ Late suppliers, expiring stock and humidity. Freshhold turns the SCO data that a
 
 ## Sam's Monday
 
-Business date: **Friday 11 December 2026** (the contest snapshot). All numbers below are from the official dataset.
+This walk-through uses the default **Freshhold dataset** (three warehouses, real clock), screenshots of 12 December 2026. Its dates move with the clock, so the stock and order numbers stay about the same on every load, while dates and weather follow the real day. The official contest dataset's numbers are [below](#the-same-morning-on-the-official-contest-dataset).
 
 1. **Sign in.** Open http://localhost:52773/crunchco/ and sign in with the SCO credentials. Nothing is shown before that.
    <img src="docs/screenshots/login.jpg" alt="Sign-in screen" width="480">
-2. **Read Today.** One sentence and a ranked list. On the official data: *"94 of 97 late store orders can ship today, 3 wait for stock; call Cocoa Ridge Chocolatiers first, its shipment due 9 Dec blocks 3 of them; 54% of stock can no longer ship; humidity peaks at 98% on 14 Dec."* Below it, six actions, each with a priority (Act now / Watch / OK) and the numbers behind it: call Cocoa Ridge, pack 94 of 97 late store orders, pull 8 expired lots (5,091 units), humidity peak on 14 Dec (move the cookies away from the dock), 4 products below their minimum stock (all covered by shipments on the way), pack the Milk Chocolate Truffles lot with the least life first. Under the supplier, expiry and humidity actions, SCO's options for the issue with the recommended one marked ([details](#options-on-each-issue)); after a fresh load they appear as SCO works through its queue, about 5 minutes for all.
+2. **Read Today.** One sentence and a ranked list: *"10 of 30 late store orders can ship today, 20 wait for stock; call Harvest Moon Foods first, its shipment due 10 Dec blocks 9 of them; 22% of stock can no longer ship; humidity peaks at 99% on 14 Dec."* Below it, six actions, each with a priority (Act now / Watch / OK) and the numbers behind it. Under the supplier, expiry, humidity and minimum-stock actions, SCO's options for the issue with the recommended one marked ([details](#options-on-each-issue)); after a fresh load they appear as SCO works through its queue, about 5 minutes for all.
    <img src="docs/screenshots/today-light.jpg" alt="Today brief, light theme" width="760">
-3. **Act.** Pick an option (the recommended one is preselected), press **Called**, **Checked** or **Pulled** and confirm. SCO's workflow records the choice and closes the Issue, and the note, user and time are stored in its resolution note. Before the options are there, the same button just closes the Issue. The list refreshes.
-4. **Pick a lot.** *Next to expire* lists lots first-expired-first-out. For one product, `GET /lots/next?item=PART003` returns the lot to pack (21-day rule below) and why the others were skipped.
+3. **Compare the ways out.** Crunchy Potato Chips are under the minimum in Milano (200 of 260). SCO simulates each option on its own copy of the data ([scenario analysis](#scenario-analysis-sco-scsam)): waiting is not feasible (nothing is on the way), a reorder takes 4.4 days and 622 EUR, moving stock from Rotterdam takes 2 days and 41 EUR and leaves Rotterdam above its own minimum: recommended.
+4. **Act.** Pick an option (the recommended one is preselected), press **Called**, **Checked**, **Pulled** or **Decided** and confirm. SCO's workflow records the choice and closes the Issue, and the note, user and time are stored in its resolution note. Before the options are there, the same button just closes the Issue. The list refreshes.
+5. **See what is on the way.** 38 supplier shipments, 15 late, with the last known position and the km left ([In transit](#in-transit)).
+   <img src="docs/screenshots/in-transit.jpg" alt="Shipments on the way: map and list" width="760">
+6. **Pick a lot.** *Next to expire* lists lots first-expired-first-out. For one product, `GET /lots/next?item=CC-PRD-03` returns the lot to pack (21-day rule below) and why the others were skipped.
    <img src="docs/screenshots/overview-dark.jpg" alt="Overview tiles and gauges, dark theme" width="760">
-5. **Check suppliers.** On-time rate (Cocoa Ridge 68%, North Pole 56%), fill rate as **delivered** and as **in transit** (Cocoa Ridge delivered 91.4%, 7.8% still on the road, 99.2% projected), and which in-transit shipments are already past their date.
+7. **Check suppliers.** Late rate, average delay and fill rate, as **delivered** and including what is **in transit**.
    <img src="docs/screenshots/suppliers-fillrate.jpg" alt="Supplier late rate and fill rate, delivered and in transit" width="480">
-6. **Look ahead at humidity.** The 72-hour forecast of the warehouse (Open-Meteo): peak 98% on 14 Dec 07:00 UTC, a spell of 22 hours at or above 85% starting 14 Dec 02:00. An SCO Issue is already open, listing the humidity-sensitive products stocked there.
-   <img src="docs/screenshots/humidity-forecast.jpg" alt="72-hour humidity forecast with thresholds" width="480">
-7. **Open the BI dashboard** (link in the page header): the SCO Analytics dashboard *Freshhold / Monday Morning* with the pivots behind the KPIs.
+8. **Look ahead at humidity.** Sensors in 12 zones (2 in alert here) and the live 72-hour Open-Meteo forecast of each warehouse. An SCO Issue is opened for a zone over its limit and for a damp spell; where no sensitive stock is at risk, the advice is to do nothing.
+   <img src="docs/screenshots/humidity-forecast.jpg" alt="Humidity of the last 24 hours in the zones of the three warehouses" width="480">
+9. **Open the BI dashboard** (link in the page header): the SCO Analytics dashboard *Freshhold / Monday Morning* with the pivots behind the KPIs (screenshot: official contest dataset).
    <img src="docs/screenshots/bi-dashboard.jpg" alt="IRIS BI dashboard Freshhold / Monday Morning" width="760">
+
+### The same morning on the official contest dataset
+
+Start the app with `FRESHHOLD_DATASET=official` (see [Datasets](#quick-start)); the business date is pinned to **Friday 11 December 2026**, so these numbers are the same on every run:
+
+- Today: *"94 of 97 late store orders can ship today, 3 wait for stock; call Cocoa Ridge Chocolatiers first, its shipment due 9 Dec blocks 3 of them; 54% of stock can no longer ship; humidity peaks at 98% on 14 Dec."* 8 expired lots to pull (5,091 units), 4 products below their minimum stock, all covered by shipments on the way.
+- Next lot: `GET /lots/next?item=PART003`.
+- Suppliers: on-time rate Cocoa Ridge 68%, North Pole 56%; fill rate Cocoa Ridge 91.4% delivered, 7.8% still on the road, 99.2% projected.
+- Humidity: peak 98% on 14 Dec 07:00 UTC, a spell of 22 hours at or above 85% starting 14 Dec 02:00, with an SCO Issue listing the sensitive products.
 
 ## Contest tasks
 
@@ -66,22 +78,22 @@ The image is `containers.intersystems.com/intersystems/supplychainorchestrator-c
 - External BI, Apache Superset: **http://localhost:8088**, login **`admin` / `admin`** (demo only). First start takes about a minute; see [External BI: Apache Superset](#external-bi-apache-superset).
 - Stop: `docker compose down`.
 
-**Datasets.** Default: the **official contest dataset** (one warehouse, 6 suppliers, 24 products, about 30,000 rows, business date pinned to 2026-12-11). Our own **demo dataset** has three warehouses (Milano, Rotterdam, Lyon) with 12 humidity zones, indoor sensors and a generator (`src/data/generate.py`, fixed seed):
+**Datasets.** Default: the **Freshhold dataset** (name inside the app: `demo`): three warehouses (Milano, Rotterdam, Lyon), 12 humidity zones, indoor sensors, a generator (`src/data/generate.py`, fixed seed) and values generated by us, on the real clock (its dates are shifted to now at every load). The **official contest dataset** (name inside the app: `official`; one warehouse, 6 suppliers, 24 products, about 30,000 rows, business date pinned to 2026-12-11) is an install option:
 
 ```bash
-FRESHHOLD_DATASET=demo docker compose up -d --build      # back to official: unset it
+FRESHHOLD_DATASET=official docker compose up -d --build      # the default again: unset it
 ```
 
-On IPM installs set `set ^CrunchCo("dataset")="demo"` before `Loader.Run()` (the global wins over the variable). Switching wipes what the previous dataset loaded and nothing else.
+On IPM installs the option is a module parameter: `zpm "install freshhold -DDataset=official"` (default `demo`; it sets `^CrunchCo("dataset")`, and a later `install` or upgrade without the parameter keeps the dataset chosen before; any other value is an error). Setting `^CrunchCo("dataset")` by hand before `Loader.Run()` works too (the global wins over the variable). Switching wipes what the previous dataset loaded and nothing else. Both datasets are tested; the full suite passes on each.
 
 **Public demo.** Two settings for a deployment open to anyone (both read at every start of the loader):
 
-- `FRESHHOLD_DAILY_RESET=1` schedules `CrunchCo.Setup.ResetTask` every day at 03:00 container time (UTC in the InterSystems image): it reloads the dataset, so the issues visitors close with Called / Checked / Pulled reopen. `0` (the default in Compose) removes the task. On IPM installs: `do ##class(CrunchCo.Setup.ResetTask).Install()`.
+- `FRESHHOLD_DAILY_RESET=1` schedules `CrunchCo.Setup.ResetTask` every day at 03:00 container time (UTC in the InterSystems image): it reloads the dataset, so the issues visitors close with Called / Checked / Pulled / Decided reopen. `0` (the default in Compose) removes the task. On IPM installs: `do ##class(CrunchCo.Setup.ResetTask).Install()`.
 - `FRESHHOLD_ADMIN_PASSWORD=...` replaces the demo password `SYS` of `_SYSTEM`, `SuperUser` and `Admin`; the loader uses it for its SCO calls. Visitors sign in as `sam` / `sam` (role `Freshhold_Demo`, created by `CrunchCo.Setup.DemoUser` at every load in Docker, where the Dockerfile sets `FRESHHOLD_DEMO_USER=1`; IPM installs get no demo account unless you run `do ##class(CrunchCo.Setup.DemoUser).Install(1)` in `SC`). Streamlit and Superset keep `_SYSTEM` / `SYS`, so they are for local use only.
 
 On InterSystems Developer Cloud: project from this repository (the root `Dockerfile`), IRIS init method `SC:##class(CrunchCo.Setup.Loader).Run()`, variables `FRESHHOLD_DAILY_RESET=1` and `FRESHHOLD_ADMIN_PASSWORD`.
 
-**Weather source.** The official dataset is a snapshot pinned to 2026-12-11, so its forecast comes from the recorded Open-Meteo response in `src/data/weather/` (98% peak on 14 Dec, same numbers on every run and offline). The demo dataset runs on the real clock and asks Open-Meteo live, falling back to the recorded response within 8 seconds when offline. Override with `set ^CrunchCo("weatherSource")="live"` (or `"recorded"`) before the loader runs, or in the WeatherService `Source` setting of the production. `dataSource` in the forecast says `open-meteo` or `recorded`. **Offline.** The dashboard makes no external request (font and logo are local); build and start do not need the network beyond pulling the InterSystems image.
+**Weather source.** The official dataset is a snapshot pinned to 2026-12-11, so its forecast comes from the recorded Open-Meteo response in `src/data/weather/` (98% peak on 14 Dec, same numbers on every run and offline). The Freshhold dataset (default) runs on the real clock and asks Open-Meteo live, falling back to the recorded response within 8 seconds when offline. Override with `set ^CrunchCo("weatherSource")="live"` (or `"recorded"`) before the loader runs, or in the WeatherService `Source` setting of the production. `dataSource` in the forecast says `open-meteo` or `recorded`. **Offline.** The dashboard makes no external request (font and logo are local); build and start do not need the network beyond pulling the InterSystems image.
 
 ## Definitions that matter
 
@@ -119,6 +131,24 @@ Where the numbers come from:
 - **Store orders held back** = the late store orders of the Today brief that the brief's allocation leaves waiting for a component the shipment carries.
 - Feasibility 1-5 (5 = Sam does it today on his own): moving lots 5 (4 when the spell is under 2 h away), using a lot first 5, withdrawing 5, waiting 4, reordering 3, "not possible" 1.
 
+## In transit
+
+*In transit* (menu entry, section on the page) lists the supplier shipments that have not arrived at the data's date (110 on the official data, 27 of them past their promised date). For each one: supplier, destination, mode, promised date, days late, the components, and **how far the last position the data holds is from the warehouse, in straight-line km** (`SupplyShipment.latestCoordinate`, haversine, never a route). A small SVG map shows the positions, the warehouse and a line to it, late ones in red; there is no tile and no map library. The table lists late shipments first, then fewest km left, with "Show all". Under 50 km (constant `NearKm`) a row says "nearly there". The bar shows the share of the origin-to-destination distance already covered; what counts is the km.
+
+The Today card of the supplier and the description of the option "Wait for the shipment" repeat the figure ("Last known position in the data: 56 km from the warehouse"), and the advice does not change. Nothing is invented: no speed, no new ETA, no cost; a shipment without a mode says "mode not in the data" (55 of 110 on the official data; 30 Truck, 25 Rail), one without coordinates has null km. Nothing is written to SCO's tracking objects.
+
+## Scenario analysis (SCO `scsam`)
+
+Two kinds of issue are simulated with SCO's scenario analysis module (`scsam/v1`, template `FreshholdSupply`, `CrunchCo.SAM.Supply`): the shipments at risk (SCO's `SupplierInboundAtRisk`; 37 on the official data), and the products under their minimum stock (`CC-LOW-<warehouse>-<product>`, raised by `CrunchCo.Inventory.LowStockAlert`; 4 on the official data, 6 on the Freshhold dataset). Transformations: *wait* (for the shipment, or for what is on the way to the warehouse), *reorder from* each other supplier that already delivered the component, and *move from another warehouse* (one per warehouse that holds shippable stock of the product). They add a purchase order or only record the mode in the snapshot; nothing is applied. Validations: the supplier is active and has a lead time in the data; the giving warehouse stays at or above its own minimum (shippable stock only) and the data has the road (`RouteLeg`). Impacts: days and cost, from the data only (`Issue.Options` has the same definitions; the road's days come from `RouteLeg`, its cost per unit from `ShippingCost`; a missing cost counts 0 and the text says "value not in the data"). A rule class recommends fewer days, then lower cost. The move option exists only where the dataset has more than one warehouse with the product, so it never appears on the official dataset.
+
+`CrunchCo.SAM.Sim.Sweep()` starts one run per issue (at load, daily with the expiry task, and from the Advisor) and keeps the finished numbers with their snapshot ids; the run stays *Complete*. The Advisor waits up to 60 s for the run of the issue it analyses (`Sim.Await`), then reads the stored numbers: the option text says "Days and cost from SCO's scenario analysis". After a clean load all of them show SCO's numbers (official data: 37 shipments and 4 low-stock products; Freshhold dataset: 25 and 6), and SCO's queue is empty about 5 minutes after the load. An issue whose run finished with nothing valid or failed (no supplier delivered the product, nothing on the way) shows the numbers of `Issue.Options`, which are the same by construction (the suite compares them).
+
+**Sam's choice is what SCO records.** When Sam picks an option on the page, `Brief.CloseIssue` resolves the run (`resolvescenarioanalysis`, status *Resolved*, resolution = the snapshot of that option; SCO deletes the snapshots that were not chosen) after the issue is confirmed closed. Closing without an option, or an option with no snapshot, records nothing: the run stays *Complete* and SCO's `DeleteOldSnapshots` task (scheduled daily at 04:00 by `Sim.InstallCleanup`) removes its snapshots after 14 days. A failure while resolving never makes the close fail. The call action `CrunchCo.SAM.NoAction` places no order and writes nothing to `SC_Data` (the suite compares the order tables before and after, and checks that option 2 resolves with the reorder's snapshot).
+
+Production settings: `Queue Scenario Analysis` polls every 5 s (default 30), `Run Scenario Analysis` has pool size 8. Measured on the 37 shipments, one run each, started together: pool 1: 320 s, 2: 191 s, 4: 98 s, 8: 49 s, 0 errors, and every run had the numbers of its own shipment (compared with `Issue.Options`, 37 of 37). Pool 16 was not measured. `Run Issue Analysis` and both queue services stay at pool 1 (a wider `Run Issue Analysis` mixes issues up, see FINDINGS). A resolved run keeps the tables of its chosen snapshot (about 12 tables).
+
+Lots that expire are not simulated: the option "use it first" is feasible only when the lot has more than the 21 days it needs to ship, and issues are raised only for lots with 7 days left or less, so it was feasible for 0 of 30 lots on the official data and 0 of 28 on the Freshhold dataset (by construction, not by data). Expiry options stay with `Issue.Options`.
+
 ## Architecture
 
 ```
@@ -129,6 +159,7 @@ Where the numbers come from:
  |
  |-- /api/crunchco/v1  CrunchCo.API.REST --- brief, kpis, issues/{uid}/close|analysis   (Brief, Issue.Options: Embedded Python)
  |                                       |-- warehouses, suppliers             (KPI values via scbi)
+ |                                       |-- shipments/in-transit              (API.InTransit: last known position, haversine km)
  |                                       |-- lots/next, inventory/*            (FEFO on SC.Data.ProductInventory)
  |                                       `-- humidity/*                        (status, forecast, readings, refresh)
  |
@@ -151,13 +182,18 @@ Where the numbers come from:
 
 ## API reference
 
-Base `http://localhost:52773/api/crunchco/v1`, Basic auth (no credentials gives 401). Full spec: [`docs/openapi.yaml`](docs/openapi.yaml), 15 operations, one per route below. Every example was run against the official dataset; output is trimmed.
+Base `http://localhost:52773/api/crunchco/v1`, Basic auth (no credentials gives 401). Full spec: [`docs/openapi.yaml`](docs/openapi.yaml), 16 operations, one per route below. Every example was run against the official dataset; output is trimmed.
 
 ```bash
 A="curl -s -u _SYSTEM:SYS"; B=http://localhost:52773/api/crunchco/v1; S=http://localhost:52773/api/SC
 ```
 
 Every row that names a lot, shipment or order carries a readable `label`; ids stay in the JSON (`order`, `shipment`, `inventoryId`, `issueId`) for tooltips and calls.
+
+**`GET /shipments/in-transit[?warehouse=uid]`**: supplier shipments not yet arrived at the data's date: `uid`, `supplier`, `warehouseId`, `warehouse`, `origin` `{name, city, latitude, longitude}`, `destination` and `latestCoordinate` `{latitude, longitude}`, `kmLeft` and `kmTotal` (straight line), `transportMode` (null when the data has none), `promised`, `late`, `daysLate`, `eta`, `components[]`, `issueId` (the open issue of the shipment, if any), `nearlyThere` (under 50 km). Late first, then `kmLeft` ascending (null last). 404 for an unknown warehouse.
+```bash
+$A "$B/shipments/in-transit" | head -c 400
+```
 
 **`GET /brief[?warehouse=uid]`**: the Today brief. `actions[]` = `{priority, area, title, detail, ref, actions:[{label, issueId, target, note}]}`; `lateOrders` holds the allocation (`packNow`, `waiting`, `pack[]`, `wait[]`, `blocking[]` with the inbound shipment).
 ```bash
@@ -345,9 +381,9 @@ halt
 EOF
 ```
 
-Suites: Advisor (a new issue analysed through SCO's own queue; it runs first because the Loader and KPI suites reload the data and queue about 45 new analyses, about 5 minutes, so run the suite when the queue is empty; it also makes the choice and checks that SCO recorded it), Options (issue options on synthetic data, and issues whose data is gone), Brief (allocation through the BOM, ranking, minimum stock, issue close, BI dashboard widgets), Humidity (sensor rule, Open-Meteo parsing, spells, issue dedupe/refresh/close, KPI, offline fallback, forecast and refresh), Inventory, Lots (21-day rule and boundary), KPI, Loader, Warehouse. On the **official** dataset the four demo-only tests skip (`TestLateSuppliersRankWorse`, `TestDemoData`, `TestHumidityExcursion`, `TestWarehousePersonas`) and the demo-only parts of the Loader, KPI and Warehouse suites; with `FRESHHOLD_DATASET=demo` the official-only checks skip instead. The loader tests re-run the loader (about a minute each: they wait for SCO to raise the KPI issues).
+Suites: Advisor (a new issue analysed through SCO's own queue; it runs first because the Loader and KPI suites reload the data and queue about 45 new analyses, about 5 minutes, so run the suite when the queue is empty; it also makes the choice and checks that SCO recorded it), Options (issue options on synthetic data, and issues whose data is gone), Brief (allocation through the BOM, ranking, minimum stock, issue close, BI dashboard widgets), InTransit (km, ordering and "nearly there" on synthetic data, the endpoint against SQL, the km in the Today card and the option text), Humidity (sensor rule, Open-Meteo parsing, spells, issue dedupe/refresh/close, KPI, offline fallback, forecast and refresh), Inventory, Lots (21-day rule and boundary), KPI, Loader, Warehouse. On the **official** dataset the four demo-only tests skip (`TestLateSuppliersRankWorse`, `TestDemoData`, `TestHumidityExcursion`, `TestWarehousePersonas`) and the demo-only parts of the Loader, KPI and Warehouse suites; with `FRESHHOLD_DATASET=demo` the official-only checks skip instead. The loader tests re-run the loader (about a minute each: they wait for SCO to raise the KPI issues).
 
-Last run, official dataset: `All PASSED`: 9 suites, 70 tests (66 passed, 4 skipped as demo-only, 0 failed), 571 assertions passed. Demo dataset: `All PASSED`: 65 passed, 5 skipped, 0 failed, 658 assertions passed.
+Last run, official dataset: `All PASSED`: 87 tests (82 passed, 5 skipped as Freshhold-dataset-only, 0 failed). Freshhold dataset (default): `All PASSED`: 87 tests (81 passed, 6 skipped as official-only or without the case in the data, 0 failed). The Advisor test needs SCO's analysis queue empty and skips itself otherwise; both runs started with it empty.
 
 ## IPM install
 
@@ -371,6 +407,8 @@ do ##class(CrunchCo.Setup.Loader).Run()
 
 The mapping shares the IPM code with `SC` but not its repository list, so `SC` starts with no registry ("No repositories are configured and enabled in this namespace"): the `repo` line adds the public one. From a clone, use `zpm "load /path/to/Freshhold -v"` instead of `install`.
 
+Dataset option: `zpm "load /path/to/Freshhold -DDataset=official"` (or `install freshhold -DDataset=official`) selects the official contest dataset; without it the Freshhold dataset is used. Verified with a real install in a throwaway container (pristine SCO image, IPM from the public installer, container removed afterwards): `-DDataset=official` leaves `^CrunchCo("dataset")="official"`; a second load without the parameter keeps it; after `kill ^CrunchCo("dataset")` a load without the parameter gives `demo`; `Loader.Run()` then loads three warehouses. A published registry version cannot be tried before it is published: the registry's 1.2.0 has no such parameter.
+
 Verified (throwaway container from the pristine `supplychainorchestrator-community:2026.1-1.7.3` image, IPM 0.10.11): IPM install in `%SYS`, `enable -map -ns SC`, `zpm "install freshhold"` from the public registry (1.2.0) and `zpm "load ..."` from a clone (1.3.0, re-run for the issue options: the BPL compiles, `CrunchCo.Issue.Advisor` joins the production, `GET /issues/{uid}/analysis` answers) (Compile, Configure, Activate all SUCCESS), then `Loader.Run()`; the API routes answer 200, the page is served and the BI dashboard viewer answers 200. The module sets no passwords: **before `Loader.Run()` set the `_SYSTEM` password to `SYS`** (`iris.script` does it for Docker, and the Loader calls the SCO APIs as `_SYSTEM`; without it the loader stops with HTTP 401). The Docker flow does not use IPM; `Loader.Root()` finds the data folder (`/home/irisowner/crunchco/` in Docker, or `^CrunchCo("root")` set by the module). On an IPM install `/crunchco/` has no redirect: open `/crunchco/index.html`.
 
 ## Limitations and known issues
@@ -388,6 +426,8 @@ Verified (throwaway container from the pristine `supplychainorchestrator-communi
 - **BI dashboard** needs `DeepSeeEnabled` on `/csp/sc` (set by `iris.script` and, for IPM, by the module). Its pivots are static snapshots of the cubes at load time, except the issue pivot, which is rebuilt when an issue is closed from the page.
 - **Issue options arrive in a queue.** SCO runs one analysis at a time. Freshhold shortens the call interval of SCO's `Queue Issue Analysis` service from 30 to 5 seconds, so after a fresh load (46 issues name the advisor: 8 expired lots, 37 inbound at risk, 1 humidity) the options are all there in about 5 minutes; before its turn a card has no option list. Lots that only expire soon get no options until they expire. Late-delivery KPI issues are not analysed.
 - **Items in SCO's production.** Only one production runs per namespace, so our 6 items and that interval are set in SCO's own `SC.Core.BP.SCDefaultProduction` instead of replacing it. An SCO upgrade that restores its production drops them; running the Loader again puts them back.
+- **Scenario analysis covers shipments at risk and products below the minimum stock; lots and predicted inventory are left out**, see FINDINGS ("Phase 7 trials"). A run that Sam's choice resolves keeps the tables of its chosen snapshot (about 12 tables); the others are removed by SCO's `DeleteOldSnapshots` task after 14 days. Lots keep `CrunchCo.Issue.Options` (the simulation could never say anything but "withdraw"). Moves between warehouses are recorded as a choice only: nothing is moved. SCO's inventory forecast can be fed with the components' demand, but its result is readable only through an internal table or a route that the guide does not describe.
+- **In transit distances are straight lines** from the last position in the data; the position can be older than the data's date, and no speed or ETA is derived from it.
 - **Minimum stock** comes from the dataset's `InventoryThreshold` rows (the demo dataset has none, so no card there). It counts only lots that can still ship and compares with what is on the way; it does not forecast consumption.
 - **IPM on the SCO image** must be installed in `%SYS` and mapped (see above).
 - The Docker health check and the loader assume the default port 52773.
@@ -416,17 +456,17 @@ Verified (throwaway container from the pristine `supplychainorchestrator-communi
 
 ## Bonus table
 
-| Bonus title | Added | Points | Evidence |
-|---|---|---|---|
-| Build Your Own Dataset | + | 3 | Three-warehouse demo dataset with generator: `src/data/demo/`, `src/data/generate.py`, `FRESHHOLD_DATASET=demo` ([Quick start](#quick-start)) |
-| Business Intelligence Visualization | + | 3 | Tableau dashboard *Freshhold - Monday Morning* connected live to IRIS over JDBC: `tableau/Freshhold-Monday-Morning.twb`, [screenshot](docs/screenshots/tableau.jpg) ([Tableau](#tableau)). Also: IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`, [screenshot](docs/screenshots/bi-dashboard.jpg); the same dashboard rendered in a Streamlit app: `streamlit/` ([IRIS BI in Streamlit](#iris-bi-in-streamlit-community-idea-dpi-i-710)); external BI tool Apache Superset connected to IRIS over SQL with a six-chart dashboard: `superset/` ([External BI](#external-bi-apache-superset)) |
-| Embedded Python | + | 3 | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](#architecture)) |
-| Docker Container Usage | + | 2 | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` |
-| IPM Package Deployment | + | 2 | `module.xml` 1.3.0, install verified on the SCO image ([IPM install](#ipm-install)) |
-| Online Demo | + | 2 | [https://freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html) on InterSystems Developer Cloud, sign in as `sam` / `sam` (limited demo account, data reset daily; see [Public demo](#quick-start)) |
-| Implement an InterSystems Community Idea | + | 4 | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](#iris-bi-in-streamlit-community-idea-dpi-i-710)) |
-| Find a Bug in Supply Chain Orchestrator | + | 2 + 1 | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) |
-| Complete the Survey | + | 1 | Submitted by the author on 2026-12-07 |
-| First Article on Developer Community | + | 2 | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) |
-| Second Article on Developer Community | + | 1 | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) |
-| Video | + | 3 | [youtu.be/wcupGi1QFpc](https://youtu.be/wcupGi1QFpc), 3:55 |
+| Bonus Title | Proof | Added |
+|---|---|---|
+| Build Your Own Dataset | Freshhold dataset (the default): three warehouses, generator `src/data/generate.py`, data in `src/data/demo/`; the official contest dataset is an install option ([Quick start](#quick-start)) | + |
+| Business Intelligence Visualization | Tableau dashboard *Freshhold - Monday Morning* connected live to IRIS over JDBC: `tableau/Freshhold-Monday-Morning.twb`, [screenshot](docs/screenshots/tableau.jpg) ([Tableau](#tableau)). Nice to have, not the proof of this bonus: IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`, [screenshot](docs/screenshots/bi-dashboard.jpg); the same dashboard rendered in a Streamlit app: `streamlit/` ([IRIS BI in Streamlit](#iris-bi-in-streamlit-community-idea-dpi-i-710)); Apache Superset connected to IRIS over SQL with a six-chart dashboard: `superset/` ([External BI](#external-bi-apache-superset)) | + |
+| Embedded Python | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](#architecture)) | + |
+| Docker Container Usage | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` | + |
+| IPM Package Deployment | `module.xml` 1.3.0, install verified on the SCO image ([IPM install](#ipm-install)) | + |
+| Online Demo | [https://freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html) on InterSystems Developer Cloud, sign in as `sam` / `sam` (limited demo account, data reset daily; see [Public demo](#quick-start)) | + |
+| Implement an InterSystems Community Idea | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](#iris-bi-in-streamlit-community-idea-dpi-i-710)) | + |
+| Find a Bug in Supply Chain Orchestrator | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs; [#58](https://github.com/intersystems-community/sco-bug-reports/issues/58) the guide's example body of `resolvescenarioanalysis` (`scenarioAnalysisId`) is refused, the API reference spells the field `scenarioanalysisId`; [#59](https://github.com/intersystems-community/sco-bug-reports/issues/59) with a larger `Run Issue Analysis` pool one workflow choice closes other issues. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) | + |
+| Complete the Survey | Submitted by the author on 2026-12-07 | + |
+| First Article on Developer Community | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) | + |
+| Second Article on Developer Community | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) | + |
+| Video | [youtu.be/wcupGi1QFpc](https://youtu.be/wcupGi1QFpc), 3:55 | + |

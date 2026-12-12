@@ -1,0 +1,164 @@
+[
+{
+"uid": "CC-DP-01--WH",
+"productId": "CC-BSK-01",
+"locationId": "CC-WH",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 1200,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-01-RTM",
+"productId": "CC-BSK-01",
+"locationId": "CC-WH-RTM",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 1200,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-01-LYO",
+"productId": "CC-BSK-01",
+"locationId": "CC-WH-LYO",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 1200,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-02--WH",
+"productId": "CC-BSK-02",
+"locationId": "CC-WH",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 3600,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-02-RTM",
+"productId": "CC-BSK-02",
+"locationId": "CC-WH-RTM",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 1800,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-02-LYO",
+"productId": "CC-BSK-02",
+"locationId": "CC-WH-LYO",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 900,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-03--WH",
+"productId": "CC-BSK-03",
+"locationId": "CC-WH",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 3600,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-03-RTM",
+"productId": "CC-BSK-03",
+"locationId": "CC-WH-RTM",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 1800,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-03-LYO",
+"productId": "CC-BSK-03",
+"locationId": "CC-WH-LYO",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 900,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-04--WH",
+"productId": "CC-BSK-04",
+"locationId": "CC-WH",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 1200,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-04-RTM",
+"productId": "CC-BSK-04",
+"locationId": "CC-WH-RTM",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 900,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-04-LYO",
+"productId": "CC-BSK-04",
+"locationId": "CC-WH-LYO",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 1800,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-05--WH",
+"productId": "CC-BSK-05",
+"locationId": "CC-WH",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 1200,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-05-RTM",
+"productId": "CC-BSK-05",
+"locationId": "CC-WH-RTM",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 1800,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-05-LYO",
+"productId": "CC-BSK-05",
+"locationId": "CC-WH-LYO",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 600,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-06--WH",
+"productId": "CC-BSK-06",
+"locationId": "CC-WH",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 2400,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-06-RTM",
+"productId": "CC-BSK-06",
+"locationId": "CC-WH-RTM",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 900,
+"quantityUom": "each"
+},
+{
+"uid": "CC-DP-06-LYO",
+"productId": "CC-BSK-06",
+"locationId": "CC-WH-LYO",
+"startDate": "2026-12-03T12:00:00Z",
+"timeFrameDays": 30,
+"quantity": 1200,
+"quantityUom": "each"
+}
+]

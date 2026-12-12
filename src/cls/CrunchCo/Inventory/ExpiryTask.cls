@@ -6,7 +6,7 @@ Parameter TaskName = "CrunchCo expiry alert";
 
 Method OnTask() As %Status
 {
-    Try { Do ##class(CrunchCo.Inventory.ExpiryAlert).Run() } Catch e { Return e.AsStatus() }
+    Try { Do ##class(CrunchCo.Inventory.ExpiryAlert).Run(), ##class(CrunchCo.Inventory.LowStockAlert).Run(), ##class(CrunchCo.SAM.Sim).Sweep() } Catch e { Return e.AsStatus() }
     Quit $$$OK
 }
 

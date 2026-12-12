@@ -11,6 +11,7 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Routes>
 <Route Url="/warehouses" Method="GET" Call="CrunchCo.API.Warehouse:List"/>
 <Route Url="/suppliers" Method="GET" Call="CrunchCo.API.Warehouse:Suppliers"/>
+<Route Url="/shipments/in-transit" Method="GET" Call="CrunchCo.API.InTransit:List"/>
 <Route Url="/brief" Method="GET" Call="CrunchCo.API.Today:Brief"/>
 <Route Url="/kpis" Method="GET" Call="CrunchCo.API.Today:Kpis"/>
 <Route Url="/issues/:uid/analysis" Method="GET" Call="CrunchCo.API.Today:Analysis"/>

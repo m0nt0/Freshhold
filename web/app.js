@@ -69,8 +69,8 @@ $('#login').addEventListener('submit', (e) => {
 $('#signout').addEventListener('click', () => signOut(null));
 
 // ---- state (warehouse kept in the URL so reload and links keep the view) ----
-const st = { confirm: null, pending: {}, pick: {}, notice: '', wh: new URLSearchParams(location.search).get('wh') || 'ALL', zone: null, win: 30, open: false, q: '', tq: '', country: 'ALL', sort: 'urgency', dir: -1, allWh: false, allLots: false };
-const D = { opts: {}, whs: [], status: [], issues: [], lots: [], ship: {}, defs: {}, readings: {}, summary: null, sup: [], net: null, brief: null, kpis: null, err: {} };
+const st = { confirm: null, pending: {}, pick: {}, notice: '', wh: new URLSearchParams(location.search).get('wh') || 'ALL', zone: null, win: 30, open: false, q: '', tq: '', country: 'ALL', sort: 'urgency', dir: -1, allWh: false, allLots: false, allTransit: false };
+const D = { opts: {}, whs: [], status: [], issues: [], lots: [], ship: {}, defs: {}, readings: {}, summary: null, sup: [], net: null, brief: null, kpis: null, transit: [], err: {} };
 function setState(patch, refetch) {
   Object.assign(st, patch);
   if ('wh' in patch) {
@@ -115,12 +115,12 @@ async function loadShared() {
 async function loadView() {
   const q = st.wh === 'ALL' ? '' : '?warehouse=' + encodeURIComponent(st.wh);
   const zones = viewZones(true);
-  const [[summary, e1], [sup, e2], [rd, e3], [brief, e4], [kpis, e5]] = await Promise.all([
+  const [[summary, e1], [sup, e2], [rd, e3], [brief, e4], [kpis, e5], [transit, e6]] = await Promise.all([
     settle(get(API + '/inventory/expiry-summary' + q)), settle(get(API + '/suppliers' + q)),
     // shortcut: one readings call per zone in view; add a bulk readings route if the network grows past ~50 zones
     settle(Promise.all(zones.map((z) => get(API + '/humidity/readings?location=' + encodeURIComponent(z.locationId) + '&hours=24')))),
-    settle(get(API + '/brief' + q)), settle(get(API + '/kpis' + q))]);
-  Object.assign(D.err, { summary: e1, sup: e2, readings: e3, brief: e4, kpis: e5 });
+    settle(get(API + '/brief' + q)), settle(get(API + '/kpis' + q)), settle(get(API + '/shipments/in-transit' + q))]);
+  Object.assign(D.err, { summary: e1, sup: e2, readings: e3, brief: e4, kpis: e5, transit: e6 });
   if (brief) D.brief = brief;
   if (brief) { // SCO's options for the issues the cards act on (404 = not analysed yet)
     const ids = [...new Set(brief.actions.flatMap((a) => a.actions.map((x) => x.issueId)).filter(Boolean))];
@@ -128,6 +128,7 @@ async function loadView() {
     await Promise.all(ids.map((u) => get(API + '/issues/' + encodeURIComponent(u) + '/analysis').then((r) => { D.opts[u] = r; }, () => {})));
   }
   if (kpis) D.kpis = kpis;
+  if (transit) D.transit = transit;
   D.summary = summary; D.sup = sup || [];
   D.readings = {};
   if (rd) zones.forEach((z, k) => { D.readings[z.locationId] = rd[k].map((r) => r.relativeHumidity); });
@@ -219,6 +220,7 @@ function render() {
   section($('#humidity'), renderHumidity, D.err.status, D.err.readings);
   section($('#expiry'), renderLots, D.err.lots);
   section($('#issues'), renderIssues, D.err.issues, D.err.ship, D.err.status, D.err.lots);
+  section($('#transit'), renderTransit, D.err.transit);
   section($('#warehouses'), renderWarehouses, D.err.whs);
 }
 
@@ -267,11 +269,14 @@ const match = (w, q) => !q || (w.name + ' ' + w.city + ' ' + w.country).toLowerC
 const PRIO = { 'act-now': ['Act now', 'bad'], watch: ['Watch', 'warn'], ok: ['OK', 'ok'] };
 // SCO's action scenarios for the issue behind the card: name, cost, time; the recommended one stands out
 function optionList(a) {
-  const x = a.actions.find((y) => D.opts[y.issueId]), an = x && D.opts[x.issueId];
-  if (!an || !an.options.length) return null;
+  const xs = a.actions.filter((y) => D.opts[y.issueId]?.options.length);
+  return (a.area === 'stock' ? xs : xs.slice(0, 1)).map((x) => optionsOf(a, x));  // low stock: each product is its own decision
+}
+function optionsOf(a, x) {
+  const an = D.opts[x.issueId];
   const cur = D.brief.lateOrders.currency, unit = a.area === 'humidity' ? ' h to the damp spell' : ' days';
   // only a reorder is money to spend; the other amounts are stock lost, stock at risk, or store orders left waiting
-  const what = (o) => a.area === 'expiry' ? 'value lost ' : a.area === 'humidity' ? 'value at risk ' : o.number === 1 ? 'orders waiting ' : 'cost ';
+  const what = (o) => a.area === 'expiry' ? 'value lost ' : a.area === 'humidity' ? 'value at risk ' : o.number === 1 && a.area !== 'stock' ? 'orders waiting ' : 'cost ';
   return h('div', { class: 'opts' }, h('small', null, 'Options from SCO' + (a.actions.length > 1 && x.target ? ' for ' + x.target : '')), h('ul', null, an.options.map((o) => h('li', { class: o.recommended ? 'rec' : '' },
     an.analysisStatus === 'workflow' ? h('label', null, h('input', { type: 'radio', name: 'opt-' + x.issueId, checked: chosen(x.issueId) === o, disabled: o.description.startsWith('Not feasible'), onchange: () => { st.pick[x.issueId] = o.number; if (st.confirm) render(); } }), h('b', null, o.number + '. ' + o.name)) : h('b', null, o.number + '. ' + o.name), o.recommended ? h('span', { class: 'badge b-ok' }, 'Recommended') : null,
     a.area === 'humidity' && an.urgency >= 4 && o.recommended ? h('span', { class: 'badge b-bad' }, 'Urgent') : null,
@@ -542,6 +547,41 @@ function humCell(w) {
   if (fl) return h('span', { class: 'badge b-' + (f.state === 'alert' ? 'bad' : 'warn'), title: f.openIssueId ? 'Issue open' : null }, fl + (f.openIssueId ? ', issue open' : ''));
   return h('span', { class: 'badge b-ok' }, w.zones || f ? 'All OK' : 'No data');
 }
+// In transit: the map only projects the points the data holds (no tiles, no library); km are straight-line from the last known position
+function renderTransit() {
+  const T = D.transit, el = $('#transit'), late = T.filter((x) => x.late).length, W = 600, H = 300, P = 24;
+  el.querySelector('.sub').textContent = (curWh() ? curWh().name : 'All warehouses') + ' \u00b7 ' + T.length + ' supplier shipment' + (T.length === 1 ? '' : 's') + ' on the way, ' + late + ' late';
+  const pts = T.flatMap((x) => [x.latestCoordinate, x.destination]).filter(Boolean), map = $('#transit-map');
+  map.hidden = $('#transit-legend').hidden = !pts.length;
+  if (pts.length) {
+    const la = pts.map((p) => p.latitude), lo = pts.map((p) => p.longitude), cy = (Math.min(...la) + Math.max(...la)) / 2, cx = (Math.min(...lo) + Math.max(...lo)) / 2, kx = Math.cos(cy * Math.PI / 180);
+    const dx = (Math.max(...lo) - Math.min(...lo)) * kx, dy = Math.max(...la) - Math.min(...la);
+    const k = Math.min((W - 2 * P) / (dx || 1e-9), (H - 2 * P) / (dy || 1e-9), 1e6);
+    const X = (p) => (W / 2 + (p.longitude - cx) * kx * k).toFixed(1), Y = (p) => (H / 2 - (p.latitude - cy) * k).toFixed(1);
+    const dests = new Map(T.filter((x) => x.destination).map((x) => [x.warehouseId, x]));
+    map.replaceChildren(
+      ...[...T].reverse().filter((x) => x.latestCoordinate && x.destination).map((x) => s('line', { x1: X(x.latestCoordinate), y1: Y(x.latestCoordinate), x2: X(x.destination), y2: Y(x.destination), class: x.late ? 'late' : 'ok' })),
+      ...[...T].reverse().filter((x) => x.latestCoordinate).map((x) => s('circle', { cx: X(x.latestCoordinate), cy: Y(x.latestCoordinate), r: 4.5, class: x.late ? 'late' : 'ok' },
+        s('title', null, x.supplier + (x.kmLeft == null ? '' : ' \u00b7 ' + n0(Math.round(x.kmLeft)) + ' km left') + (x.late ? ' \u00b7 late' : '')))),
+      ...[...dests.values()].map((x) => s('rect', { x: +X(x.destination) - 6, y: +Y(x.destination) - 6, width: 12, height: 12, rx: 3, class: 'wh' }, s('title', null, x.warehouse))),
+      // names on the outer side, so warehouses close to each other do not write over one another
+      ...[...dests.values()].map((x) => { const cx = +X(x.destination), left = cx > W - 110 || (dests.size > 1 && cx < [...dests.values()].reduce((m, y) => m + +X(y.destination), 0) / dests.size);
+        return s('text', { x: +X(x.destination) + (left ? -11 : 11), y: +Y(x.destination) + 4, 'text-anchor': left ? 'end' : 'start' }, x.warehouse); }));
+    map.setAttribute('aria-label', 'Map of ' + T.filter((x) => x.latestCoordinate).length + ' shipment positions and their warehouse, ' + late + ' late');
+    $('#transit-legend').replaceChildren(...[['Warehouse', 'var(--accent)'], ['On the way', 'var(--chart)'], ['Late', 'var(--bad)']].map(([t, c]) => h('span', null, h('i', { style: 'background:' + c }), t)));
+  }
+  const rows = st.allTransit ? T : T.slice(0, 10);
+  el.querySelector('tbody').replaceChildren(...rows.map((x) => h('tr', null, h('th', { scope: 'row' }, x.supplier, h('small', null, 'to ' + x.warehouse)),
+    h('td', null, x.transportMode || h('span', { class: 'muted' }, 'mode not in the data')),
+    h('td', null, x.kmLeft == null ? h('span', { class: 'muted' }, 'position not in the data') : h('div', { class: 'bar' }, h('div', null, h('i', { style: 'width:' + (x.kmTotal ? Math.round(Math.min(1, Math.max(0, 1 - x.kmLeft / x.kmTotal)) * 100) : 0) + '%;background:var(--chart)' })),
+      h('b', null, n0(Math.round(x.kmLeft)) + ' km')), x.nearlyThere ? h('small', { class: 'c-ok' }, 'nearly there') : null),
+    h('td', null, x.promised ? dMon(x.promised) : '\u2013', x.late ? h('small', { class: 'c-bad' }, x.daysLate > 0 ? x.daysLate + ' d late' : 'late today') : null),
+    h('td', null, x.components.map((c) => c.name + ' ' + n0(Math.round(c.quantity))).join(', ')))));
+  el.querySelector('.empty').hidden = T.length > 0;
+  const more = $('#transit-more'); more.hidden = T.length <= 10; more.textContent = st.allTransit ? 'Show fewer' : 'Show all ' + T.length;
+}
+$('#transit-more').addEventListener('click', () => setState({ allTransit: !st.allTransit }));
+
 function renderWarehouses() {
   const el = $('#warehouses'), LIMIT = 10, tq = st.tq.trim().toLowerCase(), key = KEY[st.sort];
   $('#countries').replaceChildren(...['ALL', ...new Set(D.whs.map((w) => w.country).sort())].map((c) =>
@@ -586,7 +626,7 @@ $('#theme').addEventListener('click', () => {
 applyTheme();
 
 // sidebar: in-page links, the one for the section in view is marked current
-const NAV = [['today', 'Today', I.bell], ['overview', 'Overview', I.grid], ['orders', 'Store orders', I.box], ['suppliers', 'Suppliers', I.truck], ['humidity', 'Humidity', I.drop], ['expiry', 'Expiry', I.clock], ['issues', 'Issues', I.bell], ['warehouses', 'Warehouses', I.home]];
+const NAV = [['today', 'Today', I.bell], ['overview', 'Overview', I.grid], ['orders', 'Store orders', I.box], ['suppliers', 'Suppliers', I.truck], ['humidity', 'Humidity', I.drop], ['expiry', 'Expiry', I.clock], ['issues', 'Issues', I.bell], ['transit', 'In transit', I.truck], ['warehouses', 'Warehouses', I.home]];
 $('#nav').replaceChildren(...NAV.map(([id, label, ic]) => h('li', null, h('a', { href: '#' + id, 'data-id': id }, h('span', { class: 'ic' }, icon(ic, 15)), label))));
 function markNav(id) { for (const a of document.querySelectorAll('#nav a')) a.setAttribute('aria-current', String(a.dataset.id === id)); }
 // current = the lowest section whose top has passed the top area (first card of a row wins a tie);

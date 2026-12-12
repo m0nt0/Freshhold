@@ -97,7 +97,7 @@ Method TestFilterConsistency()
 
 Method TestBadWarehouse()
 {
-    For p="inventory/next-expiring","inventory/expiry-summary","humidity/status","suppliers" {
+    For p="inventory/next-expiring","inventory/expiry-summary","humidity/status","suppliers","shipments/in-transit" {
         Do $$$AssertEquals(..Get(p_"?warehouse=NOPE",.j),404,p_" unknown warehouse -> 404")
         Do $$$AssertTrue(j.%IsDefined("error"),p_" error body")
         // a location that is not a warehouse (demo zone, official customer site)

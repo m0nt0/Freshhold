@@ -128,6 +128,20 @@
     </div>
   </section>
 
+  <section class="card" id="transit" aria-label="In transit">
+    <div class="head"><div><h2>In transit</h2><p class="sub"></p></div><p class="sub">Last known position in the data, straight-line km</p></div>
+    <p class="error" role="alert" hidden></p>
+    <svg id="transit-map" viewBox="0 0 600 300" role="img"></svg>
+    <div class="legend" id="transit-legend"></div>
+    <div class="scroll"><table>
+      <caption class="sr">Supplier shipments on the way: late first, then fewest km left</caption>
+      <thead><tr><th scope="col">Supplier</th><th scope="col">Mode</th><th scope="col">Left</th><th scope="col">Promised</th><th scope="col">Carries</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="empty" hidden>No shipment is on the way.</p>
+    <button type="button" class="btn more" id="transit-more" hidden></button>
+  </section>
+
   <section class="card" id="warehouses">
     <div class="head"><div><h2>Warehouses</h2><p class="sub" id="wh-sub"></p></div><p class="sub">Late rate, delay and fill rate from the SCO KPI framework</p></div>
     <p class="error" role="alert" hidden></p>

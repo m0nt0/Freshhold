@@ -120,7 +120,7 @@ input::placeholder{color:var(--muted)}
 .bar-labels{display:flex;gap:10px}.bar-labels span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
 
 /* tables */
-.scroll{overflow-x:auto;margin-top:14px}
+.scroll{position:relative;overflow-x:auto;margin-top:14px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 #suppliers table{min-width:460px}#expiry table{min-width:520px}table.wh{min-width:880px}
 thead th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:8px;font-weight:600}
@@ -211,3 +211,11 @@ main section,main .card{scroll-margin-top:20px}
 #login .brand{flex-direction:column;align-items:center;text-align:center}
 #login .brand b{font-size:20px}
 .abtn{display:inline-flex;align-items:center;gap:6px}.abtn small{color:var(--muted,#6b7280)}
+
+/* in transit */
+#transit-map{display:block;width:100%;max-height:340px;margin-top:14px}
+#transit-map line{stroke-width:1.5;stroke-linecap:round}#transit-map line.ok{stroke:var(--chart);opacity:.45}#transit-map line.late{stroke:var(--bad);opacity:.7}
+#transit-map circle.ok{fill:var(--chart)}#transit-map circle.late{fill:var(--bad)}#transit-map rect.wh{fill:var(--accent)}#transit-map text{fill:var(--fg);font-size:11px;font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+#transit-legend{margin-top:8px}
+#transit table{min-width:560px}#transit td small,#transit th small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+#transit .bar b{width:76px}

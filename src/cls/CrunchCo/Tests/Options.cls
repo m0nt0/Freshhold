@@ -31,6 +31,14 @@ Method TestHumidity()
     Do $$$AssertEquals(..Rec(..Compute(d)),1,"still move the lots")
 }
 
+Method TestHumidityNothingSensitive()
+{
+    Set o = ..Compute({"kind":"humidity","where":"Dock","peak":99,"limit":85,"hours":6,"currency":"EUR","items":[]})
+    Do $$$AssertEquals(+o.options.%Get(0).recommended,0,"nothing to move, so moving is not recommended")
+    Do $$$AssertTrue(o.options.%Get(0).description["Not feasible","and says it is not feasible")
+    Do $$$AssertEquals(+o.options.%Get(1).recommended,1,"doing nothing is")
+}
+
 Method TestHumidityNoCost()
 {
     Set o = ..Compute({"kind":"humidity","where":"Dock","peak":82,"limit":65,"hours":0,"currency":"","items":[["Cookies",100,null]]})

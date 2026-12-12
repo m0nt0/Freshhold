@@ -8,7 +8,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-14T03:29:42Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 186.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-002-L1",
@@ -19,7 +21,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-14T11:58:07Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 180.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-003-L1",
@@ -30,7 +34,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-20T18:22:05Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1951.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-003-L2",
@@ -41,7 +47,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-20T18:22:05Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1992.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-003-L3",
@@ -52,7 +60,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-20T18:22:05Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 5370.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-004-L1",
@@ -63,7 +73,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-14T22:20:43Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 959.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-004-L2",
@@ -74,7 +86,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-14T22:20:43Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 760.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-004-L3",
@@ -85,7 +99,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-14T22:20:43Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 433.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-005-L1",
@@ -96,7 +112,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-15T17:11:09Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 959.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-005-L2",
@@ -107,7 +125,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-15T17:11:09Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 504.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-006-L1",
@@ -118,7 +138,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-22T20:21:09Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1756.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-006-L2",
@@ -129,7 +151,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-22T20:21:09Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 459.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-006-L3",
@@ -140,7 +164,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-22T20:21:09Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1234.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-007-L1",
@@ -151,7 +177,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-19T13:13:40Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 396.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-008-L1",
@@ -162,7 +190,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-18T06:30:33Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1352.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-008-L2",
@@ -173,7 +203,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-18T06:30:33Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2178.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-008-L3",
@@ -184,7 +216,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-18T06:30:33Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1640.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-009-L1",
@@ -195,7 +229,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-19T04:49:35Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 615.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-010-L1",
@@ -206,7 +242,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-21T15:00:06Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1101.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-010-L2",
@@ -217,7 +255,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-21T15:00:06Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2858.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-011-L1",
@@ -228,7 +268,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-22T12:38:16Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2976.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-011-L2",
@@ -239,7 +281,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-22T12:38:16Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1035.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-011-L3",
@@ -250,7 +294,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-22T12:38:16Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3078.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-012-L1",
@@ -261,7 +307,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-22T03:34:23Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 622.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-013-L1",
@@ -272,7 +320,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-29T20:19:19Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1231.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-013-L2",
@@ -283,7 +333,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-29T20:19:19Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 435.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-013-L3",
@@ -294,7 +346,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-29T20:19:19Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 474.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-014-L1",
@@ -305,7 +359,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-25T04:13:32Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 780.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-014-L2",
@@ -316,7 +372,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-25T04:13:32Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1172.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-014-L3",
@@ -327,7 +385,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-25T04:13:32Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 121.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-015-L1",
@@ -338,7 +398,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-26T01:37:21Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 266.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-015-L2",
@@ -349,7 +411,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-26T01:37:21Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 797.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-016-L1",
@@ -360,7 +424,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-02T15:38:59Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2734.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-016-L2",
@@ -371,7 +437,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-02T15:38:59Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1633.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-017-L1",
@@ -382,7 +450,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-28T14:49:54Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3322.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-018-L1",
@@ -393,7 +463,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-27T00:43:35Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 133.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-018-L2",
@@ -404,7 +476,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-27T00:43:35Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 3882.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-019-L1",
@@ -415,7 +489,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-02T07:03:31Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 4986.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-019-L2",
@@ -426,7 +502,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-02T07:03:31Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1023.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-019-L3",
@@ -437,7 +515,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-02T07:03:31Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 4293.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-020-L1",
@@ -448,7 +528,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-30T16:26:30Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1174.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-020-L2",
@@ -459,7 +541,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-06-30T16:26:30Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 465.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-021-L1",
@@ -470,7 +554,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-01T17:50:25Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 130.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-021-L2",
@@ -481,7 +567,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-01T17:50:25Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 690.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-021-L3",
@@ -492,7 +580,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-01T17:50:25Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 946.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-022-L1",
@@ -503,7 +593,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-08T06:00:49Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1380.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-022-L2",
@@ -514,7 +606,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-08T06:00:49Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2225.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-023-L1",
@@ -525,7 +619,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-01T15:27:16Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1101.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-023-L2",
@@ -536,7 +632,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-01T15:27:16Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 532.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-023-L3",
@@ -547,7 +645,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-01T15:27:16Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 973.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-024-L1",
@@ -558,7 +658,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-08T22:59:56Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 797.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-025-L1",
@@ -569,7 +671,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-10T02:14:35Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 416.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-026-L1",
@@ -580,7 +684,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-06T01:34:02Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 357.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-027-L1",
@@ -591,7 +697,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-05T02:34:38Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 133.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-027-L2",
@@ -602,7 +710,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-05T02:34:38Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1552.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-027-L3",
@@ -613,7 +723,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-05T02:34:38Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 797.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-028-L1",
@@ -624,7 +736,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-13T03:28:56Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1152.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-028-L2",
@@ -635,7 +749,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-13T03:28:56Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 3079.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-028-L3",
@@ -646,7 +762,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-13T03:28:56Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1720.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-029-L1",
@@ -657,7 +775,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-09T08:47:06Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1102.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-030-L1",
@@ -668,7 +788,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-12T00:33:20Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 162.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-031-L1",
@@ -679,7 +801,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-10T07:00:07Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 414.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-032-L1",
@@ -690,7 +814,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-11T15:41:16Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 493.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-032-L2",
@@ -701,7 +827,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-11T15:41:16Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 4390.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-032-L3",
@@ -712,7 +840,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-11T15:41:16Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2204.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-033-L1",
@@ -723,7 +853,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-10T07:02:48Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 138.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-033-L2",
@@ -734,7 +866,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-10T07:02:48Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 4450.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-034-L1",
@@ -745,7 +879,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-11T07:23:34Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1302.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-034-L2",
@@ -756,7 +892,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-11T07:23:34Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1539.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-035-L1",
@@ -767,7 +905,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-19T10:59:43Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 5366.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-036-L1",
@@ -778,7 +918,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-17T08:50:34Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1392.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-036-L2",
@@ -789,7 +931,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-17T08:50:34Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1210.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-037-L1",
@@ -800,7 +944,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-16T04:44:11Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3513.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-037-L2",
@@ -811,7 +957,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-16T04:44:11Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 661.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-038-L1",
@@ -822,7 +970,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-22T11:08:43Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 162.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-038-L2",
@@ -833,7 +983,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-22T11:08:43Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1144.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-038-L3",
@@ -844,7 +996,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-22T11:08:43Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 409.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-039-L1",
@@ -855,7 +1009,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-19T21:26:30Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 478.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-039-L2",
@@ -866,7 +1022,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-19T21:26:30Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3604.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-040-L1",
@@ -877,7 +1035,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-21T02:48:10Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1733.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-040-L2",
@@ -888,7 +1048,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-21T02:48:10Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 890.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-041-L1",
@@ -899,7 +1061,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-22T05:24:59Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3994.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-041-L2",
@@ -910,7 +1074,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-22T05:24:59Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2889.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-041-L3",
@@ -921,7 +1087,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-22T05:24:59Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 389.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-042-L1",
@@ -932,7 +1100,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-18T04:00:52Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 4508.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-043-L1",
@@ -943,7 +1113,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-19T23:37:09Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 4480.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-043-L2",
@@ -954,7 +1126,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-19T23:37:09Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2225.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-044-L1",
@@ -965,7 +1139,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-20T21:28:15Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 329.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-044-L2",
@@ -976,7 +1152,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-20T21:28:15Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1653.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-044-L3",
@@ -987,7 +1165,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-20T21:28:15Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 443.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-045-L1",
@@ -998,7 +1178,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-25T16:24:35Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 363.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-046-L1",
@@ -1009,7 +1191,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-24T05:47:47Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 501.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-047-L1",
@@ -1020,7 +1204,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-30T03:19:08Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2588.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-047-L2",
@@ -1031,7 +1217,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-30T03:19:08Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 345.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-047-L3",
@@ -1042,7 +1230,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-30T03:19:08Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1594.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-048-L1",
@@ -1053,7 +1243,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-24T15:34:45Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3559.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-048-L2",
@@ -1064,7 +1256,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-24T15:34:45Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1231.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-048-L3",
@@ -1075,7 +1269,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-24T15:34:45Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2580.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-049-L1",
@@ -1086,7 +1282,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-28T10:32:33Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 2315.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-049-L2",
@@ -1097,7 +1295,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-28T10:32:33Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1758.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-049-L3",
@@ -1108,7 +1308,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-28T10:32:33Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 996.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-050-L1",
@@ -1119,7 +1321,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-29T22:29:03Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1037.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-050-L2",
@@ -1130,7 +1334,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-29T22:29:03Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 676.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-050-L3",
@@ -1141,7 +1347,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-29T22:29:03Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1392.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-051-L1",
@@ -1152,7 +1360,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-28T23:06:52Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2784.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-051-L2",
@@ -1163,7 +1373,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-28T23:06:52Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 926.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-051-L3",
@@ -1174,7 +1386,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-07-28T23:06:52Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 622.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-052-L1",
@@ -1185,7 +1399,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-04T06:21:46Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 5854.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-053-L1",
@@ -1196,7 +1412,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-04T14:13:41Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1890.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-053-L2",
@@ -1207,7 +1425,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-04T14:13:41Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 217.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-054-L1",
@@ -1218,7 +1438,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-02T12:38:34Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1102.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-054-L2",
@@ -1229,7 +1451,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-02T12:38:34Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1756.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-054-L3",
@@ -1240,7 +1464,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-02T12:38:34Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 3445.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-055-L1",
@@ -1251,7 +1477,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-06T02:31:46Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 797.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-055-L2",
@@ -1262,7 +1490,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-06T02:31:46Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 5176.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-056-L1",
@@ -1273,7 +1503,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-03T22:50:39Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 451.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-057-L1",
@@ -1284,7 +1516,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-01T09:45:37Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 5974.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-057-L2",
@@ -1295,7 +1529,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-01T09:45:37Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 414.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-058-L1",
@@ -1306,7 +1542,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-01T13:18:02Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2774.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-058-L2",
@@ -1317,7 +1555,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-01T13:18:02Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1650.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-058-L3",
@@ -1328,7 +1568,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-01T13:18:02Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 394.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-059-L1",
@@ -1339,7 +1581,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-07T15:41:46Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1234.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-060-L1",
@@ -1350,7 +1594,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-11T09:19:13Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1194.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-060-L2",
@@ -1361,7 +1607,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-11T09:19:13Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1574.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-061-L1",
@@ -1372,7 +1620,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-08T07:25:34Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1756.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-062-L1",
@@ -1383,7 +1633,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-09T12:15:55Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 318.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-062-L2",
@@ -1394,7 +1646,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-09T12:15:55Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 390.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-063-L1",
@@ -1405,7 +1659,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-11T00:40:24Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1195.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-063-L2",
@@ -1416,7 +1672,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-11T00:40:24Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 690.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-063-L3",
@@ -1427,7 +1685,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-11T00:40:24Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2683.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-064-L1",
@@ -1438,7 +1698,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-11T13:43:19Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1574.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-064-L2",
@@ -1449,7 +1711,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-11T13:43:19Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2889.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-065-L1",
@@ -1460,7 +1724,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-12T02:31:25Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1341.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-065-L2",
@@ -1471,7 +1737,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-12T02:31:25Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1155.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-066-L1",
@@ -1482,7 +1750,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-12T21:21:23Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1561.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-067-L1",
@@ -1493,7 +1763,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-17T01:27:07Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 825.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-068-L1",
@@ -1504,7 +1776,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-10T18:14:01Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1035.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-068-L2",
@@ -1515,7 +1789,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-10T18:14:01Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 130.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-069-L1",
@@ -1526,7 +1802,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-14T11:00:47Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 451.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-069-L2",
@@ -1537,7 +1815,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-14T11:00:47Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1951.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-069-L3",
@@ -1548,7 +1828,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-14T11:00:47Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1758.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-070-L1",
@@ -1559,7 +1841,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-15T02:11:07Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 124.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-070-L2",
@@ -1570,7 +1854,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-15T02:11:07Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 159.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-071-L1",
@@ -1581,7 +1867,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-14T06:47:59Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3834.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-072-L1",
@@ -1592,7 +1880,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-18T16:31:36Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3834.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-073-L1",
@@ -1603,7 +1893,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-18T04:33:42Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 804.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-073-L2",
@@ -1614,7 +1906,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-18T04:33:42Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1946.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-073-L3",
@@ -1625,7 +1919,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-18T04:33:42Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 524.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-074-L1",
@@ -1636,7 +1932,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-16T13:02:29Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1037.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-074-L2",
@@ -1647,7 +1945,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-16T13:02:29Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 90.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-074-L3",
@@ -1658,7 +1958,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-16T13:02:29Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2180.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-075-L1",
@@ -1669,7 +1971,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-24T02:56:01Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 581.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-075-L2",
@@ -1680,7 +1984,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-24T02:56:01Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 3445.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-076-L1",
@@ -1691,7 +1997,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-22T06:51:29Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1302.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-077-L1",
@@ -1702,7 +2010,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-26T08:16:41Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1065.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-077-L2",
@@ -1713,7 +2023,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-26T08:16:41Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 5010.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-078-L1",
@@ -1724,7 +2036,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-19T19:42:58Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 138.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-079-L1",
@@ -1735,7 +2049,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-20T13:19:03Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 478.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-079-L2",
@@ -1746,7 +2062,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-20T13:19:03Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1970.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-079-L3",
@@ -1757,7 +2075,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-20T13:19:03Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 4344.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-080-L1",
@@ -1768,7 +2088,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-23T21:57:37Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 3547.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-081-L1",
@@ -1779,7 +2101,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-22T16:13:17Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1423.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-081-L2",
@@ -1790,7 +2114,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-22T16:13:17Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1231.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-082-L1",
@@ -1801,7 +2127,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-31T07:27:12Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 3940.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-083-L1",
@@ -1812,7 +2140,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-28T18:01:06Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3834.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-084-L1",
@@ -1823,7 +2153,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-01T16:16:10Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 482.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-084-L2",
@@ -1834,7 +2166,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-01T16:16:10Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 536.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-085-L1",
@@ -1845,7 +2179,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-26T09:45:12Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 414.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-086-L1",
@@ -1856,7 +2192,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-31T01:35:01Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 710.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-086-L2",
@@ -1867,7 +2205,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-08-31T01:35:01Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 5112.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-087-L1",
@@ -1878,7 +2218,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-04T19:52:12Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 849.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-087-L2",
@@ -1889,7 +2231,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-04T19:52:12Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1303.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-088-L1",
@@ -1900,7 +2244,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-02T08:04:30Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 3882.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-089-L1",
@@ -1911,7 +2257,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-03T03:18:05Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 5366.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-090-L1",
@@ -1922,7 +2270,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-03T11:39:28Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1533.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-091-L1",
@@ -1933,7 +2283,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-02T16:45:17Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 5974.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-091-L2",
@@ -1944,7 +2296,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-02T16:45:17Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 3994.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-092-L1",
@@ -1955,7 +2309,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-03T07:51:29Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1035.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-092-L2",
@@ -1966,7 +2322,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-03T07:51:29Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 429.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-092-L3",
@@ -1977,7 +2335,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-03T07:51:29Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 133.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-093-L1",
@@ -1988,7 +2348,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-10T04:21:30Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 399.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-093-L2",
@@ -1999,7 +2361,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-10T04:21:30Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1195.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-093-L3",
@@ -2010,7 +2374,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-10T04:21:30Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 357.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-094-L1",
@@ -2021,7 +2387,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-05T04:13:21Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2308.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-094-L2",
@@ -2032,7 +2400,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-05T04:13:21Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 429.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-095-L1",
@@ -2043,7 +2413,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-04T11:35:22Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 394.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-095-L2",
@@ -2054,7 +2426,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-04T11:35:22Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 478.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-096-L1",
@@ -2065,7 +2439,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-09T13:59:57Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 414.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-096-L2",
@@ -2076,7 +2452,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-09T13:59:57Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 5248.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-096-L3",
@@ -2087,7 +2465,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-09T13:59:57Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1155.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-097-L1",
@@ -2098,7 +2478,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-10T00:05:43Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1446.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-098-L1",
@@ -2109,7 +2491,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-09T12:35:30Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 902.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-098-L2",
@@ -2120,7 +2504,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-09T12:35:30Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 4027.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-098-L3",
@@ -2131,7 +2517,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-09T12:35:30Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1037.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-099-L1",
@@ -2142,7 +2530,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-14T18:50:51Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 4450.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-099-L2",
@@ -2153,7 +2543,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-14T18:50:51Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1065.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-099-L3",
@@ -2164,7 +2556,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-14T18:50:51Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 857.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-100-L1",
@@ -2175,7 +2569,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-12T13:42:16Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1392.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-100-L2",
@@ -2186,7 +2582,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-12T13:42:16Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2180.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-101-L1",
@@ -2197,7 +2595,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-13T14:46:11Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2046.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-101-L2",
@@ -2208,7 +2608,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-13T14:46:11Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 501.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-102-L1",
@@ -2219,7 +2621,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-12T19:03:10Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1341.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-102-L2",
@@ -2230,7 +2634,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-12T19:03:10Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1459.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-103-L1",
@@ -2241,7 +2647,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-13T02:19:53Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 159.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-103-L2",
@@ -2252,7 +2660,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-13T02:19:53Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1038.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-103-L3",
@@ -2263,7 +2673,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-13T02:19:53Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1246.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-104-L1",
@@ -2274,7 +2686,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-15T01:20:38Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 867.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-104-L2",
@@ -2285,7 +2699,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-15T01:20:38Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 371.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-104-L3",
@@ -2296,7 +2712,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-15T01:20:38Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2192.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-105-L1",
@@ -2307,7 +2725,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-13T17:53:33Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1533.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-106-L1",
@@ -2318,7 +2738,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-16T12:13:35Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 797.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-106-L2",
@@ -2329,7 +2751,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-16T12:13:35Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 394.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-106-L3",
@@ -2340,7 +2764,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-16T12:13:35Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 603.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-107-L1",
@@ -2351,7 +2777,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-19T12:19:29Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1906.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-107-L2",
@@ -2362,7 +2790,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-19T12:19:29Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 760.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-107-L3",
@@ -2373,7 +2803,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-19T12:19:29Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 479.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-108-L1",
@@ -2384,7 +2816,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-16T15:18:44Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1534.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-108-L2",
@@ -2395,7 +2829,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-16T15:18:44Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 355.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-109-L1",
@@ -2406,7 +2842,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-21T09:56:00Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1776.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-109-L2",
@@ -2417,7 +2855,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-21T09:56:00Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 324.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-110-L1",
@@ -2428,7 +2868,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-21T21:35:01Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2926.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-111-L1",
@@ -2439,7 +2881,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-18T17:54:31Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1065.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-111-L2",
@@ -2450,7 +2894,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-18T17:54:31Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 414.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-112-L1",
@@ -2461,7 +2907,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-23T12:50:36Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1303.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-113-L1",
@@ -2472,7 +2920,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-27T06:19:58Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 804.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-114-L1",
@@ -2483,7 +2933,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-25T07:16:39Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 2930.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-114-L2",
@@ -2494,7 +2946,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-25T07:16:39Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 270.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-114-L3",
@@ -2505,7 +2959,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-25T07:16:39Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 199.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-115-L1",
@@ -2516,7 +2972,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-22T08:25:22Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 5326.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-115-L2",
@@ -2527,7 +2985,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-22T08:25:22Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2225.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-115-L3",
@@ -2538,7 +2998,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-22T08:25:22Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 571.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-116-L1",
@@ -2549,7 +3011,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-23T12:51:22Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 3757.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-116-L2",
@@ -2560,7 +3024,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-23T12:51:22Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 613.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-117-L1",
@@ -2571,7 +3037,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-25T18:33:04Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2225.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-118-L1",
@@ -2582,7 +3050,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-26T23:58:56Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2774.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-119-L1",
@@ -2593,7 +3063,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-25T22:10:59Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 4630.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-119-L2",
@@ -2604,7 +3076,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-25T22:10:59Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 556.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-119-L3",
@@ -2615,7 +3089,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-25T22:10:59Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 676.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-120-L1",
@@ -2626,7 +3102,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-03T17:58:23Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 293.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-121-L1",
@@ -2637,7 +3115,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-02T01:15:22Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 571.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-122-L1",
@@ -2648,7 +3128,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-29T02:35:45Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 3079.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-122-L2",
@@ -2659,7 +3141,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-29T02:35:45Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 450.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-122-L3",
@@ -2670,7 +3154,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-29T02:35:45Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 5468.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-123-L1",
@@ -2681,7 +3167,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-29T09:34:22Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 416.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-123-L2",
@@ -2692,7 +3180,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-09-29T09:34:22Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3440.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-124-L1",
@@ -2703,7 +3193,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-03T03:02:55Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 2082.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-124-L2",
@@ -2714,7 +3206,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-03T03:02:55Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1542.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-125-L1",
@@ -2725,7 +3219,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-05T00:59:27Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 165.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-125-L2",
@@ -2736,7 +3232,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-05T00:59:27Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 360.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-126-L1",
@@ -2747,7 +3245,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-06T16:02:29Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2297.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-127-L1",
@@ -2758,7 +3258,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-10T05:37:47Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1216.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-127-L2",
@@ -2769,7 +3271,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-10T05:37:47Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 277.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-127-L3",
@@ -2780,7 +3284,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-10T05:37:47Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1534.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-128-L1",
@@ -2791,7 +3297,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-04T12:20:31Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 199.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-128-L2",
@@ -2802,7 +3310,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-04T12:20:31Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 2926.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-128-L3",
@@ -2813,7 +3323,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-04T12:20:31Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1611.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-129-L1",
@@ -2824,7 +3336,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-09T00:31:39Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1859.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-129-L2",
@@ -2835,7 +3349,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-09T00:31:39Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1140.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-129-L3",
@@ -2846,7 +3362,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-09T00:31:39Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1513.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-130-L1",
@@ -2857,7 +3375,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-05T17:56:27Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 308.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-130-L2",
@@ -2868,7 +3388,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-05T17:56:27Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1216.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-130-L3",
@@ -2879,7 +3401,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-05T17:56:27Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1534.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-131-L1",
@@ -2890,7 +3414,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-10T08:13:30Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 360.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-131-L2",
@@ -2901,7 +3427,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-10T08:13:30Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2774.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-131-L3",
@@ -2912,7 +3440,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-10T08:13:30Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1132.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-132-L1",
@@ -2923,7 +3453,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-09T15:16:27Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 4594.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-132-L2",
@@ -2934,7 +3466,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-09T15:16:27Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1957.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-133-L1",
@@ -2945,7 +3479,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-11T05:26:32Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 4106.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-133-L2",
@@ -2956,7 +3492,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-11T05:26:32Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 4320.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-134-L1",
@@ -2967,7 +3505,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-11T07:51:08Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1392.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-134-L2",
@@ -2978,7 +3518,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-11T07:51:08Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 180.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-135-L1",
@@ -2989,7 +3531,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-17T09:17:21Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1035.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-135-L2",
@@ -3000,7 +3544,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-17T09:17:21Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 3578.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-135-L3",
@@ -3011,7 +3557,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-17T09:17:21Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 429.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-136-L1",
@@ -3022,7 +3570,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-18T09:05:34Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 208.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-137-L1",
@@ -3033,7 +3583,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-16T06:17:14Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1609.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-138-L1",
@@ -3044,7 +3596,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-15T12:54:19Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 189.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-139-L1",
@@ -3055,7 +3609,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-15T22:35:00Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 5176.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-140-L1",
@@ -3066,7 +3622,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-18T23:56:28Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 4630.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-141-L1",
@@ -3077,7 +3635,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-22T12:04:56Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1951.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-142-L1",
@@ -3088,7 +3648,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-20T12:33:29Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1195.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-142-L2",
@@ -3099,7 +3661,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-20T12:33:29Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 615.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-143-L1",
@@ -3110,7 +3674,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-21T23:39:06Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 4986.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-143-L2",
@@ -3121,7 +3687,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-21T23:39:06Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1533.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-143-L3",
@@ -3132,7 +3700,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-21T23:39:06Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 774.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-144-L1",
@@ -3143,7 +3713,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-22T00:57:08Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 519.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-145-L1",
@@ -3154,7 +3726,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-23T10:11:39Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 4508.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-145-L2",
@@ -3165,7 +3739,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-23T10:11:39Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 949.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-145-L3",
@@ -3176,7 +3752,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-23T10:11:39Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 208.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-146-L1",
@@ -3187,7 +3765,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-24T06:16:12Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 536.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-146-L2",
@@ -3198,7 +3778,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-24T06:16:12Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2225.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-147-L1",
@@ -3209,7 +3791,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-28T03:37:10Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 113.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-148-L1",
@@ -3220,7 +3804,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-22T16:19:31Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 849.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-149-L1",
@@ -3231,7 +3817,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-30T11:00:36Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 774.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-149-L2",
@@ -3242,7 +3830,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-30T11:00:36Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 811.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-150-L1",
@@ -3253,7 +3843,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-23T18:15:12Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1388.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-150-L2",
@@ -3264,7 +3856,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-23T18:15:12Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 501.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-150-L3",
@@ -3275,7 +3869,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-23T18:15:12Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 387.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-151-L1",
@@ -3286,7 +3882,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-24T05:19:57Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1301.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-152-L1",
@@ -3297,7 +3895,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-01T16:50:06Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 159.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-153-L1",
@@ -3308,7 +3908,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-26T10:43:53Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 293.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-153-L2",
@@ -3319,7 +3921,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-26T10:43:53Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 414.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-153-L3",
@@ -3330,7 +3934,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-26T10:43:53Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1194.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-154-L1",
@@ -3341,7 +3947,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-27T22:01:36Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 504.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-155-L1",
@@ -3352,7 +3960,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-04T20:31:34Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 414.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-156-L1",
@@ -3363,7 +3973,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-02T13:22:48Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1073.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-156-L2",
@@ -3374,7 +3986,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-02T13:22:48Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3882.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-156-L3",
@@ -3385,7 +3999,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-02T13:22:48Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 690.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-157-L1",
@@ -3396,7 +4012,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-03T08:15:34Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 936.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-157-L2",
@@ -3407,7 +4025,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-03T08:15:34Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 983.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-157-L3",
@@ -3418,7 +4038,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-03T08:15:34Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1957.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-158-L1",
@@ -3429,7 +4051,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-07T09:58:56Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 435.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-158-L2",
@@ -3440,7 +4064,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-07T09:58:56Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1352.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-159-L1",
@@ -3451,7 +4077,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-10-31T13:39:59Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1096.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-160-L1",
@@ -3462,7 +4090,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-03T14:25:59Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 414.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-160-L2",
@@ -3473,7 +4103,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-03T14:25:59Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 121.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-161-L1",
@@ -3484,7 +4116,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-09T11:03:12Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2180.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-161-L2",
@@ -3495,7 +4129,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-09T11:03:12Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1170.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-162-L1",
@@ -3506,7 +4142,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-10T14:17:32Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 495.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-162-L2",
@@ -3517,7 +4155,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-10T14:17:32Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 318.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-163-L1",
@@ -3528,7 +4168,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-08T18:56:29Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 3688.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-164-L1",
@@ -3539,7 +4181,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-09T10:35:04Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 2784.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-164-L2",
@@ -3550,7 +4194,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-09T10:35:04Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1074.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-164-L3",
@@ -3561,7 +4207,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-09T10:35:04Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 4395.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-165-L1",
@@ -3572,7 +4220,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-06T12:49:31Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 121.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-166-L1",
@@ -3583,7 +4233,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-11T11:45:02Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 581.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-166-L2",
@@ -3594,7 +4246,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-11T11:45:02Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 4390.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-166-L3",
@@ -3605,7 +4259,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-11T11:45:02Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 391.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-167-L1",
@@ -3616,7 +4272,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-08T04:44:32Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 410.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-167-L2",
@@ -3627,7 +4285,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-08T04:44:32Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 448.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-168-L1",
@@ -3638,7 +4298,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-15T19:38:05Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 4508.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-168-L2",
@@ -3649,7 +4311,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-15T19:38:05Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1890.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-169-L1",
@@ -3660,7 +4324,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-10T01:06:37Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 4796.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-169-L2",
@@ -3671,7 +4337,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-10T01:06:37Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 477.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-169-L3",
@@ -3682,7 +4350,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-10T01:06:37Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 5366.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-170-L1",
@@ -3693,7 +4363,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-12T16:55:30Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 219.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-170-L2",
@@ -3704,7 +4376,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-12T16:55:30Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 286.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-171-L1",
@@ -3715,7 +4389,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-12T02:41:43Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 780.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-171-L2",
@@ -3726,7 +4402,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-12T02:41:43Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 3472.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-171-L3",
@@ -3737,7 +4415,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-12T02:41:43Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2180.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-172-L1",
@@ -3748,7 +4428,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-12T22:23:15Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1035.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-173-L1",
@@ -3759,7 +4441,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-17T10:40:33Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 478.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-173-L2",
@@ -3770,7 +4454,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-17T10:40:33Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1789.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-174-L1",
@@ -3781,7 +4467,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-16T22:44:36Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1038.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-174-L2",
@@ -3792,7 +4480,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-16T22:44:36Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 868.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-175-L1",
@@ -3803,7 +4493,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-15T16:44:35Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 130.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-175-L2",
@@ -3814,7 +4506,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-15T16:44:35Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1984.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-176-L1",
@@ -3825,7 +4519,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-20T20:31:15Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1405.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-176-L2",
@@ -3836,7 +4532,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-20T20:31:15Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 491.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-176-L3",
@@ -3847,7 +4545,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-20T20:31:15Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 697.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-177-L1",
@@ -3858,7 +4558,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-24T05:52:22Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 416.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-177-L2",
@@ -3869,7 +4571,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-24T05:52:22Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1720.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-178-L1",
@@ -3880,7 +4584,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-22T06:34:42Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 159.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-178-L2",
@@ -3891,7 +4597,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-22T06:34:42Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 357.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-178-L3",
@@ -3902,7 +4610,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-22T06:34:42Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 429.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-179-L1",
@@ -3913,7 +4623,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-25T16:30:07Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 778.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-179-L2",
@@ -3924,7 +4636,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-25T16:30:07Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1109.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-179-L3",
@@ -3935,7 +4649,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-25T16:30:07Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 797.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-180-L1",
@@ -3946,7 +4662,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-21T13:45:46Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 3547.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-180-L2",
@@ -3957,7 +4675,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-21T13:45:46Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 976.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-181-L1",
@@ -3968,7 +4688,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-22T06:07:40Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 886.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-181-L2",
@@ -3979,7 +4701,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-22T06:07:40Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 983.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-181-L3",
@@ -3990,7 +4714,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-22T06:07:40Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1170.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-182-L1",
@@ -4001,7 +4727,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-29T00:49:29Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 201.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-182-L2",
@@ -4012,7 +4740,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-29T00:49:29Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 1594.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-182-L3",
@@ -4023,7 +4753,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-29T00:49:29Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 788.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-183-L1",
@@ -4034,7 +4766,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-26T11:40:57Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1389.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-184-L1",
@@ -4045,7 +4779,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-30T12:06:04Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2053.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-184-L2",
@@ -4056,7 +4792,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-30T12:06:04Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2734.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-184-L3",
@@ -4067,7 +4805,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-30T12:06:04Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 474.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-185-L1",
@@ -4078,7 +4818,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-01T13:02:24Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2663.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-185-L2",
@@ -4089,7 +4831,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-01T13:02:24Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2889.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-186-L1",
@@ -4100,7 +4844,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-25T21:55:39Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2976.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-186-L2",
@@ -4111,7 +4857,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-25T21:55:39Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2683.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-186-L3",
@@ -4122,7 +4870,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-25T21:55:39Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 715.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-187-L1",
@@ -4133,7 +4883,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-03T04:29:08Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2703.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-188-L1",
@@ -4144,7 +4896,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-27T13:15:40Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 277.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-188-L2",
@@ -4155,7 +4909,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-27T13:15:40Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 811.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-189-L1",
@@ -4166,7 +4922,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-11-27T20:28:21Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2587.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-190-L1",
@@ -4177,7 +4935,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-03T03:53:00Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 2624.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-190-L2",
@@ -4188,7 +4948,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-03T03:53:00Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1101.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-190-L3",
@@ -4199,7 +4961,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-03T03:53:00Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 276.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-191-L1",
@@ -4210,7 +4974,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-03T15:40:55Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1792.2,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-191-L2",
@@ -4221,7 +4987,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-03T15:40:55Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 973.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-192-L1",
@@ -4232,7 +5000,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-07T02:28:05Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 720.8,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-192-L2",
@@ -4243,7 +5013,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-07T02:28:05Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 226.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-193-L1",
@@ -4254,7 +5026,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-08T20:09:46Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2587.5,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-194-L1",
@@ -4265,7 +5039,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-09T15:47:27Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 495.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-195-L1",
@@ -4276,7 +5052,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-03T10:36:23Z",
 "shipToLocationId": "CC-WH-LYO",
-"status": "open"
+"status": "open",
+"value": 1210.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-196-L1",
@@ -4287,7 +5065,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-10T12:00:00Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 339.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-197-L1",
@@ -4298,7 +5078,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-11T12:00:00Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 2624.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-198-L1",
@@ -4309,7 +5091,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-08T12:00:00Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2880.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-199-L1",
@@ -4320,7 +5104,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-07T12:00:00Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 2178.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-199-L2",
@@ -4331,7 +5117,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-07T12:00:00Z",
 "shipToLocationId": "CC-WH",
-"status": "open"
+"status": "open",
+"value": 624.6,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-200-L1",
@@ -4342,7 +5130,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-06T12:00:00Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 398.4,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-200-L2",
@@ -4353,7 +5143,9 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-06T12:00:00Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 926.0,
+"valueCurrency": "EUR"
 },
 {
 "uid": "CC-PO-200-L3",
@@ -4364,6 +5156,554 @@
 "unitOfMeasure": "case",
 "requestedDeliveryDate": "2026-12-06T12:00:00Z",
 "shipToLocationId": "CC-WH-RTM",
-"status": "open"
+"status": "open",
+"value": 1170.6,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-301-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-301",
+"productId": "CC-PRD-23",
+"quantity": 60,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-03T02:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 1035.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-301-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-301",
+"productId": "CC-PRD-15",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-03T02:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 2976.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-302-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-302",
+"productId": "CC-PRD-15",
+"quantity": 100,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-05T03:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 2225.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-303-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-303",
+"productId": "CC-PRD-15",
+"quantity": 60,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-04T02:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 1190.4,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-304-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-304",
+"productId": "CC-PRD-22",
+"quantity": 300,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-22T11:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 8202.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-305-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-305",
+"productId": "CC-PRD-03",
+"quantity": 300,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-05T05:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 3015.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-305-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-305",
+"productId": "CC-PRD-08",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-05T05:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 2955.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-306-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-306",
+"productId": "CC-PRD-06",
+"quantity": 60,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-10T04:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 673.2,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-306-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-306",
+"productId": "CC-PRD-22",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-10T04:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 4101.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-307-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-307",
+"productId": "CC-PRD-24",
+"quantity": 200,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-11T09:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 1594.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-308-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-308",
+"productId": "CC-PRD-20",
+"quantity": 300,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-12T10:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 4287.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-309-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-309",
+"productId": "CC-PRD-15",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-07T09:00:00Z",
+"shipToLocationId": "CC-WH",
+"status": "open",
+"value": 3337.5,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-309-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-309",
+"productId": "CC-PRD-12",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-07T09:00:00Z",
+"shipToLocationId": "CC-WH",
+"status": "open",
+"value": 3936.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-310-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-310",
+"productId": "CC-PRD-18",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-13T06:00:00Z",
+"shipToLocationId": "CC-WH",
+"status": "open",
+"value": 3739.5,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-311-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-311",
+"productId": "CC-PRD-01",
+"quantity": 60,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-11T08:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 622.2,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-311-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-311",
+"productId": "CC-PRD-10",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-11T08:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 907.5,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-312-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-312",
+"productId": "CC-PRD-04",
+"quantity": 60,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-07T11:00:00Z",
+"shipToLocationId": "CC-WH",
+"status": "open",
+"value": 583.8,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-313-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-313",
+"productId": "CC-PRD-03",
+"quantity": 100,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-03T03:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 477.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-313-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-313",
+"productId": "CC-PRD-04",
+"quantity": 100,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-03T03:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 1859.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-314-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-314",
+"productId": "CC-PRD-13",
+"quantity": 200,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-15T09:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 4106.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-315-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-315",
+"productId": "CC-PRD-07",
+"quantity": 200,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-04T02:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 5778.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-315-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-315",
+"productId": "CC-PRD-20",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-04T02:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 2143.5,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-316-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-316",
+"productId": "CC-PRD-20",
+"quantity": 200,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-10T08:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 2858.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-316-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-316",
+"productId": "CC-PRD-07",
+"quantity": 100,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-10T08:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 2889.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-317-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-317",
+"productId": "CC-PRD-22",
+"quantity": 100,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-17T12:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 2734.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-317-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-317",
+"productId": "CC-PRD-06",
+"quantity": 300,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-17T12:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 3366.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-318-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-318",
+"productId": "CC-PRD-17",
+"quantity": 60,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-07T05:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 1308.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-319-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-319",
+"productId": "CC-PRD-24",
+"quantity": 100,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-03T08:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 797.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-319-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-319",
+"productId": "CC-PRD-03",
+"quantity": 300,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-03T08:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 3015.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-320-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-320",
+"productId": "CC-PRD-24",
+"quantity": 200,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-07T10:00:00Z",
+"shipToLocationId": "CC-WH",
+"status": "open",
+"value": 1594.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-321-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-321",
+"productId": "CC-PRD-06",
+"quantity": 100,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-09T04:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 2215.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-322-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-322",
+"productId": "CC-PRD-24",
+"quantity": 60,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-04T10:00:00Z",
+"shipToLocationId": "CC-WH",
+"status": "open",
+"value": 1419.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-323-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-323",
+"productId": "CC-PRD-04",
+"quantity": 100,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-12T07:00:00Z",
+"shipToLocationId": "CC-WH",
+"status": "open",
+"value": 1859.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-324-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-324",
+"productId": "CC-PRD-04",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-05T03:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 1459.5,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-325-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-325",
+"productId": "CC-PRD-18",
+"quantity": 100,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-02T10:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 996.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-326-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-326",
+"productId": "CC-PRD-19",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-04T07:00:00Z",
+"shipToLocationId": "CC-WH",
+"status": "open",
+"value": 1644.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-327-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-327",
+"productId": "CC-PRD-01",
+"quantity": 200,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-05T12:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 930.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-327-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-327",
+"productId": "CC-PRD-14",
+"quantity": 60,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-05T12:00:00Z",
+"shipToLocationId": "CC-WH-LYO",
+"status": "open",
+"value": 493.8,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-328-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-328",
+"productId": "CC-PRD-14",
+"quantity": 200,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-05T12:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 1890.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-328-L2",
+"lineNumber": "2",
+"purchaseOrderId": "CC-PO-328",
+"productId": "CC-PRD-06",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-05T12:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 1683.0,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-329-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-329",
+"productId": "CC-PRD-03",
+"quantity": 150,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-07T04:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 715.5,
+"valueCurrency": "EUR"
+},
+{
+"uid": "CC-PO-330-L1",
+"lineNumber": "1",
+"purchaseOrderId": "CC-PO-330",
+"productId": "CC-PRD-04",
+"quantity": 300,
+"unitOfMeasure": "case",
+"requestedDeliveryDate": "2026-12-06T05:00:00Z",
+"shipToLocationId": "CC-WH-RTM",
+"status": "open",
+"value": 2919.0,
+"valueCurrency": "EUR"
 }
 ]

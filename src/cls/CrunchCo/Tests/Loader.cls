@@ -105,12 +105,35 @@ Method TestDatasetSwitch()
     Do $$$AssertTrue(##class(CrunchCo.Config).Dataset()?1(1"official",1"demo"),"dataset is official or demo")
 }
 
+/// An unknown dataset is an error (no silent fallback); the IPM parameter: demo never overrides an earlier choice, official always applies.
+Method TestDatasetUnknownAndIpmParameter()
+{
+    Set old = $get(^CrunchCo("dataset"),$c(0))
+    Set ^CrunchCo("dataset") = "mars"
+    Set err = 0
+    Try { Do ##class(CrunchCo.Config).Dataset() } Catch e { Set err = (e.DisplayString()["dataset must be official or demo, got mars") }
+    Do $$$AssertTrue(err,"unknown dataset: clear error")
+    Kill ^CrunchCo("dataset")
+    Do ##class(CrunchCo.Setup.Loader).SetDataset("demo")
+    Do $$$AssertEquals($get(^CrunchCo("dataset")),"demo","no earlier choice: demo is recorded")
+    Do ##class(CrunchCo.Setup.Loader).SetDataset("Official")
+    Do $$$AssertEquals($get(^CrunchCo("dataset")),"official","official always applies")
+    Do ##class(CrunchCo.Setup.Loader).SetDataset("demo")
+    Do $$$AssertEquals($get(^CrunchCo("dataset")),"official","an upgrade with the default does not undo the choice")
+    Set err = 0
+    Try { Do ##class(CrunchCo.Setup.Loader).SetDataset("mars") } Catch e { Set err = 1 }
+    Do $$$AssertTrue(err,"the IPM parameter is checked too")
+    Kill ^CrunchCo("dataset")
+    If old'=$c(0) { Set ^CrunchCo("dataset") = old }
+}
+
 /// Demo only: sales side (customers, baskets, BOM, orders) and humidity exist.
 Method TestDemoData()
 {
     If ..Official() { Do $$$AssertSkipped("demo dataset only") Quit }
     Do $$$AssertEquals(..Count("SC_Data.Location","type='warehouse'"),3,"3 warehouses")
-    Do $$$AssertEquals(..Count("SC_Data.Location"),15,"3 warehouses + 12 zones")
+    Do $$$AssertEquals(..Count("SC_Data.Location","type<>'supplier'"),15,"3 warehouses + 12 zones")
+    Do $$$AssertEquals(..Count("SC_Data.Location","type='supplier'"),8,"one place per supplier, where its shipments start")
     Do $$$AssertEquals(..Count("SC_Data.Supplier"),8,"suppliers")
     Do $$$AssertEquals(..Count("SC_Data.Customer"),8,"customers")
     Do $$$AssertEquals(..Count("SC_Data.Product","productCategory='Gift Basket'"),6,"gift baskets")

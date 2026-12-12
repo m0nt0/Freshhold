@@ -17,6 +17,16 @@ ClassMethod SetRoot(root As %String)
     Set ^CrunchCo("root") = root
 }
 
+/// Called by module.xml (IPM) with the Dataset parameter (default demo): a value other than demo always applies; demo applies only when no dataset was chosen
+/// before, so an upgrade does not undo an earlier "install freshhold -DDataset=official".
+ClassMethod SetDataset(value As %String)
+{
+    Set value = $zconvert($zstrip(value,"<>W"),"L")
+    If (value '= "official") && (value '= "demo") Throw ##class(%Exception.General).%New("Freshhold", 5001,, "Dataset must be official or demo, got "_value)
+    If (value = "demo") && ($get(^CrunchCo("dataset")) '= "") Quit
+    Set ^CrunchCo("dataset") = value
+}
+
 /// Called by module.xml (IPM): the Analytics pages of the SC web app answer 403 until DeepSeeEnabled is set (iris.script does it for Docker).
 ClassMethod EnableAnalytics()
 {
@@ -32,13 +42,13 @@ ClassMethod EnableAnalytics()
 /// Parent -> child; the wipe runs in reverse. Every table either dataset can fill.
 ClassMethod Tables() As %String
 {
-    Quit "Location,Supplier,Customer,Carrier,Product,ProductSupplier,BOM,ProductInventory,InventoryThreshold,PurchaseOrder,PurchaseOrderLine,SupplyShipment,SupplyShipmentLine,SalesOrder,SalesOrderLine,SalesShipment,SalesShipmentLine,DemandPlan"
+    Quit "Location,Supplier,Customer,Carrier,Product,ProductSupplier,BOM,ProductInventory,InventoryThreshold,PurchaseOrder,PurchaseOrderLine,SupplyShipment,SupplyShipmentLine,SalesOrder,SalesOrderLine,SalesShipment,SalesShipmentLine,DemandPlan,ShippingCost,RouteLeg"
 }
 
 /// Demo JSON files (keys are SCO attribute names already).
 ClassMethod DemoFiles() As %String
 {
-    Quit "Location=locations,Supplier=suppliers,Customer=customers,Product=products,BOM=boms,ProductSupplier=productsuppliers,ProductInventory=productinventories,PurchaseOrder=purchaseorders,PurchaseOrderLine=purchaseorderlines,SupplyShipment=supplyshipments,SupplyShipmentLine=supplyshipmentlines,SalesOrder=salesorders,SalesOrderLine=salesorderlines"
+    Quit "Location=locations,Supplier=suppliers,Customer=customers,Product=products,BOM=boms,ProductSupplier=productsuppliers,ProductInventory=productinventories,PurchaseOrder=purchaseorders,PurchaseOrderLine=purchaseorderlines,SupplyShipment=supplyshipments,SupplyShipmentLine=supplyshipmentlines,SalesOrder=salesorders,SalesOrderLine=salesorderlines,InventoryThreshold=inventorythresholds,DemandPlan=demandplans,ShippingCost=shippingcosts,RouteLeg=routelegs"
 }
 
 /// Load (or skip when the official data is already there), rebuild cubes and KPIs, raise alerts. run(1) forces a reload.
@@ -75,6 +85,11 @@ ClassMethod Run(force As %Boolean = 0) As %Status [ Language = python ]
         except Exception as ex:
             print("humidity pipeline WARNING: %s: %s" % (type(ex).__name__, ex))
         print("expiry issues:", iris.cls("CrunchCo.Inventory.ExpiryAlert").Run())
+        print("low-stock issues:", iris.cls("CrunchCo.Inventory.LowStockAlert").Run())
+        try:  # SCO's scenario analysis for the issues on supplier shipments, started ahead of the Advisor
+            iris.cls("CrunchCo.SAM.Sim").Install()
+            print("scenario runs [started, collected, failed]:", iris.cls("CrunchCo.SAM.Sim").Sweep())
+        except Exception as ex: print("scenario analysis WARNING: %s: %s" % (type(ex).__name__, ex))
         # after the issues exist: the issue cube and the Analytics dashboard
         try: print("BI dashboard:", iris.cls("CrunchCo.BI.Dashboard").Install())
         except Exception as ex: print("BI dashboard WARNING: %s: %s" % (type(ex).__name__, ex))
@@ -144,6 +159,7 @@ ClassMethod Wipe() [ Language = python ]
             if getattr(e, "sqlcode", None) != 100: raise
     iris.cls(__name__).DropKpis()  # or SCO's master task would raise issues from the old cubes while the tables are empty
     iris.cls(__name__).CancelDecisions()
+    g.kill(["sim"])  # scenario runs of the issues deleted below
     # KPI issues have GUID uids; ours (humidity, expiry) start with CC-. An issue whose SCO analysis has not finished stays: deleting it
     # makes SCO's "Run Issue Analysis" fail every 30 s on the missing issue and blocks the queue (the next wipe removes it).
     st = iris.sql.prepare("DELETE FROM SC_Data.Issue WHERE ID = ?")

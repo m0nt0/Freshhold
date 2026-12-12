@@ -9,6 +9,8 @@
       <SystemRequirements Version=">=2026.1" />
       <!-- Needs a namespace with SCO installed (SC.Data.* classes): install it in SC -->
       <!-- The Streamlit BI app (streamlit/, Docker service bi) is Docker-only and not part of this module; it reads IRIS over the standard /api/deepsee REST API -->
+      <!-- Dataset: demo (default, the Freshhold dataset) or official (the contest dataset): zpm "install freshhold -DDataset=official" -->
+      <Default Name="Dataset" Value="demo"/>
       <SourcesRoot>src/cls</SourcesRoot>
       <Resource Name="CrunchCo.PKG"/>
       <!-- src/data (official CSV + mapping.json, demo JSON, weather/ recorded Open-Meteo fixtures) and src/kpi (KPI definitions) are read by CrunchCo.Setup.Loader from ${mgrdir}crunchco/. Then run CrunchCo.Setup.Loader.Run() once. -->
@@ -16,6 +18,9 @@
       <FileCopy Name="src/kpi/" Target="${mgrdir}crunchco/src/kpi/"/>
       <Invoke Class="CrunchCo.Setup.Loader" Method="SetRoot" Phase="Activate" When="After">
         <Arg>${mgrdir}crunchco/</Arg>
+      </Invoke>
+      <Invoke Class="CrunchCo.Setup.Loader" Method="SetDataset" Phase="Activate" When="After">
+        <Arg>${Dataset}</Arg>
       </Invoke>
       <Invoke Class="CrunchCo.Setup.Loader" Method="EnableAnalytics" Phase="Activate" When="After"></Invoke>
       <Invoke Class="CrunchCo.Inventory.ExpiryAlert" Method="Install" Phase="Activate" When="After"></Invoke>

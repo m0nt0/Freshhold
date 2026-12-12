@@ -2,12 +2,14 @@
 Class CrunchCo.Config
 {
 
-/// "official" (default) or "demo": ^CrunchCo("dataset") (IPM installs) wins over the FRESHHOLD_DATASET environment variable.
+/// "demo" (default: the Freshhold dataset, three warehouses) or "official" (the contest dataset): ^CrunchCo("dataset") (IPM installs) wins over the
+/// FRESHHOLD_DATASET environment variable. Any other value is an error, not a silent fallback.
 ClassMethod Dataset() As %String [ Language = python ]
 {
     import iris, os
-    v = iris.gref("^CrunchCo").get(["dataset"]) or os.environ.get("FRESHHOLD_DATASET") or "official"
-    return v.strip().lower()
+    v = (iris.gref("^CrunchCo").get(["dataset"]) or os.environ.get("FRESHHOLD_DATASET") or "demo").strip().lower()
+    if v not in ("official", "demo"): raise ValueError("dataset must be official or demo, got " + v)
+    return v
 }
 
 /// Business date "now" as UTC "YYYY-MM-DD HH:MM:SS": ^CrunchCo("asOf") when set (the official snapshot pins it
@@ -20,7 +22,7 @@ ClassMethod AsOf() As %String [ Language = python ]
 }
 
 /// Weather source for the production and refreshes: ^CrunchCo("weatherSource") when set, else "recorded" on the official
-/// snapshot (pinned asOf: live forecasts would change its numbers every hour) and "live" on demo data.
+/// dataset (pinned asOf: live forecasts would change its numbers every hour) and "live" on the Freshhold dataset.
 ClassMethod WeatherSource() As %String [ Language = python ]
 {
     import iris

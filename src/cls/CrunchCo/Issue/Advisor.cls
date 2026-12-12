@@ -12,6 +12,8 @@ XData BPL [ XMLNamespace = "http://www.intersystems.com/bpl" ]
 <sequence>
 <assign name='load issue' property='context.issueId' value='request.issueId' action='set'/>
 <code name='write options'><![CDATA[
+  // SCO's scenario analysis of shipment and low-stock issues: start the runs, wait up to 60 s for this issue's run (the others run meanwhile); later, our own numbers
+  try { do ##class(CrunchCo.SAM.Sim).Await(request.issueId, 60) } catch {}
   set o = {}.%FromJSON(##class(CrunchCo.Issue.Options).Build(request.issueId))
   // fill the run SCO started (the issue's latest analysis), so SCO's issue API shows the options; the context does the saving
   set a = context.issue.getLatestAnalysis()

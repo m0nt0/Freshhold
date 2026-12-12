@@ -64,6 +64,8 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
     for u, sup, d, eta, to, p, q in iris.sql.exec(sql + " ORDER BY s.uid, l.uid", *args):
         x = ships.setdefault(u, {"uid": u, "supplier": sup or "Unknown supplier", "due": str(d or "")[:19], "eta": str(eta or "")[:19], "wh": to or "", "items": {}})
         x["items"][p] = x["items"].get(p, 0) + float(q or 0)
+    for r in iris.cls("CrunchCo.API.InTransit").Compute(iris.cls("CrunchCo.API.InTransit").Gather(wh)):  # last known position, from the data
+        if r["uid"] in ships: ships[r["uid"]].update(km=r["kmLeft"], mode=r["transportMode"])
     # minimum stock (InventoryThreshold) per warehouse and component; what counts is stock that can still ship. Assembled baskets (they have a BOM) are not stocked.
     have, due_in = {}, {}
     last = (date.fromisoformat(asof[:10]) + timedelta(days=iris.cls("CrunchCo.Config").ShipDays())).isoformat()
@@ -83,11 +85,12 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
         fc["risk"] = [[n, q] for n, q in iris.cls("CrunchCo.Alert.HumidityService").AtRiskItems(fc["warehouseId"], 1)]
     else: fc = None
     lot_issue = {r[0]: r[1] for r in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='ProductInventory' AND status IN ('open','workflow')")}
+    low_issue = {r[0]: r[0] for r in iris.sql.exec("SELECT uid FROM SC_Data.Issue WHERE uid %STARTSWITH 'CC-LOW-' AND status IN ('open','workflow')")}
     ship_issue = {}
     for sid, u in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='SupplyShipment' AND status IN ('open','workflow') ORDER BY uid"): ship_issue.setdefault(sid, u)
     cur = next((r[0] for r in iris.sql.exec("SELECT TOP 1 valueCurrency FROM SC_Data.SalesOrderLine WHERE valueCurrency IS NOT NULL")), "")
     return {"asof": asof, "currency": cur or "", "minDays": iris.cls("CrunchCo.Config").ShipDays(), "lots": lots, "names": names, "bom": bom, "orders": list(orders.values()), "ships": list(ships.values()),
-            "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue, "minimum": minimum}
+            "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue, "lowIssue": low_issue, "minimum": minimum}
 }
 
 /// Allocate stock {product: qty} to orders [{uid, due, placed, lines:[[product, qty]]}] through bom {product: [[item, qty]]}, oldest committed first.
@@ -173,11 +176,12 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     byid = {s["uid"]: s for s in ships}
     risk = lambda s: s["due"] and (s["late"] > 0 or (s["eta"] and s["eta"] > s["due"]))
     items = lambda s: ", ".join("%s %s" % (nm(p), N(q)) for p, q in sorted(s["items"].items(), key=lambda x: (-x[1], x[0]))[:3]) + (" +%d more" % (len(s["items"]) - 3) if len(s["items"]) > 3 else "")
+    where = lambda s: " Last known position in the data: %s km from the warehouse%s." % (N(s["km"]), " (%s)" % s["mode"] if s.get("mode") else "") if s.get("km") is not None else ""
     best = max(((len(v), byid[u]["late"], u) for u, v in blocked.items() if v), default=None)
     if best:
         s = byid[best[2]]
         title = "Call %s first: its shipment due %s is %d day%s late" % (s["supplier"], dm(s["due"]), s["late"], "" if s["late"] == 1 else "s")
-        detail = "It blocks %d of the %d late store orders that wait for stock; it carries %s. Ask for a delivery time today." % (best[0], len(waiting), items(s))
+        detail = "It blocks %d of the %d late store orders that wait for stock; it carries %s. Ask for a delivery time today.%s" % (best[0], len(waiting), items(s), where(s))
         prio, shp = "act-now", s  # it blocks store orders that could otherwise ship today
     else:
         per = {}
@@ -188,8 +192,8 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
             s = max(per[sup], key=lambda s: (s["late"], s["uid"]))
             n = len(per[sup])
             title = "Call %s first: %d inbound shipment%s at risk" % (sup, n, "" if n == 1 else "s")
-            detail = "Worst is the shipment due %s, %s; it carries %s. No late store order is waiting for it yet, so this is about next week's baskets." % (
-                dm(s["due"]) if s["due"] else "(no date)", "%d days past its committed date" % s["late"] if s["late"] > 0 else "ETA after its committed date", items(s))
+            detail = "Worst is the shipment due %s, %s; it carries %s. No late store order is waiting for it yet, so this is about next week's baskets.%s" % (
+                dm(s["due"]) if s["due"] else "(no date)", "%d days past its committed date" % s["late"] if s["late"] > 0 else "ETA after its committed date", items(s), where(s))
             prio, shp = "watch", s  # nothing waits for it yet
         else:
             rate = {k: 100.0 * a / b for k, (a, b) in d["ontime"].items() if b}
@@ -265,10 +269,13 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     low = sorted([m for m in d.get("minimum", []) if m["have"] < m["min"]], key=lambda m: (m["have"] / m["min"], m["productId"], m["warehouseId"]))
     if low:
         gap = [m for m in low if m["have"] + m["inbound"] < m["min"]]
+        li = lambda m: d.get("lowIssue", {}).get("CC-LOW-%s-%s" % (m["warehouseId"], m["productId"]))
         acts.append({"priority": "watch", "area": "stock", "title": "%d product%s below the minimum stock" % (len(low), " is" if len(low) == 1 else "s are"),
             "detail": "Counting only lots with at least %d days of life: " % d["minDays"] + ", ".join("%s %s of %s (%s on the way)" % (nm(m["productId"]), N(m["have"]), N(m["min"]), N(m["inbound"])) for m in low[:4]) + (" +%d more" % (len(low) - 4) if len(low) > 4 else "") + ". "
                 + ("Not covered by what is on the way, reorder: %s." % ", ".join(nm(m["productId"]) for m in gap[:4]) if gap else "What is on the way covers every gap: chase those shipments, no new order needed."),
-            "ref": "Product/" + low[0]["productId"], "actions": []})
+            "ref": "Product/" + low[0]["productId"],
+            # the ones nothing on the way covers come first: they need a decision
+            "actions": [{"label": "Decided", "issueId": li(m), "target": nm(m["productId"]), "note": "Decided for %s, below its minimum" % nm(m["productId"])} for m in sorted(low, key=lambda m: m not in gap) if li(m)][:3]})
 
     order = {"act-now": 0, "watch": 1, "ok": 2}
     area = {"supplier": 0, "orders": 1, "humidity": 2, "expiry": 3, "stock": 4, "pack": 5}
@@ -315,6 +322,7 @@ ClassMethod CloseIssue(uid As %String, note As %String, user As %String, option 
             else: return out(502, error="the choice was sent, but SCO has not closed the issue yet")
         else: call("POST", "scbi/v1/closeissue/" + uid, json.dumps({"comment": text}))
     except RuntimeError as e: return out(409 if "already closed" in str(e) else 502, error=str(e)[:200])
+    if option: iris.cls("CrunchCo.SAM.Sim").Choose(uid, option)  # records the choice in SCO's scenario run; a failure there does not undo the close
     try: call("PATCH", "scdata/v1/issues/" + uid, json.dumps({"resolutionUser": user or "unknown"}))
     except RuntimeError: pass  # closed; the note already names the user
     try: iris.cls("CrunchCo.BI.Dashboard").Refresh()  # keep the BI "open issues" pivot current
