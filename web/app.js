@@ -69,7 +69,7 @@ $('#login').addEventListener('submit', (e) => {
 $('#signout').addEventListener('click', () => signOut(null));
 
 // ---- state (warehouse kept in the URL so reload and links keep the view) ----
-const st = { confirm: null, pending: {}, pick: {}, notice: '', wh: new URLSearchParams(location.search).get('wh') || 'ALL', zone: null, win: 30, open: false, q: '', tq: '', country: 'ALL', sort: 'urgency', dir: -1, allWh: false, allLots: false, ship: null, allTransit: false };
+const st = { confirm: null, pending: {}, pick: {}, notice: '', wh: new URLSearchParams(location.search).get('wh') || 'ALL', zone: null, win: 30, open: false, q: '', tq: '', country: 'ALL', sort: 'urgency', dir: -1, allWh: false, allLots: false, ship: null, view: null, allTransit: false };
 const D = { opts: {}, whs: [], status: [], issues: [], lots: [], ship: {}, defs: {}, readings: {}, summary: null, sup: [], net: null, brief: null, kpis: null, transit: [], err: {} };
 function setState(patch, refetch) {
   Object.assign(st, patch);
@@ -232,7 +232,7 @@ function labelCells() {
   }
 }
 
-function pickWh(id) { setState({ wh: id, zone: null, open: false, q: '', allLots: false }, true); }
+function pickWh(id) { setState({ wh: id, view: null, zone: null, open: false, q: '', allLots: false }, true); }
 
 function renderSelector(wh) {
   const box = $('#wh-select'), hadFocus = box.contains(document.activeElement) && document.activeElement.id === 'wh-search';
@@ -558,43 +558,13 @@ function humCell(w) {
 }
 // In transit: the points the data holds over OpenStreetMap tiles (Web Mercator, no library; offline the tiles are left out); km are straight-line from the last known position
 function renderTransit() {
-  const T = D.transit, el = $('#transit'), late = T.filter((x) => x.late).length, P = 30;
+  const T = D.transit, el = $('#transit'), late = T.filter((x) => x.late).length;
   el.querySelector('.sub').textContent = (curWh() ? curWh().name : 'All warehouses') + ' \u00b7 ' + T.length + ' supplier shipment' + (T.length === 1 ? '' : 's') + ' on the way, ' + late + ' late';
-  const sel = T.find((x) => x.uid === st.ship), from = sel?.origin?.latitude != null ? sel.origin : null, map = $('#transit-map');
-  const pts = (sel?.latestCoordinate && sel.destination ? [from, sel.latestCoordinate, sel.destination] : T.flatMap((x) => [x.latestCoordinate, x.destination])).filter(Boolean); // a picked shipment frames its own trip
-  map.hidden = $('#transit-legend').hidden = !pts.length;
-  if (pts.length) {
-    const W = map.clientWidth || 600, PX = W > 700 ? 110 : P, H = Math.min(380, Math.round(W * 0.62));
-    map.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    // Web Mercator, the world is 1 x 1
-    const mx = (p) => p.longitude / 360 + 0.5, my = (p) => 0.5 - Math.asinh(Math.tan(p.latitude * Math.PI / 180)) / (2 * Math.PI);
-    const xs = pts.map(mx), ys = pts.map(my), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const k = Math.min((W - 2 * PX) / (x1 - x0 || 1e-9), (H - 2 * P) / (y1 - y0 || 1e-9), 256 * 2 ** 11), left0 = (x0 + x1) / 2 - W / 2 / k, top0 = (y0 + y1) / 2 - H / 2 / k;
-    const X = (p) => ((mx(p) - left0) * k).toFixed(1), Y = (p) => ((my(p) - top0) * k).toFixed(1);
-    const z = Math.max(0, Math.round(Math.log2(k / 256))), n = 2 ** z, size = k / n, tiles = [];
-    for (let i = Math.floor(left0 * n); i < (left0 + W / k) * n; i++) for (let j = Math.max(0, Math.floor(top0 * n)); j < Math.min(n, (top0 + H / k) * n); j++) {
-      const t = s('image', { href: 'https://tile.openstreetmap.org/' + z + '/' + ((i % n) + n) % n + '/' + j + '.png', x: (i / n - left0) * k, y: (j / n - top0) * k, width: size + 0.5, height: size + 0.5 });
-      t.addEventListener('error', () => t.remove());  // offline: the points alone
-      tiles.push(t);
-    }
-    const dests = new Map(T.filter((x) => x.destination).map((x) => [x.warehouseId, x]));
-    map.setAttribute('class', sel ? 'picked' : '');
-    const on = (x) => (x.late ? 'late' : 'ok') + (x === sel ? ' on' : '');
-    map.replaceChildren(s('g', { class: 'tiles', 'aria-hidden': 'true' }, tiles),
-      from && sel.latestCoordinate ? s('line', { x1: X(from), y1: Y(from), x2: X(sel.latestCoordinate), y2: Y(sel.latestCoordinate), class: on(sel) + ' done' }) : '',
-      from ? s('circle', { cx: X(from), cy: Y(from), r: 5, class: 'from on' }, s('title', null, 'From ' + (from.city || from.name))) : '',
-      ...[...T].reverse().filter((x) => x.latestCoordinate && x.destination).map((x) => s('line', { x1: X(x.latestCoordinate), y1: Y(x.latestCoordinate), x2: X(x.destination), y2: Y(x.destination), class: on(x) })),
-      ...[...T].reverse().filter((x) => x.latestCoordinate).map((x) => s('circle', { cx: X(x.latestCoordinate), cy: Y(x.latestCoordinate), r: x === sel ? 7 : 5, class: on(x) + ' pick', 'data-ship': x.uid },
-        s('title', null, x.supplier + (x.kmLeft == null ? '' : ' \u00b7 ' + n0(Math.round(x.kmLeft)) + ' km left') + (x.late ? ' \u00b7 late' : '')))),
-      ...[...dests.values()].map((x) => s('rect', { x: +X(x.destination) - 6, y: +Y(x.destination) - 6, width: 12, height: 12, rx: 3, class: 'wh' }, s('title', null, x.warehouse))),
-      // names on the outer side, so warehouses close to each other do not write over one another
-      // (and one name only where two would still overlap, on a phone; the squares keep their title)
-      ...[...dests.values()].filter((x, k, A) => !A.slice(0, k).some((y) => W < 500 && Math.abs(X(x.destination) - X(y.destination)) < 100 && Math.abs(Y(x.destination) - Y(y.destination)) < 14)).map((x) => { const cx = +X(x.destination), left = cx > W - 110 || (dests.size > 1 && cx > 100 && cx < [...dests.values()].reduce((m, y) => m + +X(y.destination), 0) / dests.size);
-        return s('text', { x: +X(x.destination) + (left ? -11 : 11), y: +Y(x.destination) + 4, 'text-anchor': left ? 'end' : 'start' }, x.warehouse); }));
-    map.setAttribute('aria-label', 'Map of ' + T.filter((x) => x.latestCoordinate).length + ' shipment positions and their warehouse, ' + late + ' late');
-    $('#transit-legend').replaceChildren(...[['Warehouse', 'var(--accent)'], ['On the way', 'var(--chart)'], ['Late', 'var(--bad)']].map(([t, c]) => h('span', null, h('i', { style: 'background:' + c }), t)),
-      h('span', null, '\u00a9 ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap contributors')));
-  }
+  const sel = T.find((x) => x.uid === st.ship);
+  drawMap();
+  $('#transit-legend').replaceChildren(...[['Warehouse', 'var(--accent)'], ['On the way', 'var(--chart)'], ['Late', 'var(--bad)']].map(([t, c]) => h('span', null, h('i', { style: 'background:' + c }), t)),
+    h('span', null, 'Drag to move, pinch or Ctrl + scroll to zoom'),
+    h('span', null, '\u00a9 ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap contributors')));
   const rows = st.allTransit ? T : T.slice(0, 10);
   renderShip(sel);
   el.querySelector('tbody').replaceChildren(...rows.map((x) => h('tr', { class: x === sel ? 'pick on' : 'pick', onclick: () => pickShip(x.uid) },
@@ -606,6 +576,94 @@ function renderTransit() {
     h('td', null, x.components.map((c) => c.name + ' ' + n0(Math.round(c.quantity))).join(', ')))));
   el.querySelector('.empty').hidden = T.length > 0;
   const more = $('#transit-more'); more.hidden = T.length <= 10; more.textContent = st.allTransit ? 'Show fewer' : 'Show all ' + T.length;
+}
+let mapTiles = new Map(), shownMap = null, mapFrame = 0, mapDragged = false;
+function drawMap() {
+  const T = D.transit, late = T.filter((x) => x.late).length, P = 30;
+  const sel = T.find((x) => x.uid === st.ship), from = sel?.origin?.latitude != null ? sel.origin : null, map = $('#transit-map');
+  const pts = (sel?.latestCoordinate && sel.destination ? [from, sel.latestCoordinate, sel.destination] : T.flatMap((x) => [x.latestCoordinate, x.destination])).filter(Boolean); // a picked shipment frames its own trip
+  $('#transit-mapbox').hidden = $('#transit-legend').hidden = !pts.length;
+  if (pts.length) {
+    const W = map.clientWidth || 600, PX = W > 700 ? 110 : P, H = Math.min(380, Math.round(W * 0.62));
+    map.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    // Web Mercator, the world is 1 x 1
+    const mx = (p) => p.longitude / 360 + 0.5, my = (p) => 0.5 - Math.asinh(Math.tan(p.latitude * Math.PI / 180)) / (2 * Math.PI);
+    const xs = pts.map(mx), ys = pts.map(my), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const fit = Math.min((W - 2 * PX) / (x1 - x0 || 1e-9), (H - 2 * P) / (y1 - y0 || 1e-9), 256 * 2 ** 11);
+    // st.view = the centre and scale the reader moved to; null = everything in view
+    const min = Math.min(fit, W), k = st.view ? Math.min(Math.max(st.view.k, min), 256 * 2 ** 16) : fit, cx0 = st.view ? Math.min(1, Math.max(0, st.view.x)) : (x0 + x1) / 2, cy0 = st.view ? Math.min(1, Math.max(0, st.view.y)) : (y0 + y1) / 2;
+    const left0 = cx0 - W / 2 / k, top0 = cy0 - H / 2 / k;
+    if (st.view) st.view = { x: cx0, y: cy0, k };
+    shownMap = { x: cx0, y: cy0, k };
+    const X = (p) => ((mx(p) - left0) * k).toFixed(1), Y = (p) => ((my(p) - top0) * k).toFixed(1);
+    const z = Math.max(0, Math.round(Math.log2(k / 256))), n = 2 ** z, size = k / n, tiles = [];
+    for (let i = Math.floor(left0 * n); i < (left0 + W / k) * n; i++) for (let j = Math.max(0, Math.floor(top0 * n)); j < Math.min(n, (top0 + H / k) * n); j++) {
+      const id = z + '/' + i + '/' + j;
+      let t = mapTiles.get(id); // a tile already on the map is moved, not loaded again
+      if (!t) { t = s('image', { href: 'https://tile.openstreetmap.org/' + z + '/' + ((i % n) + n) % n + '/' + j + '.png' }); t.addEventListener('error', () => { t.style.display = 'none'; }); } // offline: the points alone
+      for (const [a, v] of [['x', (i / n - left0) * k], ['y', (j / n - top0) * k], ['width', size + 0.5], ['height', size + 0.5]]) t.setAttribute(a, v);
+      tiles.push([id, t]);
+    }
+    mapTiles = new Map(tiles);
+    const dests = new Map(T.filter((x) => x.destination).map((x) => [x.warehouseId, x]));
+    map.setAttribute('class', (sel ? 'picked' : '') + (st.view ? ' moved' : ''));
+    $('#map-fit').disabled = !st.view;
+    const on = (x) => (x.late ? 'late' : 'ok') + (x === sel ? ' on' : '');
+    map.replaceChildren(s('g', { class: 'tiles', 'aria-hidden': 'true' }, [...mapTiles.values()]),
+      from && sel.latestCoordinate ? s('line', { x1: X(from), y1: Y(from), x2: X(sel.latestCoordinate), y2: Y(sel.latestCoordinate), class: on(sel) + ' done' }) : '',
+      from ? s('circle', { cx: X(from), cy: Y(from), r: 5, class: 'from on' }, s('title', null, 'From ' + (from.city || from.name))) : '',
+      ...[...T].reverse().filter((x) => x.latestCoordinate && x.destination).map((x) => s('line', { x1: X(x.latestCoordinate), y1: Y(x.latestCoordinate), x2: X(x.destination), y2: Y(x.destination), class: on(x) })),
+      ...[...T].reverse().filter((x) => x.latestCoordinate).map((x) => s('circle', { cx: X(x.latestCoordinate), cy: Y(x.latestCoordinate), r: x === sel ? 7 : 5, class: on(x) + ' pick', 'data-ship': x.uid },
+        s('title', null, x.supplier + (x.kmLeft == null ? '' : ' \u00b7 ' + n0(Math.round(x.kmLeft)) + ' km left') + (x.late ? ' \u00b7 late' : '')))),
+      ...[...dests.values()].map((x) => s('rect', { x: +X(x.destination) - 6, y: +Y(x.destination) - 6, width: 12, height: 12, rx: 3, class: 'wh' }, s('title', null, x.warehouse))),
+      // names on the outer side, so warehouses close to each other do not write over one another
+      // (and one name only where two would still overlap, on a phone; the squares keep their title)
+      ...[...dests.values()].filter((x, k, A) => !A.slice(0, k).some((y) => W < 500 && Math.abs(X(x.destination) - X(y.destination)) < 100 && Math.abs(Y(x.destination) - Y(y.destination)) < 14)).map((x) => { const cx = +X(x.destination), left = cx > W - 110 || (dests.size > 1 && cx > 100 && cx < [...dests.values()].reduce((m, y) => m + +X(y.destination), 0) / dests.size);
+        return s('text', { x: +X(x.destination) + (left ? -11 : 11), y: +Y(x.destination) + 4, 'text-anchor': left ? 'end' : 'start' }, x.warehouse); }));
+    map.setAttribute('aria-label', 'Map of ' + T.filter((x) => x.latestCoordinate).length + ' shipment positions and their warehouse, ' + late + ' late');
+  }
+}
+// zoom by f keeping the point (px, py) of the map still, then move by (dx, dy) pixels
+function moveMap(f, px, py, dx = 0, dy = 0) {
+  const r = $('#transit-map').getBoundingClientRect(), v = st.view || shownMap;
+  if (!v) return;
+  const ox = px - r.width / 2, oy = py - r.height / 2, k = Math.min(Math.max(v.k * f, Math.min(r.width, v.k)), 256 * 2 ** 16);
+  st.view = { x: v.x + ox / v.k - (ox + dx) / k, y: v.y + oy / v.k - (oy + dy) / k, k };
+  cancelAnimationFrame(mapFrame); mapFrame = requestAnimationFrame(drawMap);
+}
+const zoomMap = (f) => { const r = $('#transit-map').getBoundingClientRect(); moveMap(f, r.width / 2, r.height / 2); };
+$('#map-in').addEventListener('click', () => zoomMap(2));
+$('#map-out').addEventListener('click', () => zoomMap(0.5));
+$('#map-fit').addEventListener('click', () => { st.view = null; drawMap(); $('#transit-mapbox').focus({ preventScroll: true }); });
+$('#transit-mapbox').addEventListener('keydown', (e) => {
+  const d = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key];
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (d) moveMap(1, 0, 0, ...d); else if (e.key === '+' || e.key === '=') zoomMap(2); else if (e.key === '-') zoomMap(0.5); else return;
+  e.preventDefault();
+});
+{
+  const map = $('#transit-map'), P = new Map(); // the fingers (or the mouse button) that are down
+  map.addEventListener('wheel', (e) => { // a trackpad pinch arrives as Ctrl + wheel; the plain wheel scrolls the page
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const r = map.getBoundingClientRect(); moveMap(Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.01), e.clientX - r.x, e.clientY - r.y);
+  }, { passive: false });
+  map.addEventListener('touchstart', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false }); // two fingers are for the map, not for the page
+  map.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    if (!P.size) mapDragged = false;
+    P.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]); map.setPointerCapture(e.pointerId);
+  });
+  map.addEventListener('pointermove', (e) => {
+    const p = P.get(e.pointerId); if (!p) return;
+    if (!mapDragged && P.size < 2 && Math.hypot(e.clientX - p[2], e.clientY - p[3]) < 5) return; // still a click
+    if (e.pointerType === 'touch' && P.size < 2 && !st.view) return; // one finger scrolls the page until the map is zoomed
+    mapDragged = true;
+    const mid = () => { const A = [...P.values()].slice(0, 2); return [A.reduce((a, q) => a + q[0], 0) / A.length, A.reduce((a, q) => a + q[1], 0) / A.length, A[1] ? Math.hypot(A[0][0] - A[1][0], A[0][1] - A[1][1]) : 1]; };
+    const a = mid(); p[0] = e.clientX; p[1] = e.clientY; const b = mid(), r = map.getBoundingClientRect();
+    moveMap(a[2] > 0 ? b[2] / a[2] : 1, a[0] - r.x, a[1] - r.y, b[0] - a[0], b[1] - a[1]);
+  });
+  for (const t of ['pointerup', 'pointercancel']) map.addEventListener(t, (e) => P.delete(e.pointerId));
 }
 // the picked shipment: its trip, what it carries and the late store orders short of that (the Today brief's own allocation)
 function renderShip(x) {
@@ -626,7 +684,7 @@ function renderShip(x) {
     W.length ? h('ul', null, ...W.map((o) => h('li', null, o.label, h('small', null, (o.daysLate > 0 ? o.daysLate + ' d late \u00b7 ' : '') + 'misses ' + o.short.map((p) => n0(Math.ceil(p.missing)) + ' ' + p.name).join(', '))))) : '');
 }
 function pickShip(uid) {
-  st.ship = st.ship === uid ? null : uid;
+  st.ship = st.ship === uid ? null : uid; st.view = null;
   renderTransit(); labelCells();
   document.querySelector('#transit button[data-ship="' + CSS.escape(uid) + '"]')?.focus({ preventScroll: true }); // the row was drawn again
   const r = $('#transit-detail').getBoundingClientRect();
@@ -634,6 +692,7 @@ function pickShip(uid) {
 }
 // the nearest point within a finger's reach: the dots are too small to hit on a phone
 $('#transit-map').addEventListener('click', (e) => {
+  if (mapDragged) return;
   const near = [...document.querySelectorAll('#transit-map [data-ship]')].map((c) => { const r = c.getBoundingClientRect(); return [Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY), c.dataset.ship]; }).sort((a, b) => a[0] - b[0])[0];
   if (near && near[0] <= 22) pickShip(near[1]);
 });

@@ -131,7 +131,10 @@
   <section class="card" id="transit" aria-label="In transit">
     <div class="head"><div><h2>In transit</h2><p class="sub"></p></div><p class="sub">Last known position in the data, straight-line km. Pick a shipment to see who waits for it</p></div>
     <p class="error" role="alert" hidden></p>
-    <svg id="transit-map" viewBox="0 0 600 300" role="img"></svg>
+    <div id="transit-mapbox" role="group" tabindex="0" aria-label="Map of the shipments: arrow keys move it, plus and minus zoom">
+      <svg id="transit-map" viewBox="0 0 600 300" role="img"></svg>
+      <div class="map-btns"><button type="button" id="map-in" aria-label="Zoom in">+</button><button type="button" id="map-out" aria-label="Zoom out">&#x2212;</button><button type="button" id="map-fit" aria-label="Back to the whole view" title="Back to the whole view" disabled>&#x2922;</button></div>
+    </div>
     <div class="legend" id="transit-legend"></div>
     <div id="transit-detail" role="region" aria-label="Selected shipment" hidden></div>
     <div class="scroll"><table>

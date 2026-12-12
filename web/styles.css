@@ -212,10 +212,13 @@ main section,main .card{scroll-margin-top:20px}
 .abtn{display:inline-flex;align-items:center;gap:6px}.abtn small{color:var(--muted,#6b7280)}
 
 /* in transit */
-#transit-map{display:block;width:100%;margin-top:14px;border-radius:14px;background:var(--chip)}.t-dark #transit-map .tiles{filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.9)}
+#transit-mapbox{position:relative;margin-top:14px;border-radius:14px}
+.map-btns{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}.map-btns button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:20px;font-weight:700;line-height:1}.map-btns button:disabled{opacity:.5;cursor:default}
+#transit-map{display:block;width:100%;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y;border-radius:14px;background:var(--chip)}.t-dark #transit-map .tiles{filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.9)}
 #transit-legend a{color:inherit}
 #transit-map line{stroke-width:2;stroke-linecap:round}#transit-map line.ok{stroke:var(--chart);opacity:.6}#transit-map line.late{stroke:var(--bad);opacity:.7}
 #transit-map circle,#transit-map rect{stroke:var(--panel);stroke-width:1.5px}#transit-map circle.ok{fill:var(--chart)}#transit-map circle.late{fill:var(--bad)}#transit-map rect.wh{fill:var(--accent)}#transit-map text{fill:var(--fg);font-size:11px;font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+#transit-map:active{cursor:grabbing}#transit-map.moved{touch-action:none}
 #transit-legend{margin-top:8px}
 #transit table{min-width:560px}#transit td small,#transit th small{display:block;font-size:11px;color:var(--muted);font-weight:500}
 #transit .bar b{width:76px}
@@ -246,6 +249,7 @@ input{font-size:16px}.btn.act{min-height:44px}#wh-q{flex:1 1 100%}
 .opts label{min-height:44px;flex:1 1 100%}.opts input{width:20px;height:20px;flex:none}
 .abtn{display:flex;flex:1 1 100%;justify-content:space-between}
 #hum-chart text{font-size:18px}
+.map-btns{position:static;flex-direction:row;justify-content:center;margin-top:8px}
 .scroll{overflow:visible}#suppliers table,#expiry table,#transit table,table.wh{display:block;min-width:0}
 .scroll tbody{display:block}.scroll thead{display:none}
 .scroll tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense;gap:8px 12px;padding:12px 0}
