@@ -30,9 +30,9 @@ This walk-through uses the default **Freshhold dataset** (three warehouses, real
    <img src="docs/screenshots/today-light.jpg" alt="Today brief, light theme" width="760">
 3. **Compare the ways out.** Crunchy Potato Chips are under the minimum in Milano (200 of 260). SCO simulates each option on its own copy of the data ([scenario analysis](#scenario-analysis-sco-scsam)): waiting is not feasible (nothing is on the way), a reorder takes 4.4 days and 622 EUR, moving stock from Rotterdam takes 2 days and 41 EUR and leaves Rotterdam above its own minimum: recommended.
 4. **Act.** Pick an option (the recommended one is preselected), press **Called**, **Checked**, **Pulled** or **Decided** and confirm. SCO's workflow records the choice and closes the Issue, and the note, user and time are stored in its resolution note. Before the options are there, the same button just closes the Issue. The list refreshes.
-5. **See what is on the way.** 38 supplier shipments, 15 late, with the last known position and the km left ([In transit](#in-transit)).
+5. **See what is on the way.** 38 supplier shipments, 15 late, with the last known position and the km left; pick one to see which store orders wait for it ([In transit](#in-transit)).
 
-   <img src="docs/screenshots/in-transit.jpg" alt="Shipments on the way: map and list" width="760">
+   <img src="docs/screenshots/in-transit.jpg" alt="A shipment picked on the map, with the 9 late store orders that wait for it" width="760">
 6. **Pick a lot.** *Next to expire* lists lots first-expired-first-out. For one product, `GET /lots/next?item=CC-PRD-03` returns the lot to pack (21-day rule below) and why the others were skipped.
 
    <img src="docs/screenshots/overview-dark.jpg" alt="Overview tiles and gauges, dark theme" width="760">
@@ -141,6 +141,10 @@ Where the numbers come from:
 ## In transit
 
 *In transit* (menu entry, section on the page) lists the supplier shipments that have not arrived at the data's date (110 on the official data, 27 of them past their promised date). For each one: supplier, destination, mode, promised date, days late, the components, and **how far the last position the data holds is from the warehouse, in straight-line km** (`SupplyShipment.latestCoordinate`, haversine, never a route). A small SVG map shows the positions, the warehouse and a line to it, late ones in red; the background is made of OpenStreetMap tiles, with no map library; without a connection the points stay on a plain background. The table lists late shipments first, then fewest km left, with "Show all". Under 50 km (constant `NearKm`) a row says "nearly there". The bar shows the share of the origin-to-destination distance already covered; what counts is the km.
+
+The whole page works on a phone: the menu is a bar that stays on top, each table row becomes a block with its labels, buttons are at least 44 px high.
+
+**Pick a shipment** (its row, or its point on the map) to see its trip on the map, what it carries, how late it is, and **which late store orders wait for what it carries**, with the quantity each one misses. The orders are the ones of the Today brief (same allocation, `lateOrders.byShipment` in `GET /brief`), so the numbers agree with the cards. If two shipments carry the missing component, the order is listed under both.
 
 The Today card of the supplier and the description of the option "Wait for the shipment" repeat the figure ("Last known position in the data: 56 km from the warehouse"), and the advice does not change. Nothing is invented: no speed, no new ETA, no cost; a shipment without a mode says "mode not in the data" (55 of 110 on the official data; 30 Truck, 25 Rail), one without coordinates has null km. Nothing is written to SCO's tracking objects.
 
@@ -398,7 +402,7 @@ Last run, official dataset: `All PASSED`: 87 tests (82 passed, 5 skipped as Fres
 
 ## IPM install
 
-`module.xml` is the package `freshhold` 1.3.0: classes, both web apps, the datasets (`src/data/official`, `demo`, `weather`), the KPI definitions (`src/kpi`), the Analytics switch (`DeepSeeEnabled` on `/csp/sc`) and the daily expiry task. It needs a namespace that has SCO, so install it in `SC`.
+`module.xml` is the package `freshhold` 1.3.1: classes, both web apps, the datasets (`src/data/official`, `demo`, `weather`), the KPI definitions (`src/kpi`), the Analytics switch (`DeepSeeEnabled` on `/csp/sc`) and the daily expiry task. It needs a namespace that has SCO, so install it in `SC`.
 
 Step by step: [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it).
 
@@ -474,7 +478,7 @@ Verified (throwaway container from the pristine `supplychainorchestrator-communi
 | Business Intelligence Visualization | Tableau dashboard *Freshhold - Monday Morning* connected live to IRIS over JDBC: `tableau/Freshhold-Monday-Morning.twb`, [screenshot](docs/screenshots/tableau.jpg) ([Tableau](#tableau)). Nice to have, not the proof of this bonus: IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`, [screenshot](docs/screenshots/bi-dashboard.jpg); the same dashboard rendered in a Streamlit app: `streamlit/` ([IRIS BI in Streamlit](#iris-bi-in-streamlit-community-idea-dpi-i-710)); Apache Superset connected to IRIS over SQL with a six-chart dashboard: `superset/` ([External BI](#external-bi-apache-superset)) | + |
 | Embedded Python | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](#architecture)) | + |
 | Docker Container Usage | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` | + |
-| IPM Package Deployment | `module.xml` 1.3.0, install verified on the SCO image ([IPM install](#ipm-install)) | + |
+| IPM Package Deployment | `module.xml` 1.3.1, install verified on the SCO image ([IPM install](#ipm-install)) | + |
 | Online Demo | [https://freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html) on InterSystems Developer Cloud, sign in as `sam` / `sam` (limited demo account, data reset daily; see [Public demo](#quick-start)) | + |
 | Implement an InterSystems Community Idea | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](#iris-bi-in-streamlit-community-idea-dpi-i-710)) | + |
 | Find a Bug in Supply Chain Orchestrator | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs; [#58](https://github.com/intersystems-community/sco-bug-reports/issues/58) the guide's example body of `resolvescenarioanalysis` (`scenarioAnalysisId`) is refused, the API reference spells the field `scenarioanalysisId`; [#59](https://github.com/intersystems-community/sco-bug-reports/issues/59) with a larger `Run Issue Analysis` pool one workflow choice closes other issues. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) | + |

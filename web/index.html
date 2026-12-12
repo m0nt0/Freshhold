@@ -129,10 +129,11 @@
   </section>
 
   <section class="card" id="transit" aria-label="In transit">
-    <div class="head"><div><h2>In transit</h2><p class="sub"></p></div><p class="sub">Last known position in the data, straight-line km</p></div>
+    <div class="head"><div><h2>In transit</h2><p class="sub"></p></div><p class="sub">Last known position in the data, straight-line km. Pick a shipment to see who waits for it</p></div>
     <p class="error" role="alert" hidden></p>
     <svg id="transit-map" viewBox="0 0 600 300" role="img"></svg>
     <div class="legend" id="transit-legend"></div>
+    <div id="transit-detail" role="region" aria-label="Selected shipment" hidden></div>
     <div class="scroll"><table>
       <caption class="sr">Supplier shipments on the way: late first, then fewest km left</caption>
       <thead><tr><th scope="col">Supplier</th><th scope="col">Mode</th><th scope="col">Left</th><th scope="col">Promised</th><th scope="col">Carries</th></tr></thead>

@@ -109,7 +109,8 @@ Method TestBuildOnData()
     Set rs = ##class(%SQL.Statement).%ExecDirect(,"SELECT TOP 1 uid FROM SC_Data.Issue WHERE triggerObjectId='SupplierInboundAtRisk' AND status IN ('open','workflow')")
     If rs.%Next() {
         Set o = {}.%FromJSON(##class(CrunchCo.Issue.Options).Build(rs.%GetData(1)))
-        Do $$$AssertEquals(o.options.%Size(),2,"shipment issue: two options")
+        // wait, reorder and, when another warehouse has the goods, move
+        Do $$$AssertTrue((o.options.%Size()=2)||(o.options.%Size()=3),"shipment issue: two or three options: "_o.options.%Size())
         Do $$$AssertTrue(..Rec(o)>0,"shipment issue: one recommended")
     }
     Do $$$AssertEquals(##class(CrunchCo.Issue.Options).Build("NO-SUCH-ISSUE"),{"cause":"","impact":"","recommendation":"","urgency":1,"options":[]}.%ToJSON(),"unknown issue: no options")

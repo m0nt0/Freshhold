@@ -69,7 +69,7 @@ $('#login').addEventListener('submit', (e) => {
 $('#signout').addEventListener('click', () => signOut(null));
 
 // ---- state (warehouse kept in the URL so reload and links keep the view) ----
-const st = { confirm: null, pending: {}, pick: {}, notice: '', wh: new URLSearchParams(location.search).get('wh') || 'ALL', zone: null, win: 30, open: false, q: '', tq: '', country: 'ALL', sort: 'urgency', dir: -1, allWh: false, allLots: false, allTransit: false };
+const st = { confirm: null, pending: {}, pick: {}, notice: '', wh: new URLSearchParams(location.search).get('wh') || 'ALL', zone: null, win: 30, open: false, q: '', tq: '', country: 'ALL', sort: 'urgency', dir: -1, allWh: false, allLots: false, ship: null, allTransit: false };
 const D = { opts: {}, whs: [], status: [], issues: [], lots: [], ship: {}, defs: {}, readings: {}, summary: null, sup: [], net: null, brief: null, kpis: null, transit: [], err: {} };
 function setState(patch, refetch) {
   Object.assign(st, patch);
@@ -222,6 +222,14 @@ function render() {
   section($('#issues'), renderIssues, D.err.issues, D.err.ship, D.err.status, D.err.lots);
   section($('#transit'), renderTransit, D.err.transit);
   section($('#warehouses'), renderWarehouses, D.err.whs);
+  labelCells();
+}
+// on a phone each table row is a block and each cell shows its column's name
+function labelCells() {
+  for (const t of document.querySelectorAll('.scroll table')) {
+    const L = [...t.querySelectorAll('thead th')].map((x) => x.textContent.replace(/ [\u2191\u2193]$/, ''));
+    for (const r of t.tBodies[0].rows) [...r.cells].forEach((c, k) => { c.dataset.l = L[k] || ''; });
+  }
 }
 
 function pickWh(id) { setState({ wh: id, zone: null, open: false, q: '', allLots: false }, true); }
@@ -552,7 +560,8 @@ function humCell(w) {
 function renderTransit() {
   const T = D.transit, el = $('#transit'), late = T.filter((x) => x.late).length, P = 30;
   el.querySelector('.sub').textContent = (curWh() ? curWh().name : 'All warehouses') + ' \u00b7 ' + T.length + ' supplier shipment' + (T.length === 1 ? '' : 's') + ' on the way, ' + late + ' late';
-  const pts = T.flatMap((x) => [x.latestCoordinate, x.destination]).filter(Boolean), map = $('#transit-map');
+  const sel = T.find((x) => x.uid === st.ship), from = sel?.origin?.latitude != null ? sel.origin : null, map = $('#transit-map');
+  const pts = (sel?.latestCoordinate && sel.destination ? [from, sel.latestCoordinate, sel.destination] : T.flatMap((x) => [x.latestCoordinate, x.destination])).filter(Boolean); // a picked shipment frames its own trip
   map.hidden = $('#transit-legend').hidden = !pts.length;
   if (pts.length) {
     const W = map.clientWidth || 600, PX = W > 700 ? 110 : P, H = Math.min(380, Math.round(W * 0.62));
@@ -569,20 +578,27 @@ function renderTransit() {
       tiles.push(t);
     }
     const dests = new Map(T.filter((x) => x.destination).map((x) => [x.warehouseId, x]));
+    map.setAttribute('class', sel ? 'picked' : '');
+    const on = (x) => (x.late ? 'late' : 'ok') + (x === sel ? ' on' : '');
     map.replaceChildren(s('g', { class: 'tiles', 'aria-hidden': 'true' }, tiles),
-      ...[...T].reverse().filter((x) => x.latestCoordinate && x.destination).map((x) => s('line', { x1: X(x.latestCoordinate), y1: Y(x.latestCoordinate), x2: X(x.destination), y2: Y(x.destination), class: x.late ? 'late' : 'ok' })),
-      ...[...T].reverse().filter((x) => x.latestCoordinate).map((x) => s('circle', { cx: X(x.latestCoordinate), cy: Y(x.latestCoordinate), r: 4.5, class: x.late ? 'late' : 'ok' },
+      from && sel.latestCoordinate ? s('line', { x1: X(from), y1: Y(from), x2: X(sel.latestCoordinate), y2: Y(sel.latestCoordinate), class: on(sel) + ' done' }) : '',
+      from ? s('circle', { cx: X(from), cy: Y(from), r: 5, class: 'from on' }, s('title', null, 'From ' + (from.city || from.name))) : '',
+      ...[...T].reverse().filter((x) => x.latestCoordinate && x.destination).map((x) => s('line', { x1: X(x.latestCoordinate), y1: Y(x.latestCoordinate), x2: X(x.destination), y2: Y(x.destination), class: on(x) })),
+      ...[...T].reverse().filter((x) => x.latestCoordinate).map((x) => s('circle', { cx: X(x.latestCoordinate), cy: Y(x.latestCoordinate), r: x === sel ? 7 : 5, class: on(x) + ' pick', 'data-ship': x.uid },
         s('title', null, x.supplier + (x.kmLeft == null ? '' : ' \u00b7 ' + n0(Math.round(x.kmLeft)) + ' km left') + (x.late ? ' \u00b7 late' : '')))),
       ...[...dests.values()].map((x) => s('rect', { x: +X(x.destination) - 6, y: +Y(x.destination) - 6, width: 12, height: 12, rx: 3, class: 'wh' }, s('title', null, x.warehouse))),
       // names on the outer side, so warehouses close to each other do not write over one another
-      ...[...dests.values()].map((x) => { const cx = +X(x.destination), left = cx > W - 110 || (dests.size > 1 && cx > 100 && cx < [...dests.values()].reduce((m, y) => m + +X(y.destination), 0) / dests.size);
+      // (and one name only where two would still overlap, on a phone; the squares keep their title)
+      ...[...dests.values()].filter((x, k, A) => !A.slice(0, k).some((y) => W < 500 && Math.abs(X(x.destination) - X(y.destination)) < 100 && Math.abs(Y(x.destination) - Y(y.destination)) < 14)).map((x) => { const cx = +X(x.destination), left = cx > W - 110 || (dests.size > 1 && cx > 100 && cx < [...dests.values()].reduce((m, y) => m + +X(y.destination), 0) / dests.size);
         return s('text', { x: +X(x.destination) + (left ? -11 : 11), y: +Y(x.destination) + 4, 'text-anchor': left ? 'end' : 'start' }, x.warehouse); }));
     map.setAttribute('aria-label', 'Map of ' + T.filter((x) => x.latestCoordinate).length + ' shipment positions and their warehouse, ' + late + ' late');
     $('#transit-legend').replaceChildren(...[['Warehouse', 'var(--accent)'], ['On the way', 'var(--chart)'], ['Late', 'var(--bad)']].map(([t, c]) => h('span', null, h('i', { style: 'background:' + c }), t)),
       h('span', null, '\u00a9 ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap contributors')));
   }
   const rows = st.allTransit ? T : T.slice(0, 10);
-  el.querySelector('tbody').replaceChildren(...rows.map((x) => h('tr', null, h('th', { scope: 'row' }, x.supplier, h('small', null, 'to ' + x.warehouse)),
+  renderShip(sel);
+  el.querySelector('tbody').replaceChildren(...rows.map((x) => h('tr', { class: x === sel ? 'pick on' : 'pick', onclick: () => pickShip(x.uid) },
+    h('th', { scope: 'row' }, h('button', { type: 'button', class: 'link', 'data-ship': x.uid, 'aria-pressed': String(x === sel) }, x.supplier), h('small', null, 'to ' + x.warehouse)),
     h('td', null, x.transportMode || h('span', { class: 'muted' }, 'mode not in the data')),
     h('td', null, x.kmLeft == null ? h('span', { class: 'muted' }, 'position not in the data') : h('div', { class: 'bar' }, h('div', null, h('i', { style: 'width:' + (x.kmTotal ? Math.round(Math.min(1, Math.max(0, 1 - x.kmLeft / x.kmTotal)) * 100) : 0) + '%;background:var(--chart)' })),
       h('b', null, n0(Math.round(x.kmLeft)) + ' km')), x.nearlyThere ? h('small', { class: 'c-ok' }, 'nearly there') : null),
@@ -591,6 +607,36 @@ function renderTransit() {
   el.querySelector('.empty').hidden = T.length > 0;
   const more = $('#transit-more'); more.hidden = T.length <= 10; more.textContent = st.allTransit ? 'Show fewer' : 'Show all ' + T.length;
 }
+// the picked shipment: its trip, what it carries and the late store orders short of that (the Today brief's own allocation)
+function renderShip(x) {
+  const box = $('#transit-detail'); box.hidden = !x;
+  if (!x) { box.replaceChildren(); return; }
+  const by = D.err.brief ? null : D.brief?.lateOrders?.byShipment, W = by?.[x.uid] || [], km = (v) => n0(Math.round(v)) + ' km';
+  const miss = (c) => W.reduce((a, o) => a + (o.short.find((p) => p.productId === c.productId)?.missing || 0), 0);
+  const fact = (t, ...v) => h('div', null, h('dt', null, t), h('dd', null, ...v));
+  box.replaceChildren(
+    h('div', { class: 'head' }, h('h3', null, x.supplier + ' to ' + x.warehouse), h('button', { type: 'button', class: 'btn', onclick: () => pickShip(x.uid) }, 'Show all shipments')),
+    h('dl', null,
+      fact('From', x.origin ? x.origin.city || x.origin.name : 'not in the data'),
+      fact('Left', x.kmLeft == null ? 'position not in the data' : km(x.kmLeft) + (x.kmTotal ? ' of ' + km(x.kmTotal) : '') + (x.transportMode ? ', ' + x.transportMode.toLowerCase() : '')),
+      fact('Promised', x.promised ? dMon(x.promised) : 'no date', x.late ? h('span', { class: 'c-bad' }, x.daysLate > 0 ? ', ' + x.daysLate + (x.daysLate === 1 ? ' day late' : ' days late') : ', late today') : ''),
+      fact('Estimated arrival', x.eta ? dMon(x.eta) : 'not in the data')),
+    h('p', null, h('b', null, 'Carries '), x.components.map((c) => c.name + ' ' + n0(Math.round(c.quantity)) + (miss(c) ? ' (the orders below miss ' + n0(Math.ceil(miss(c))) + ')' : '')).join(', ') || 'nothing in the data'),
+    h('p', null, h('b', null, !by ? 'The store orders could not be loaded.' : W.length ? W.length + ' late store order' + (W.length === 1 ? ' waits' : 's wait') + ' for what it carries' : 'No late store order waits for what it carries.')),
+    W.length ? h('ul', null, ...W.map((o) => h('li', null, o.label, h('small', null, (o.daysLate > 0 ? o.daysLate + ' d late \u00b7 ' : '') + 'misses ' + o.short.map((p) => n0(Math.ceil(p.missing)) + ' ' + p.name).join(', '))))) : '');
+}
+function pickShip(uid) {
+  st.ship = st.ship === uid ? null : uid;
+  renderTransit(); labelCells();
+  document.querySelector('#transit button[data-ship="' + CSS.escape(uid) + '"]')?.focus({ preventScroll: true }); // the row was drawn again
+  const r = $('#transit-detail').getBoundingClientRect();
+  if (st.ship && (r.top < 0 || r.bottom > innerHeight)) $('#transit').scrollIntoView({ block: 'start' });
+}
+// the nearest point within a finger's reach: the dots are too small to hit on a phone
+$('#transit-map').addEventListener('click', (e) => {
+  const near = [...document.querySelectorAll('#transit-map [data-ship]')].map((c) => { const r = c.getBoundingClientRect(); return [Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY), c.dataset.ship]; }).sort((a, b) => a[0] - b[0])[0];
+  if (near && near[0] <= 22) pickShip(near[1]);
+});
 $('#transit-more').addEventListener('click', () => setState({ allTransit: !st.allTransit }));
 
 function renderWarehouses() {
@@ -639,7 +685,13 @@ applyTheme();
 // sidebar: in-page links, the one for the section in view is marked current
 const NAV = [['today', 'Today', I.bell], ['overview', 'Overview', I.grid], ['orders', 'Store orders', I.box], ['suppliers', 'Suppliers', I.truck], ['humidity', 'Humidity', I.drop], ['expiry', 'Expiry', I.clock], ['issues', 'Issues', I.bell], ['transit', 'In transit', I.truck], ['warehouses', 'Warehouses', I.home]];
 $('#nav').replaceChildren(...NAV.map(([id, label, ic]) => h('li', null, h('a', { href: '#' + id, 'data-id': id }, h('span', { class: 'ic' }, icon(ic, 15)), label))));
-function markNav(id) { for (const a of document.querySelectorAll('#nav a')) a.setAttribute('aria-current', String(a.dataset.id === id)); }
+function markNav(id) {
+  for (const a of document.querySelectorAll('#nav a')) {
+    const on = a.dataset.id === id, n = $('#nav');
+    if (on && a.getAttribute('aria-current') !== 'true') n.scrollLeft += a.getBoundingClientRect().left - n.getBoundingClientRect().left - 40; // small screens: keep it in the bar's view
+    a.setAttribute('aria-current', String(on));
+  }
+}
 // current = the lowest section whose top has passed the top area (first card of a row wins a tie);
 // at the very bottom the last section that is on screen. A clicked link wins until scrolling settles.
 let clicked = null, settle_ = 0;

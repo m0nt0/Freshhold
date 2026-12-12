@@ -167,7 +167,10 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
           "pack": [{"order": u, "label": ordName(orders[u]), "customer": orders[u]["customer"], "due": orders[u]["due"][:10], "daysLate": orders[u]["late"], "value": round(orders[u]["value"], 2)} for u in res["packed"][:8]],
           "wait": [{"order": w["uid"], "label": ordName(orders[w["uid"]]), "customer": orders[w["uid"]]["customer"], "due": orders[w["uid"]]["due"][:10], "daysLate": orders[w["uid"]]["late"], "value": round(orders[w["uid"]]["value"], 2),
                     "component": nm(w["blocker"]), "componentId": w["blocker"], "missing": round(w["short"][w["blocker"]], 2)} for w in res["waiting"][:8]],
-          "blocking": blocking[:5]}
+          "blocking": blocking[:5],
+          # shipment -> the waiting orders short of something it carries (late or not), oldest committed first; shipments nobody waits for are left out
+          "byShipment": {s["uid"]: L for s in ships for L in [[{"order": w["uid"], "label": ordName(orders[w["uid"]]), "daysLate": orders[w["uid"]]["late"],
+              "short": [{"productId": p, "name": nm(p), "missing": round(q, 2)} for p, q in w["short"].items() if p in s["items"]]} for w in res["waiting"] if any(p in s["items"] for p in w["short"])]] if L}}
 
     # ---- who to call first
     blocked = {}  # shipment -> waiting orders short of something it carries
