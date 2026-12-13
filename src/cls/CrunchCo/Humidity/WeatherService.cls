@@ -21,6 +21,8 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         Do out.%Push(##class(%DynamicAbstractObject).%FromJSON(resp.StringValue))
     }
     Do ##class(CrunchCo.Humidity.Weather).Rebuild()
+    // the hourly poll also restarts the analyses that ended without options to choose from; a failure there must not fail the weather
+    Try { Do ##class(CrunchCo.Alert.HumidityService).RetryStalled() } Catch ex { $$$LOGWARNING("retry of stalled analyses: "_ex.DisplayString()) }
     Set pOutput = ##class(Ens.StringResponse).%New(out.%ToJSON())
     Quit sc
 }

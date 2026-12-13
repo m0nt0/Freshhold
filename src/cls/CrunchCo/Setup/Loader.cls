@@ -134,11 +134,11 @@ ClassMethod EnsureAttribute() [ Language = python ]
     print("created attribute maxHumidity")
 }
 
-/// State of an issue's latest SCO analysis: "none", "running" (or queued), "waiting" (options written, waiting for Sam's choice) or "ended". ObjectScript: Embedded Python cannot take the empty object of an issue without one.
+/// State of an issue's latest SCO analysis: "none", "running" (or queued), "written" (options written, SCO's check task, once a minute, has not seen them yet), "waiting" (for Sam's choice) or "ended". ObjectScript: Embedded Python cannot take the empty object of an issue without one.
 ClassMethod AnalysisState(issueId As %Integer) As %String
 {
     Set a = ##class(SC.Data.Issue).%OpenId(issueId).getLatestAnalysis()
-    Quit $select('$isobject(a):"none", $listfind($listbuild("completed","failed","terminated"),a.status):"ended", a.status="workflow":"waiting", 1:"running")
+    Quit $select('$isobject(a):"none", $listfind($listbuild("completed","failed","terminated"),a.status):"ended", a.status="workflow":"waiting", (a.status="running custom bp")&&(a.rootCauseAnalysis'=""):"written", 1:"running")
 }
 
 /// Cancel the open tasks of CrunchCo.Issue.Decision, so the processes waiting on issues about to be deleted end.
@@ -160,8 +160,9 @@ ClassMethod Wipe() [ Language = python ]
     iris.cls(__name__).DropKpis()  # or SCO's master task would raise issues from the old cubes while the tables are empty
     iris.cls(__name__).CancelDecisions()
     g.kill(["sim"])  # scenario runs of the issues deleted below
-    # KPI issues have GUID uids; ours (humidity, expiry) start with CC-. An issue whose SCO analysis has not finished stays: deleting it
+    # KPI issues have GUID uids; ours (humidity, expiry) start with CC-. An issue whose options are not written yet stays: deleting it
     # makes SCO's "Run Issue Analysis" fail every 30 s on the missing issue and blocks the queue (the next wipe removes it).
+    # "written" must go: CancelDecisions ended its choice, kept it would show options nobody can choose.
     st = iris.sql.prepare("DELETE FROM SC_Data.Issue WHERE ID = ?")
     for r in list(iris.sql.exec("SELECT ID, processName FROM SC_Data.Issue WHERE triggerType='KPI' OR uid %STARTSWITH 'CC-'")):
         if not r[1] or iris.cls(__name__).AnalysisState(r[0]) != "running": delete(st, r[0])

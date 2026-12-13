@@ -203,6 +203,18 @@ ClassMethod Reanalyse(uid) [ Language = python ]
     if row and L.AnalysisState(row[0][0]) in ("ended", "waiting"): L.Call("POST", "scbi/v1/runissueanalysis/" + uid, json.dumps({"processName": "CrunchCo.Issue.Advisor"}))
 }
 
+/// Open issues (of any kind) whose analysis ended without leaving a choice to make: SCO marks one that hangs as failed after an hour and never runs it again. Returns their uids.
+ClassMethod RetryStalled() As %String [ Language = python ]
+{
+    import iris, json
+    me, L, out = iris.cls(__name__), iris.cls("CrunchCo.Setup.Loader"), []
+    for i, u in list(iris.sql.exec("SELECT ID, uid FROM SC_Data.Issue WHERE status='open' AND processName='CrunchCo.Issue.Advisor'")):
+        if L.AnalysisState(i) != "ended": continue
+        me.Reanalyse(u)
+        out.append(u)
+    return json.dumps(out)
+}
+
 /// Create the Issue through the SCO Data API.
 ClassMethod Raise(uid, desc, location, severity, data) [ Language = python ]
 {

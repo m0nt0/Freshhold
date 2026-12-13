@@ -42,9 +42,19 @@ Method TestAnalysisThroughSco()
             Hang 5
             Set code = ##class(CrunchCo.Tests.Brief).Http("GET","issues/"_uid_"/analysis","",.b)
             Set st = $select(code=200:b.analysisStatus, 1:"")
+            // options there, SCO's check task not yet passed: a reload must not take it for a run in progress (Loader.Wipe)
+            If st = "running custom bp" Do $$$AssertTrue($listfind($listbuild("written","waiting"), ##class(CrunchCo.Setup.Loader).AnalysisState(##class(CrunchCo.Tests.Brief).Scalar("SELECT ID FROM SC_Data.Issue WHERE uid=?",uid))),"options written, not running")
         }
         Do $$$AssertEquals(st,"workflow","a new issue gets its options from SCO's master task within 3 minutes and waits for the choice")
         If st = "workflow" {
+            // a run that hung, as SCO leaves it after an hour: the hourly poll starts a new one and the choice is back
+            Set i = ##class(SC.Data.Issue).%OpenId(##class(CrunchCo.Tests.Brief).Scalar("SELECT ID FROM SC_Data.Issue WHERE uid=?",uid)), an = i.getLatestAnalysis()
+            Set an.status = "failed" Do an.%Save() Set i.status = "open" Do i.%Save() Kill i, an
+            Do $$$AssertTrue(##class(CrunchCo.Alert.HumidityService).RetryStalled()[uid,"a stalled analysis is started again")
+            Set t = $zhorolog
+            Do { Hang 2 Set is = ##class(CrunchCo.Tests.Brief).Scalar("SELECT status FROM SC_Data.Issue WHERE uid=?",uid) } While (is '= "workflow") && ($zhorolog-t < 180)
+            Do $$$AssertEquals(is,"workflow","and waits for the choice again")
+            Do ##class(CrunchCo.Tests.Brief).Http("GET","issues/"_uid_"/analysis","",.b)
             Do $$$AssertTrue(##class(CrunchCo.Tests.Options).Rec(b)>0,"one recommended scenario")
             Do $$$AssertEquals(b.options.%Get(0).costImpact,0,"moving costs 0")
             Do $$$AssertEquals(##class(CrunchCo.Tests.Brief).Scalar("SELECT severity FROM SC_Data.Issue WHERE uid=?",uid),3,"the analysis keeps the severity of the issue")
