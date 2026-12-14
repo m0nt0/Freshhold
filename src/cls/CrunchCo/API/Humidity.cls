@@ -30,8 +30,15 @@ ClassMethod CanWrite() As %Boolean
     Quit $System.SQL.Security.CheckPrivilege($Username, 1, "CrunchCo_Data.HumidityReading", "i", "SC")
 }
 
+/// While the data is reloaded nothing may be written.
+ClassMethod Reloading() As %Boolean
+{
+    Quit ##class(CrunchCo.Setup.ResetState).Phase() = "data"
+}
+
 ClassMethod PostReadings() As %Status
 {
+    If ..Reloading() Return ..Fail("503 Service Unavailable","data reload in progress")
     If '..CanWrite() Return ..Fail("403 Forbidden","not allowed")
     Try {
         Set body = ##class(%DynamicAbstractObject).%FromJSON(%request.Content)
@@ -72,6 +79,7 @@ ClassMethod GetForecast() As %Status
 /// One weather ingest now (the WeatherService host); returns [{"location","mode","saved","alerts"}].
 ClassMethod PostRefresh() As %Status
 {
+    If ..Reloading() Return ..Fail("503 Service Unavailable","data reload in progress")
     If '..CanWrite() Return ..Fail("403 Forbidden","not allowed")
     Try { Write ##class(CrunchCo.Humidity.Weather).Refresh() } Catch ex { Return ..Fail("500 Internal Server Error",ex.DisplayString()) }
     Quit $$$OK

@@ -4,7 +4,7 @@
 
 The Freshhold API with an example for every route, and the SCO APIs the page reads.
 
-Base `http://localhost:52773/api/crunchco/v1`, Basic auth (no credentials gives 401). Full spec: [`docs/openapi.yaml`](openapi.yaml), 16 operations, one per route below. Every example was run against the official dataset; output is trimmed.
+Base `http://localhost:52773/api/crunchco/v1`, Basic auth (no credentials gives 401). Full spec: [`docs/openapi.yaml`](openapi.yaml), 18 operations, one per route below. Every example was run against the official dataset; output is trimmed.
 
 ```bash
 A="curl -s -u _SYSTEM:SYS"; B=http://localhost:52773/api/crunchco/v1; S=http://localhost:52773/api/SC
@@ -122,6 +122,15 @@ $A -X POST $B/humidity/readings -H 'Content-Type: application/json' -d '{"locati
 # {"error":"reading[0]: location and sensorId (strings) required"}   (400)
 ```
 Demo dataset: `{"location":"CC-LOC-DRYB","sensorId":"S-DRYB-1","relativeHumidity":72.5}` three times answers `{"saved":1,"alerts":[{"action":"created", ...}]}` on the third call.
+
+**`POST /demo/presence`** and **`POST /demo/reset`**: the public demo only (`FRESHHOLD_DAILY_RESET=1`, otherwise `404`). `tab` is a random UUID of the browser tab (`400` if it is not one). Presence says the tab is in use now and counts the others; a tab silent for 45 seconds is forgotten. Reset asks for the data to be reloaded: `202` when accepted; `409` with the reason while a reload is in progress, when other tabs are in use, or within 15 minutes of the last reload. `"force": true` skips the last two. Progress is in `/crunchco/state.json`, no login: `phase` is `starting`, `data`, `options`, `ready` or `failed`. During `data`, the calls that write answer `503`. Rules and times: [Public demo](INSTALL.md#public-demo).
+```bash
+T='{"tab":"11111111-1111-4111-8111-111111111111"}'
+$A -X POST $B/demo/presence -H 'Content-Type: application/json' -d "$T"   # {"active": 2, "others": 1}
+$A -X POST $B/demo/reset -H 'Content-Type: application/json' -d "$T"      # {"error":"1 other person is using the demo.","others":1}   (409)
+curl -s http://localhost:52773/crunchco/state.json
+# {"demo": true, "canReset": true, "phase": "options", "step": "Preparing the options", "n": 12, "of": 48, "updatedAt": "2026-12-14T14:19:04Z"}
+```
 
 ## SCO APIs the page reads (`/api/SC`)
 

@@ -4,7 +4,7 @@
 
 **Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO): who to call, what to pack first, what to pull, and when the damp air arrives.**
 
-- **Try it online:** [freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html), sign in as **`sam` / `sam`** (data reset every night at 03:00 UTC)
+- **Try it online:** [freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html), user and password (**`sam` / `sam`**) are already filled in, just press *Sign in*. Want a fresh Monday morning? *Reset demo data* in the user menu, top right (the data is also reset every night at 03:00 UTC)
 - **Demo video (3:19):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/YYrn2_97tr0)
 - **Open Exchange:** [openexchange.intersystems.com/package/Freshhold](https://openexchange.intersystems.com/package/Freshhold)
 
@@ -77,7 +77,7 @@ The code behind each task: [How Freshhold works](https://github.com/m0nt0/Freshh
 | [How it works](https://github.com/m0nt0/Freshhold/blob/main/docs/HOW-IT-WORKS.md) | Definitions of every number, issue options, scenario analysis, architecture |
 | [API reference](https://github.com/m0nt0/Freshhold/blob/main/docs/API.md) | Every route with an example; also as [OpenAPI](https://github.com/m0nt0/Freshhold/blob/main/docs/openapi.yaml) |
 | [BI dashboards](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md) | Streamlit, Tableau and Superset on IRIS |
-| [Install, configure, test](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md) | Datasets, public demo, weather source, IPM, test suite |
+| [Install, configure, test](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md) | Datasets, public demo and its data reset, weather source, IPM, test suite |
 | [Limitations](https://github.com/m0nt0/Freshhold/blob/main/docs/LIMITATIONS.md) | Known issues and SCO behaviour we work around |
 | [Data sources and licenses](https://github.com/m0nt0/Freshhold/blob/main/docs/DATA-SOURCES.md) | Data, map, weather, font, tools |
 
@@ -89,8 +89,8 @@ The code behind each task: [How Freshhold works](https://github.com/m0nt0/Freshh
 | Business Intelligence Visualization | Tableau dashboard *Freshhold - Monday Morning* connected live to IRIS over JDBC: `tableau/Freshhold-Monday-Morning.twb`, [how to open it, with screenshot](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#tableau). Nice to have, not the proof of this bonus: IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`; the same dashboard rendered in a Streamlit app: `streamlit/` ([IRIS BI in Streamlit](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#iris-bi-in-streamlit-community-idea-dpi-i-710)); Apache Superset connected to IRIS over SQL with a six-chart dashboard: `superset/` ([External BI](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#external-bi-apache-superset)) | + |
 | Embedded Python | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](https://github.com/m0nt0/Freshhold/blob/main/docs/HOW-IT-WORKS.md#architecture)) | + |
 | Docker Container Usage | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` | + |
-| IPM Package Deployment | `module.xml` 1.3.2, install verified on the SCO image ([IPM install](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md#ipm-install)) | + |
-| Online Demo | [https://freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html) on InterSystems Developer Cloud, sign in as `sam` / `sam` (limited demo account, data reset daily; see [Public demo](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md#public-demo)) | + |
+| IPM Package Deployment | `module.xml` 1.3.3, install verified on the SCO image ([IPM install](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md#ipm-install)) | + |
+| Online Demo | [https://freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html) on InterSystems Developer Cloud, `sam` / `sam` already filled in (limited demo account, data reset daily or on request from the user menu; see [Public demo](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md#public-demo)) | + |
 | Implement an InterSystems Community Idea | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#iris-bi-in-streamlit-community-idea-dpi-i-710)) | + |
 | Find a Bug in Supply Chain Orchestrator | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs; [#58](https://github.com/intersystems-community/sco-bug-reports/issues/58) the guide's example body of `resolvescenarioanalysis` (`scenarioAnalysisId`) is refused, the API reference spells the field `scenarioanalysisId`; [#59](https://github.com/intersystems-community/sco-bug-reports/issues/59) with a larger `Run Issue Analysis` pool one workflow choice closes other issues. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) | + |
 | Complete the Survey | Submitted by the author on 2026-12-07 | + |

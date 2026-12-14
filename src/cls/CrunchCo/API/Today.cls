@@ -87,6 +87,7 @@ ClassMethod AnalysisJson(uid As %String) As %String [ Language = python ]
 /// Body (optional): {"note": "...", "option": 1}: note up to 200 characters, option = number of the chosen option. 404 unknown issue, 409 not open.
 ClassMethod Close(uid As %String) As %Status
 {
+    If ##class(CrunchCo.Setup.ResetState).Phase() = "data" { Set %response.Status = "503 Service Unavailable" Write {"error":"data reload in progress"}.%ToJSON() Quit $$$OK }
     Set note = "", option = ""
     If %request.Content '= "" {
         Try { Set body = ##class(%DynamicAbstractObject).%FromJSON(%request.Content) } Catch { Set body = "" }

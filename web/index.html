@@ -21,10 +21,13 @@
       <span><b>FRESHHOLD</b><small>CrunchCo Distribution</small></span>
     </div>
     <h1>Sign in</h1>
-    <label>User <input id="login-user" autocomplete="username" required></label>
-    <label>Password <input id="login-pass" type="password" autocomplete="current-password" required></label>
-    <p id="login-error" class="error" role="alert" hidden></p>
-    <button type="submit" class="btn primary" id="login-btn">Sign in</button>
+    <div id="gate-wait" role="status" hidden><b>Data reset in progress..</b><p class="sub" id="gate-step" aria-hidden="true"></p><progress id="gate-bar" max="7" value="0" aria-hidden="true"></progress><p class="sub">Sign-in comes back by itself.</p></div>
+    <div id="login-fields">
+      <label>User <input id="login-user" autocomplete="username" required></label>
+      <label>Password <input id="login-pass" type="password" autocomplete="current-password" required></label>
+      <p id="login-error" class="error" role="alert" hidden></p>
+      <button type="submit" class="btn primary" id="login-btn">Sign in</button>
+    </div>
   </form>
 </div>
 <a class="skip" href="#today">Skip to content</a>
@@ -47,10 +50,25 @@
     </div>
     <div class="top-right">
       <a class="btn" id="bi-link" href="/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Freshhold%2FMonday%20Morning.dashboard" target="_blank" rel="noopener">BI dashboard</a>
-      <span class="live"><span class="dot"></span>Live &#xb7; updated <time id="updated">-</time> &#xb7; refresh 30 s</span>
-      <button type="button" id="theme" class="btn" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="theme-icon"/></svg><span id="theme-label">Dark</span></button>
+      <div class="user">
+        <button type="button" id="user-btn" aria-expanded="false" aria-controls="user-menu"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#sam"/></svg><span class="dot" id="live-dot"></span><span class="sr">User menu, </span><span class="sr" id="live-say">live</span></button>
+        <div id="user-menu" hidden>
+          <div class="who"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#sam"/></svg><span><b id="user-name"></b><small>Last updated - <time id="updated">not yet</time></small></span></div>
+          <button type="button" id="theme" class="btn" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="theme-icon"/></svg><span id="theme-label">Dark</span></button>
+          <div id="demo-reset" hidden>
+            <button type="button" class="btn" id="reset-btn">Reset demo data</button>
+            <p id="reset-note" role="status"></p>
+            <label id="reset-force-box" hidden><input type="checkbox" id="reset-force"> Reset anyway</label>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
+
+  <section class="card" id="server" aria-label="Server status" hidden>
+    <h2 id="srv-title"></h2><p id="srv-text"></p><progress id="srv-bar" max="7" value="0" aria-hidden="true"></progress><p class="sub" id="srv-hint"></p>
+  </section>
+  <p class="sr" id="srv-say" role="status"></p>
 
   <div id="wh-select"></div>
 
@@ -166,6 +184,23 @@
   <footer>Freshhold &#xb7; powered by InterSystems Supply Chain Orchestrator &#xb7; <a href="https://github.com/m0nt0/Freshhold">source on GitHub</a></footer>
 </main>
 </div>
+<dialog id="reset-dlg" class="card" aria-labelledby="reset-title">
+  <h2 id="reset-title" aria-live="polite">Reset the demo data?</h2>
+  <div id="reset-ask">
+  <p id="reset-who" class="error" hidden></p>
+  <p>The data goes back to Monday morning for everyone, and every action taken so far is undone.</p>
+  <p>It takes about 2 minutes, and sign-in pauses for about 75 seconds. Then the options come back one by one over about 5 more minutes.</p>
+  <div class="dlg-btns"><button type="button" class="btn" id="reset-no" autofocus>Cancel</button><button type="button" class="btn primary" id="reset-yes">Yes, reset</button></div>
+  </div>
+  <div id="reset-ok" hidden><p>It starts within a minute. The card at the top of the page shows how far it is.</p><div class="dlg-btns"><button type="button" class="btn primary" id="reset-close">OK</button></div></div>
+</dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sam" viewBox="0 0 48 48">
+  <circle cx="24" cy="24" r="24" fill="#CFC4FF"/>
+  <path d="M6 48c1-9 8-13 18-13s17 4 18 13z" fill="#582CFF"/><path d="M14 36.500l4-1.200V48h-4zM30 35.300l4 1.200V48h-4z" fill="#FFB547"/>
+  <path d="M19.500 30h9v6a4.500 4.500 0 0 1-9 0z" fill="#D99A6C"/><ellipse cx="24" cy="24" rx="9.500" ry="10.500" fill="#EDB587"/>
+  <path d="M13.500 20a10.500 10.500 0 0 1 21 0z" fill="#0F123B"/><path d="M12 19.500h24a1.500 1.500 0 0 1 0 3H12a1.500 1.500 0 0 1 0-3z" fill="#01B574"/>
+  <circle cx="20.300" cy="26" r="1.300" fill="#0F123B"/><circle cx="27.700" cy="26" r="1.300" fill="#0F123B"/><path d="M20.500 30q3.500 3 7 0" fill="none" stroke="#0F123B" stroke-width="1.400" stroke-linecap="round"/>
+</symbol></svg>
 <script>document.write('<script src="app.js?nocache=' + NOCACHE + '"><\/script>');</script>
 </body>
 </html>

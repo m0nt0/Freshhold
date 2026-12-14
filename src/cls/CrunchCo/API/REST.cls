@@ -17,6 +17,8 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Route Url="/issues/:uid/analysis" Method="GET" Call="CrunchCo.API.Today:Analysis"/>
 <Route Url="/issues/:uid/close" Method="POST" Call="CrunchCo.API.Today:Close"/>
 <Route Url="/lots/next" Method="GET" Call="CrunchCo.API.Inventory:NextLot"/>
+<Route Url="/demo/presence" Method="POST" Call="CrunchCo.API.Demo:Presence"/>
+<Route Url="/demo/reset" Method="POST" Call="CrunchCo.API.Demo:Reset"/>
 <Route Url="/sco/(.*)" Method="GET" Call="CrunchCo.API.Today:Sco"/>
 <Map Prefix="/inventory" Forward="CrunchCo.API.Inventory"/>
 <Map Prefix="/humidity" Forward="CrunchCo.API.Humidity"/>

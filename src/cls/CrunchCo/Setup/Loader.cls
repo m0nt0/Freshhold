@@ -52,13 +52,28 @@ ClassMethod DemoFiles() As %String
 }
 
 /// Load (or skip when the official data is already there), rebuild cubes and KPIs, raise alerts. run(1) forces a reload.
-/// Returns %Status.
-ClassMethod Run(force As %Boolean = 0) As %Status [ Language = python ]
+/// Two reloads never overlap: the second one returns an error and touches nothing. Returns %Status.
+ClassMethod Run(force As %Boolean = 0) As %Status
+{
+    If '##class(CrunchCo.Setup.ResetState).Take("reset") Quit $$$ERROR(5001, "another reload is running")
+    Try { Set sc = ..Reload(force) } Catch ex { Set sc = ex.AsStatus() }
+    Do ##class(CrunchCo.Setup.ResetState).Release("reset")
+    Quit sc
+}
+
+ClassMethod Reload(force As %Boolean = 0) As %Status [ Language = python ]
 {
     import iris, os, time, json
     me = iris.cls(__name__)
-    t0 = time.time()
+    state = iris.cls("CrunchCo.Setup.ResetState")
+    t0 = t1 = time.time()
+    def step(n, text):  # progress for the page (state.json), and the time the step before took
+        nonlocal t1
+        if n > 1: print("step %d took %.1fs" % (n - 1, time.time() - t1))
+        t1 = time.time()
+        state.Set("data", text, n, 7)
     try:
+        step(1, "Clearing the old data")
         # marker for the docker healthcheck: present only after a complete load
         if os.path.exists("/tmp/crunchco.loaded"): os.remove("/tmp/crunchco.loaded")
         ds = iris.cls("CrunchCo.Config").Dataset()
@@ -74,9 +89,13 @@ ClassMethod Run(force As %Boolean = 0) As %Status [ Language = python ]
         else:
             print("dataset:", ds)
             me.Wipe()
+            step(2, "Loading orders, stock and shipments")
             me.Load(ds)
+            step(3, "Building the cubes")
             me.BuildCubes()
+            step(4, "Loading the KPIs")
             me.LoadKpis()
+        step(5, "Humidity and alerts")
         # humidity: our items in the SCO production, one weather ingest now (offline: recorded fixtures), then zone alerts (demo)
         try:
             iris.cls("CrunchCo.Humidity.Setup").Install()
@@ -86,10 +105,12 @@ ClassMethod Run(force As %Boolean = 0) As %Status [ Language = python ]
             print("humidity pipeline WARNING: %s: %s" % (type(ex).__name__, ex))
         print("expiry issues:", iris.cls("CrunchCo.Inventory.ExpiryAlert").Run())
         print("low-stock issues:", iris.cls("CrunchCo.Inventory.LowStockAlert").Run())
+        step(6, "Scenario analysis")
         try:  # SCO's scenario analysis for the issues on supplier shipments, started ahead of the Advisor
             iris.cls("CrunchCo.SAM.Sim").Install()
             print("scenario runs [started, collected, failed]:", iris.cls("CrunchCo.SAM.Sim").Sweep())
         except Exception as ex: print("scenario analysis WARNING: %s: %s" % (type(ex).__name__, ex))
+        step(7, "Dashboard and views")
         # after the issues exist: the issue cube and the Analytics dashboard
         try: print("BI dashboard:", iris.cls("CrunchCo.BI.Dashboard").Install())
         except Exception as ex: print("BI dashboard WARNING: %s: %s" % (type(ex).__name__, ex))
@@ -103,12 +124,16 @@ ClassMethod Run(force As %Boolean = 0) As %Status [ Language = python ]
         if reset in ("1", "true", "yes"): print("daily reset:", iris.cls("CrunchCo.Setup.ResetTask").Install())
         elif reset: iris.cls("CrunchCo.Setup.ResetTask").Remove()
         with open("/tmp/crunchco.loaded", "w") as f: f.write(iris.cls("CrunchCo.Config").AsOf() + "\n")
+        print("step 7 took %.1fs" % (time.time() - t1))
+        state.Set("options", "Preparing the options", 0, 0)
+        state.Options()
         print("loader done in %.1fs" % (time.time() - t0))
         return 1
     except Exception as ex:
         import traceback
         traceback.print_exc()
         print("LOADER ERROR: %s: %s" % (type(ex).__name__, ex))
+        state.Set("failed")
         return iris.cls("%SYSTEM.Status").Error(5001, "%s: %s" % (type(ex).__name__, ex))
 }
 

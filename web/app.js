@@ -34,23 +34,26 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 
 // ---- auth: the page is public (static files) but shows only the sign-in screen until the credentials are accepted; every API needs Basic auth ----
 const authHeaders = () => { const c = sessionStorage.getItem('cc-auth'); return c ? { Authorization: 'Basic ' + c } : {}; };
-let timer = null;
+let timer = null, pingTimer = null;
 function showGate(msg) {
-  clearInterval(timer); timer = null;
-  $('#app').hidden = true; $('#gate').hidden = false;
-  const e = $('#login-error'); e.hidden = !msg; e.textContent = msg || '';
+  clearInterval(timer); clearInterval(pingTimer); timer = pingTimer = null;
+  $('#app').hidden = true; $('#gate').hidden = false; userMenu(false); $('#reset-dlg').close();
+  const e = $('#login-error'); e.hidden = !msg; e.textContent = msg || ''; delete e.dataset.w;
   $('#login-btn').disabled = false;
-  $('#login-user').focus();
+  renderGate(); fillDemo();
+  (SV.s?.demo ? $('#login-btn') : $('#login-user')).focus();
 }
-function signOut(msg) { sessionStorage.removeItem('cc-auth'); showGate(msg); }
+function signOut(msg) { sessionStorage.removeItem('cc-auth'); showGate(reloading() ? null : msg); }
 async function enter() { // credential check only (one light call), then the dashboard
   let res;
   try { res = await fetch(API + '/humidity/status', { headers: { Accept: 'application/json', ...authHeaders() }, credentials: 'omit' }); }
   catch (e) { return showGate('Could not reach the server: ' + e.message); }
-  if (res.status === 401) return signOut(sessionStorage.getItem('cc-auth') ? 'Wrong user or password.' : null);
+  if (res.status === 401) return signOut(sessionStorage.getItem('cc-auth') && !reloading() ? 'Wrong user or password.' : null);
   if (!res.ok) return showGate('The server answered HTTP ' + res.status + '.');
   $('#gate').hidden = true; $('#app').hidden = false; $('#login-error').hidden = true;
-  refresh(); timer = setInterval(refresh, 30000);
+  refresh(); timer = setInterval(refresh, 10000);
+  $('#user-name').textContent = atob(sessionStorage.getItem('cc-auth')).split(':')[0];
+  ping(); pingTimer = setInterval(ping, 30000); renderServer(); renderReset();
 }
 async function get(url) {
   const nc = (url.includes('?') ? '&' : '?') + 'nocache=' + Math.random().toString(36).slice(2); // bypass any cache
@@ -135,9 +138,17 @@ async function loadView() {
 }
 let busy = false;
 async function refresh() {
-  if (busy || $('#app').hidden) return; busy = true;
-  try { await loadShared(); await loadView(); render(); $('#updated').textContent = new Date().toLocaleTimeString(); }
-  finally { busy = false; }
+  if (busy || $('#app').hidden || reloading()) return; busy = true;
+  try {
+    await loadShared(); await loadView();
+    // the sections are drawn again: a keyboard user keeps the focus on the same control
+    const f = document.activeElement, box = f.closest('main section, main .card'), ctl = () => [...box.querySelectorAll('button, input, a')], i = box ? ctl().indexOf(f) : -1;
+    render();
+    if (i >= 0 && !f.isConnected && ctl()[i]?.textContent === f.textContent) ctl()[i].focus({ preventScroll: true });
+    const bad = Object.values(D.err).some(Boolean);
+    $('#live-dot').classList.toggle('off', bad); $('#live-say').textContent = bad ? 'not live: some data could not be loaded' : 'live';
+    if (!bad) $('#updated').textContent = new Date().toLocaleString();
+  } finally { busy = false; }
 }
 
 // ---- actions: close an SCO issue from the page (inline confirm, no browser dialogs) ----
@@ -182,10 +193,140 @@ function actionBtn(a, ctx) {
   const key = ctx + a.issueId;
   if (st.confirm === key) return h('span', { class: 'confirm', role: 'group', 'aria-label': 'Confirm ' + a.label },
     h('span', null, chosen(a.issueId) ? 'Close in SCO with option ' + chosen(a.issueId).number + '?' : 'Close in SCO?'),
-    h('button', { type: 'button', class: 'btn primary act', onclick: () => closeIssue(a) }, 'Yes, ' + a.label.toLowerCase()),
+    h('button', { type: 'button', class: 'btn primary act', disabled: reloading(), onclick: () => closeIssue(a) }, 'Yes, ' + a.label.toLowerCase()),
     h('button', { type: 'button', class: 'btn act', onclick: () => { st.confirm = null; render(); } }, 'Cancel'));
-  return h('button', { type: 'button', class: 'btn act', 'data-issue': a.issueId, onclick: () => { st.confirm = key; render(); } }, a.label);
+  return h('button', { type: 'button', class: 'btn act', 'data-issue': a.issueId, disabled: reloading(), onclick: () => { st.confirm = key; render(); } }, a.label);
 }
+
+// ---- public demo: the server's state (state.json, no login) and "Reset demo data" ----
+// The Loader writes state.json while it reloads the data; the file is absent on a normal install and everything here stays out of the way.
+const SV = { s: null, soon: 0, fresh: 0, others: 0, msg: '', asked: 0 };
+const reloading = () => SV.s?.phase === 'data';
+const STEPS = 7;
+const uuid = () => ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, (c) => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+// a duplicated tab copies sessionStorage, so the id is claimed with a Web Lock (held while the tab lives): a taken id means a new one
+let tabId = sessionStorage.getItem('cc-tab') || uuid();
+const tabReady = (async () => {
+  for (; navigator.locks;) {
+    if (await new Promise((res) => navigator.locks.request('cc-tab-' + tabId, { ifAvailable: true }, (l) => { res(!!l); return l ? new Promise(() => {}) : null; }))) break;
+    tabId = uuid();
+  }
+  sessionStorage.setItem('cc-tab', tabId);
+})();
+async function demoPost(path, more) {
+  await tabReady;
+  return fetch(API + path, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders() }, body: JSON.stringify({ tab: tabId, ...more }) });
+}
+async function ping() { // only a tab in sight counts as present: a forgotten one must not stop a reset
+  if (document.hidden || $('#app').hidden || !SV.s?.canReset) return;
+  try {
+    const res = await demoPost('/demo/presence');
+    if (res.status === 401) return signOut('Your session is no longer valid. Sign in again.');
+    if (res.ok) { SV.others = (await res.json()).others; renderReset(); }
+  } catch (e) { /* the next ping tries again */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
+async function doReset() {
+  const force = $('#reset-force').checked;
+  SV.msg = '';
+  try {
+    const res = await demoPost('/demo/reset', { force });
+    if (res.status === 401) return signOut('Your session is no longer valid. Sign in again.');
+    if (res.status !== 202) { const j = await res.json().catch(() => ({})); SV.msg = j.error || 'The reset was not accepted (HTTP ' + res.status + ').'; if (j.others != null) SV.others = j.others; }
+    else { // say so at once: the card turns to "Reset requested" without waiting for the server's next state
+      $('#reset-force').checked = false;
+      SV.asked = Date.now(); applyState({ ...SV.s, phase: 'starting', step: 'Reset requested', n: 0 }); pollNow();
+      return true;
+    }
+  } catch (e) { SV.msg = 'Could not ask for the reset: ' + e.message; }
+  renderReset();
+}
+function renderReset() {
+  const s = SV.s, o = SV.others, busy = !!s && ['starting', 'data'].includes(s.phase), blocked = o > 0 || !!SV.msg;
+  $('#demo-reset').hidden = !s?.canReset;
+  $('#reset-force-box').hidden = busy || !blocked; if (!blocked) $('#reset-force').checked = false;
+  $('#reset-btn').disabled = busy || (blocked && !$('#reset-force').checked);
+  const note = busy ? 'A reset is in progress.' : SV.msg || (o ? othersText() : '');
+  if ($('#reset-note').textContent !== note) $('#reset-note').textContent = note;
+}
+const othersText = () => SV.others + ' other ' + (SV.others === 1 ? 'person is' : 'people are') + ' using the demo.';
+function userMenu(open) { $('#user-menu').hidden = !open; $('#user-btn').setAttribute('aria-expanded', String(open)); }
+$('#user-btn').addEventListener('click', () => userMenu($('#user-menu').hidden));
+document.addEventListener('click', (e) => { if (!e.target.closest('.user, #reset-dlg')) userMenu(false); });
+$('.user').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#user-menu').hidden) { userMenu(false); $('#user-btn').focus(); } });
+$('#reset-force').addEventListener('change', renderReset);
+$('#reset-btn').addEventListener('click', () => {
+  $('#reset-who').hidden = !SV.others; $('#reset-who').textContent = othersText() + ' They will lose what they are doing.';
+  resetDialog(false); $('#reset-yes').disabled = false; $('#reset-yes').textContent = 'Yes, reset';
+  $('#reset-dlg').showModal();
+});
+function resetDialog(accepted) { $('#reset-ask').hidden = accepted; $('#reset-ok').hidden = !accepted; $('#reset-title').textContent = accepted ? '\u2713 Reset accepted' : 'Reset the demo data?'; }
+for (const b of ['#reset-no', '#reset-close']) $(b).addEventListener('click', () => $('#reset-dlg').close());
+$('#reset-yes').addEventListener('click', async () => {
+  $('#reset-yes').disabled = true; $('#reset-yes').textContent = 'Sending...';
+  if (!await doReset()) return $('#reset-dlg').close();  // refused: the menu, still open, says why
+  resetDialog(true); userMenu(false); $('#reset-close').focus();
+});
+function renderGate() {
+  const s = SV.s, wait = reloading();
+  $('#gate-wait').hidden = !wait; $('#login-fields').hidden = wait;
+  if (wait) { $('#gate-step').textContent = s.step + ' (' + s.n + ' of ' + STEPS + ')'; $('#gate-bar').value = Math.max(0, s.n - 1); }
+  const e = $('#login-error');
+  if (wait) e.hidden = true;
+  else if (s?.phase === 'failed' && e.hidden) { e.hidden = false; e.textContent = 'The last data reset failed: the data may be incomplete.'; e.dataset.w = 1; }
+  else if (s?.phase !== 'failed' && e.dataset.w) { e.hidden = true; delete e.dataset.w; }
+}
+// the demo account, when the fields are empty (on the page, after Sign out, and when a data reset ends); never over what someone typed
+function fillDemo() {
+  if (!SV.s?.demo) return;
+  for (const [i, v] of [['#login-user', 'sam'], ['#login-pass', 'sam']]) if (!$(i).value) $(i).value = v;
+}
+const SRV = { starting: ['Reset requested', 'The data reload starts in a moment (up to a minute).'], data: ['Data reset in progress', 'The last data stays on screen and refreshing is paused. Actions are off until it is done.'],
+  options: ['Preparing the options', 'You can look around: cards get their options one by one.'], ready: ['Demo data is fresh', ''], failed: ['The data reset failed', 'The data may be incomplete. You can reset again now.'] };
+function renderServer() {
+  const s = SV.s, box = $('#server'), show = !!s && !$('#app').hidden && (s.phase !== 'ready' ? !!SRV[s.phase] : Date.now() < SV.fresh);
+  box.hidden = !show; if (!show) return;
+  const [title, hint] = SRV[s.phase], total = s.phase === 'options' && s.of;
+  box.className = 'card srv-' + s.phase;
+  $('#srv-title').textContent = title;
+  $('#srv-text').textContent = s.phase === 'data' ? s.step + ' (' + s.n + ' of ' + STEPS + ')' : total ? 'Options ready: ' + s.n + ' of ' + s.of : s.phase === 'failed' && s.stuck ? 'The server stopped answering.' : '';
+  $('#srv-text').hidden = !$('#srv-text').textContent;
+  const bar = $('#srv-bar'); bar.hidden = !['starting', 'data', 'options'].includes(s.phase) || (s.phase === 'options' && !total);
+  bar.max = total ? s.of : STEPS; bar.value = total ? s.n : s.phase === 'data' ? Math.max(0, s.n - 1) : 0;
+  $('#srv-hint').textContent = hint; $('#srv-hint').hidden = !hint;
+}
+function applyState(next) {
+  const prev = SV.s?.phase, now = next?.phase, wasBlocked = reloading();
+  SV.s = next;
+  if (now && now !== prev) {
+    $('#srv-say').textContent = now === 'ready' && !prev ? '' : (SRV[now] || [''])[0];
+    if (now === 'ready' && prev) { SV.fresh = Date.now() + 8000; setTimeout(renderServer, 8100); }
+  }
+  if (prev === 'data' && now !== 'data') { D.defs = {}; st.pick = {}; st.confirm = null; if (!$('#app').hidden) refresh(); if (!$('#gate').hidden) $('#login-btn').focus(); }
+  else if (prev && prev !== 'ready' && now === 'ready' && !$('#app').hidden) refresh();
+  renderGate(); renderServer(); renderReset();
+  if (!$('#gate').hidden && (!prev || prev === 'data')) { fillDemo(); if (next?.demo && !reloading()) $('#login-btn').focus(); }
+  if (wasBlocked !== reloading() && D.brief) render();  // the action buttons follow
+}
+let stateTimer = 0;
+async function pollState() {
+  clearTimeout(stateTimer);
+  let next = null;
+  try {
+    const res = await fetch('state.json?nocache=' + Math.random().toString(36).slice(2), { cache: 'no-store', credentials: 'omit' });
+    if (res.ok) {
+      next = await res.json();
+      const age = Date.parse(res.headers.get('Date')) - Date.parse(next.updatedAt);  // the server's clock on both sides
+      if (['starting', 'data'].includes(next.phase) && age > 180000) Object.assign(next, { phase: 'failed', stuck: true });
+    }
+  } catch (e) { next = null; }  // no file, no JSON, no network: the page behaves as without the feature
+  // the production takes up to 5 s to pick the request up: until then the file still has the state before it
+  if (next && Date.now() - SV.asked < 12000 && !['starting', 'data'].includes(next.phase)) Object.assign(next, { phase: 'starting', step: 'Reset requested', n: 0 });
+  applyState(next);
+  stateTimer = setTimeout(pollState, Date.now() < SV.soon ? 3000 : { starting: 5000, data: 3000, options: 5000 }[next?.phase] || 10000);
+}
+const pollNow = () => { SV.soon = Date.now() + 20000; setTimeout(pollState, 1500); };  // the service takes up to 5 s to pick the request up
+pollState();
 
 // ---- view helpers ----
 const all = () => st.wh === 'ALL';

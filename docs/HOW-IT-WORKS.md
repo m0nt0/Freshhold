@@ -99,11 +99,13 @@ Lots that expire are not simulated: the option "use it first" is feasible only w
  |                                       |-- warehouses, suppliers             (KPI values via scbi)
  |                                       |-- shipments/in-transit              (API.InTransit: last known position, haversine km)
  |                                       |-- lots/next, inventory/*            (FEFO on SC.Data.ProductInventory)
- |                                       `-- humidity/*                        (status, forecast, readings, refresh)
+ |                                       |-- humidity/*                        (status, forecast, readings, refresh)
+ |                                       `-- demo/presence, demo/reset         (public demo: ask for a data reload)
  |
- |-- Production SC.Core.BP.SCDefaultProduction (our 6 items added by the Loader)
+ |-- Production SC.Core.BP.SCDefaultProduction (our 7 items added by the Loader)
  |      WeatherService (Open-Meteo, hourly) --> Process --> IssueOperation --> HumidityService (rule) --> SCO Issue
  |      SensorService <-- POST /humidity/readings
+ |      ResetService (every 5 s) --> task ResetTask --> Loader --> web/state.json (progress, read by the page)
  |
  |-- /api/SC/scbi/v1   SCO KPI + issue workflow, on our DeepSee cubes:
  |      SupplierDeliveryCube (shipment)  FillRateCube (PO line)  HumidityCube  StockExpiryCube (lot)

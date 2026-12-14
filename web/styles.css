@@ -50,7 +50,7 @@ main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;padding:4px 4px 0}
 .crumb{margin:0;font-size:12px;color:var(--muted)}.crumb span{color:var(--fg)}
 .top-right{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
-.live{display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
 .btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
 .btn:hover{border-color:var(--muted)}
 .btn.primary,.btn[aria-pressed="true"].sel{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -62,6 +62,26 @@ main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
 #login .brand{padding:0 0 16px;margin:0}
 #login h1{margin:0}
 #login .error{margin:0}
+#login-fields{display:flex;flex-direction:column;gap:12px}
+#gate-wait{display:flex;flex-direction:column;gap:8px}#gate-wait b{font-size:16px;color:var(--warn)}#gate-wait p{margin:0}
+progress{width:100%;height:10px;accent-color:var(--accent)}
+/* public demo: the server's state (data reset, options being prepared), in the colour of its phase */
+#server{margin:0;padding:18px 24px;border:2px solid var(--warn);display:flex;flex-direction:column;gap:8px}
+#server.srv-options{border-color:var(--accent)}#server.srv-ready{border-color:var(--ok)}#server.srv-failed{border-color:var(--bad)}
+#server h2{margin:0;font-size:16px}#server p{margin:0}#server.srv-failed h2{color:var(--bad)}#server.srv-ready h2{color:var(--ok)}
+/* user menu (Sam) and the reset confirmation */
+.user{position:relative;z-index:7}.user svg{display:block}.who svg,#user-btn svg{border-radius:50%}
+#user-btn{all:unset;box-sizing:border-box;position:relative;display:block;width:44px;height:44px;border-radius:50%;cursor:pointer}#user-btn svg{width:44px;height:44px}
+#user-btn:hover,#user-btn[aria-expanded="true"]{box-shadow:0 0 0 3px var(--accent)}#user-btn:focus-visible{outline:2px solid var(--chart);outline-offset:3px}
+#live-dot{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border:2px solid var(--panel)}#live-dot.off{background:var(--bad)}
+#user-menu{position:absolute;right:0;top:54px;width:324px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--fg);box-shadow:0 18px 44px rgba(0,0,0,.35)}
+#user-menu:not([hidden]),#demo-reset:not([hidden]){display:flex;flex-direction:column;gap:12px}
+#user-menu .btn{width:100%;justify-content:center}
+.who{display:flex;align-items:center;gap:12px}.who svg{width:44px;height:44px;flex:none}.who b{display:block;font-size:15px;text-transform:capitalize}.who small{font-size:12px;color:var(--muted)}
+#demo-reset{border-top:1px solid var(--line);padding-top:12px;font-size:13px}#reset-note{margin:0;color:var(--warn);font-weight:600}#reset-note:empty{display:none}
+#reset-force-box:not([hidden]){display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}#reset-force{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+#reset-dlg{width:min(460px,calc(100vw - 32px));background:var(--panel);color:var(--fg);padding:28px;backdrop-filter:none;box-shadow:0 24px 64px rgba(0,0,0,.45)}#reset-dlg::backdrop{background:rgba(2,5,21,.7)}
+#reset-dlg h2{margin:0 0 12px;font-size:20px}#reset-dlg p{margin:0 0 12px}.dlg-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
 .side-out{margin-top:18px;width:100%;justify-content:center}
 #login label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
 input{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);font:inherit;font-size:13px;box-sizing:border-box}
@@ -247,10 +267,10 @@ main section,main .card{scroll-margin-top:76px}
 @media (max-width:640px){
 .app{padding:8px;gap:12px}main,.row2,.row3,.tiles{gap:12px}
 .card{padding:16px;border-radius:16px;backdrop-filter:none}.side.card{padding:6px}
-.top-right .live{order:1}.combo,.combo>button{min-width:0;max-width:100%}
+.combo,.combo>button{min-width:0;max-width:100%}
 input{font-size:16px}.btn.act{min-height:44px}#wh-q{flex:1 1 100%}
 .tiles{grid-template-columns:1fr 1fr}.tile{padding:14px}.tile .ico{display:none}.tile .val{flex-wrap:wrap;gap:0 8px}
-.action{display:block;padding:12px}.rank{float:left;margin-right:10px}.ahead{min-height:26px}
+#server{padding:14px 16px}.action{display:block;padding:12px}.rank{float:left;margin-right:10px}.ahead{min-height:26px}
 .opts label{min-height:44px;flex:1 1 100%}.opts input{width:20px;height:20px;flex:none}
 .abtn{display:flex;flex:1 1 100%;justify-content:space-between}
 #hum-chart text{font-size:18px}

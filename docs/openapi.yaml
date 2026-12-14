@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Freshhold API (CrunchCo Distribution)
-  version: "1.3.2"
+  version: "1.3.3"
 servers:
   - url: http://localhost:52773/api/crunchco/v1
 security:
@@ -437,6 +437,40 @@ paths:
                     items: { $ref: '#/components/schemas/Forecast' }
         '400': { description: invalid hours }
         '404': { $ref: '#/components/responses/UnknownWarehouse' }
+  /demo/presence:
+    post:
+      summary: Public demo only (FRESHHOLD_DAILY_RESET=1, else 404). This browser tab is open now; tabs silent for 45 seconds are forgotten
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [tab], properties: {tab: {type: string, format: uuid, description: "random id of the tab"}}}
+      responses:
+        '200':
+          description: Tabs in use
+          content:
+            application/json:
+              schema: {type: object, properties: {active: {type: integer}, others: {type: integer, description: "active - 1"}}}
+        '400': { description: tab is not a UUID }
+        '404': { description: not the public demo }
+  /demo/reset:
+    post:
+      summary: Public demo only (404 elsewhere). Ask for the data to be reloaded (Monday morning again); the production service starts it within about a minute, no extra permission needed
+      description: Progress is in the unauthenticated file /crunchco/state.json (phase starting, data, options, ready or failed). While the phase is data, POST /issues/{uid}/close, POST /humidity/readings and POST /humidity/refresh answer 503.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [tab], properties: {tab: {type: string, format: uuid}, force: {type: boolean, default: false, description: "reload even with other tabs in use or within the 15 minutes, never over a reload in progress"}}}
+      responses:
+        '202': { description: Accepted }
+        '400': { description: tab is not a UUID }
+        '404': { description: not the public demo }
+        '409':
+          description: A reload is under way, other tabs are in use (`others`), or the last reload finished less than 15 minutes ago (not after a failed one)
+          content:
+            application/json:
+              schema: {type: object, properties: {error: {type: string}, others: {type: integer}}}
   /humidity/refresh:
     post:
       summary: One weather ingest now (the WeatherService host of the production), then the alert rule
