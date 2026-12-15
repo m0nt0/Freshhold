@@ -53,7 +53,7 @@ The only external request of the dashboard is the map background of *In transit*
 
 ## IPM install
 
-`module.xml` is the package `freshhold` 1.3.4: classes, both web apps, the datasets (`src/data/official`, `demo`, `weather`), the KPI definitions (`src/kpi`), the Analytics switch (`DeepSeeEnabled` on `/csp/sc`) and the daily expiry task. It needs a namespace that has SCO, so install it in `SC`.
+`module.xml` is the package `freshhold` 1.3.5: classes, both web apps, the datasets (`src/data/official`, `demo`, `weather`), the KPI definitions (`src/kpi`), the Analytics switch (`DeepSeeEnabled` on `/csp/sc`) and the daily expiry task. It needs a namespace that has SCO, so install it in `SC`.
 
 Step by step: [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it).
 

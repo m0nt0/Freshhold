@@ -88,6 +88,7 @@ input{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--l
 input::placeholder{color:var(--muted)}
 
 /* warehouse selector */
+#wh-select{min-height:58px} /* the selector comes after the Today card: no jump */
 .segs{display:flex;flex-wrap:wrap;gap:8px;padding:6px;border-radius:16px;border:1px solid var(--line);background:var(--chip);align-self:flex-start}
 .segs button{min-height:44px;padding:0 16px;border-radius:12px;border:none;background:transparent;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
 .segs button[aria-pressed="true"]{background:var(--accent);color:#fff}

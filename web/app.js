@@ -115,32 +115,38 @@ async function loadShared() {
   }
   if (st.wh !== 'ALL' && whs && !whs.some((w) => w.warehouseId === st.wh)) setState({ wh: 'ALL' });
 }
+const whQuery = () => st.wh === 'ALL' ? '' : '?warehouse=' + encodeURIComponent(st.wh);
+async function loadBrief() {
+  const wh = st.wh, [brief, e] = await settle(get(API + '/brief' + whQuery()));
+  if (st.wh !== wh) return; // another warehouse was picked meanwhile: its own call fills the card
+  D.err.brief = e;
+  if (!brief) return;
+  // SCO's options for the issues the cards act on (404 = not analysed yet)
+  const ids = [...new Set(brief.actions.flatMap((a) => a.actions.map((x) => x.issueId)).filter(Boolean))], opts = {};
+  await Promise.all(ids.map((u) => get(API + '/issues/' + encodeURIComponent(u) + '/analysis').then((r) => { opts[u] = r; }, () => {})));
+  if (st.wh === wh) { D.brief = brief; D.opts = opts; }
+}
 async function loadView() {
-  const q = st.wh === 'ALL' ? '' : '?warehouse=' + encodeURIComponent(st.wh);
+  const q = whQuery();
   const zones = viewZones(true);
-  const [[summary, e1], [sup, e2], [rd, e3], [brief, e4], [kpis, e5], [transit, e6]] = await Promise.all([
+  const [[summary, e1], [sup, e2], [rd, e3], [kpis, e5], [transit, e6]] = await Promise.all([
     settle(get(API + '/inventory/expiry-summary' + q)), settle(get(API + '/suppliers' + q)),
     // shortcut: one readings call per zone in view; add a bulk readings route if the network grows past ~50 zones
     settle(Promise.all(zones.map((z) => get(API + '/humidity/readings?location=' + encodeURIComponent(z.locationId) + '&hours=24')))),
-    settle(get(API + '/brief' + q)), settle(get(API + '/kpis' + q)), settle(get(API + '/shipments/in-transit' + q))]);
-  Object.assign(D.err, { summary: e1, sup: e2, readings: e3, brief: e4, kpis: e5, transit: e6 });
-  if (brief) D.brief = brief;
-  if (brief) { // SCO's options for the issues the cards act on (404 = not analysed yet)
-    const ids = [...new Set(brief.actions.flatMap((a) => a.actions.map((x) => x.issueId)).filter(Boolean))];
-    D.opts = {};
-    await Promise.all(ids.map((u) => get(API + '/issues/' + encodeURIComponent(u) + '/analysis').then((r) => { D.opts[u] = r; }, () => {})));
-  }
+    settle(get(API + '/kpis' + q)), settle(get(API + '/shipments/in-transit' + q)), loadBrief()]);
+  Object.assign(D.err, { summary: e1, sup: e2, readings: e3, kpis: e5, transit: e6 });
   if (kpis) D.kpis = kpis;
   if (transit) D.transit = transit;
   D.summary = summary; D.sup = sup || [];
   D.readings = {};
   if (rd) zones.forEach((z, k) => { D.readings[z.locationId] = rd[k].map((r) => r.relativeHumidity); });
 }
-let busy = false;
+let busy = false, ready = false; // ready: everything was loaded once
 async function refresh() {
   if (busy || $('#app').hidden || reloading()) return; busy = true;
   try {
-    await loadShared(); await loadView();
+    if (!ready && all()) loadBrief().then(render); // first load: the Today card does not wait for the rest
+    await loadShared(); await loadView(); ready = true;
     // the sections are drawn again: a keyboard user keeps the focus on the same control
     const f = document.activeElement, box = f.closest('main section, main .card'), ctl = () => [...box.querySelectorAll('button, input, a')], i = box ? ctl().indexOf(f) : -1;
     render();
@@ -353,6 +359,7 @@ function section(el, fn, ...errs) {
 
 // ---- render ----
 function render() {
+  if (!ready) { if (D.brief) section($('#today'), renderToday, D.err.brief); return; }
   const wh = curWh();
   for (const t of document.querySelectorAll('.view-title')) t.textContent = wh ? wh.name : 'All warehouses';
   renderSelector(wh);

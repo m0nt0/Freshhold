@@ -111,10 +111,11 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
             "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue, "lowIssue": low_issue, "minimum": minimum, "done": done}
 }
 
-/// The forecast to show for all warehouses: not checked yet, then damp air where sensitive stock is, then the highest peak. None when there is none.
+/// The forecast to show for all warehouses: not checked yet, then damp air where sensitive stock is, then the highest peak, then the one that starts first. None when there is none.
 ClassMethod WorstForecast(fcs) [ Language = python ]
 {
-    return max(fcs, key=lambda f: (not f["seen"], f["state"] != "ok" and bool(f["risk"]), f["peak"], f["warehouseId"]), default=None)
+    first = sorted(fcs, key=lambda f: ((f["spell"] or {}).get("start") or f["peakAt"], f["warehouseId"]))
+    return max(first, key=lambda f: (not f["seen"], f["state"] != "ok" and bool(f["risk"]), f["peak"]), default=None)  # of equals, max takes the first
 }
 
 /// Allocate stock {product: qty} to orders [{uid, due, placed, lines:[[product, qty]]}] through bom {product: [[item, qty]]}, oldest committed first.
