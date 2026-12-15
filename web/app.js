@@ -59,7 +59,7 @@ async function get(url) {
   const nc = (url.includes('?') ? '&' : '?') + 'nocache=' + Math.random().toString(36).slice(2); // bypass any cache
   const res = await fetch(url + nc, { headers: { Accept: 'application/json', ...authHeaders() }, credentials: 'omit' });
   if (res.status === 401) { signOut('Your session is no longer valid. Sign in again.'); throw Object.assign(new Error('401 unauthorized'), { status: 401 }); }
-  if (!res.ok) throw new Error(url + ' -> HTTP ' + res.status);
+  if (!res.ok) throw Object.assign(new Error(url + ' -> HTTP ' + res.status), { status: res.status });
   return res.json();
 }
 $('#login').addEventListener('submit', (e) => {
@@ -81,72 +81,37 @@ function setState(patch, refetch) {
     if (st.wh === 'ALL') u.searchParams.delete('wh'); else u.searchParams.set('wh', st.wh);
     history.replaceState(null, '', u);
   }
-  if (refetch) loadView().then(render); else render();
+  if (refetch) load().then(render); else render();
 }
 
 // ---- data ----
-// SCO list endpoints cap pageSize at 1000: read page after page (pageIndex is 0-based)
-async function getAll(url) {
-  const out = [];
-  for (let i = 0; ; i++) { const p = await get(url + '&pageIndex=' + i); out.push(...p); if (p.length < 1000) return out; }
-}
 const settle = (p) => p.then((v) => [v, null], (e) => [null, e]);
-async function loadShared() {
-  const [[whs, e1], [status, e2], [issues, e3], [lots, e4], [ship, e5], [net, e6], [fc]] = await Promise.all([
-    settle(get(API + '/warehouses')), settle(get(API + '/humidity/status')),
-    settle(getAll(SC + '/scdata/v1/issues?status=open,workflow&pageSize=1000')), settle(get(API + '/inventory/next-expiring?days=90&limit=1000')),
-    settle(Promise.all([getAll(SC + '/scdata/v1/supplyshipments?pageSize=1000'), get(SC + '/scdata/v1/suppliers?pageSize=1000')])),
-    settle(Promise.all(['SupplierLateDeliveryRate', 'SupplierFillRate', 'SupplierInTransitRate'].map((k) => get(SC + '/scbi/v1/kpi/values/' + k)))),
-    settle(get(API + '/humidity/forecast'))]);
-  if (fc) D.fc = fc;
-  if (!Object.keys(D.defs).length) {
-    const [defs] = await settle(Promise.all(['SupplierLateDeliveryRate', 'SupplierAvgDelayDays', 'SupplierFillRate', 'ExpiringInventoryPct', 'LateSalesOrders'].map((k) => get(SC + '/scbi/v1/kpi/definitions/' + k))));
-    if (defs) D.defs = { late: defs[0], delay: defs[1], fill: defs[2], exp: defs[3], lso: defs[4] };
-  }
-  Object.assign(D.err, { whs: e1, status: e2, issues: e3, lots: e4, ship: e5, net: e6 });
-  if (whs) D.whs = whs;
-  if (status) D.status = status;
-  if (issues) D.issues = issues.filter((i) => i.status === 'open' || i.status === 'workflow');
-  if (lots) D.lots = lots;
-  if (net) D.net = { late: net[0].values[0].value, fill: net[1].values[0].value, transit: net[2].values[0].value };
-  if (ship) {
-    const name = Object.fromEntries(ship[1].map((x) => [x.uid, x.name]));
-    D.ship = Object.fromEntries(ship[0].map((x) => [x.uid, { supplier: name[x.supplierId] || x.supplierId, wh: x.destinationLocationId }]));
-  }
-  if (st.wh !== 'ALL' && whs && !whs.some((w) => w.warehouseId === st.wh)) setState({ wh: 'ALL' });
-}
 const whQuery = () => st.wh === 'ALL' ? '' : '?warehouse=' + encodeURIComponent(st.wh);
-async function loadBrief() {
+async function loadBrief() { // the Today card, with SCO's options for its issues
   const wh = st.wh, [brief, e] = await settle(get(API + '/brief' + whQuery()));
   if (st.wh !== wh) return; // another warehouse was picked meanwhile: its own call fills the card
   D.err.brief = e;
-  if (!brief) return;
-  // SCO's options for the issues the cards act on (404 = not analysed yet)
-  const ids = [...new Set(brief.actions.flatMap((a) => a.actions.map((x) => x.issueId)).filter(Boolean))], opts = {};
-  await Promise.all(ids.map((u) => get(API + '/issues/' + encodeURIComponent(u) + '/analysis').then((r) => { opts[u] = r; }, () => {})));
-  if (st.wh === wh) { D.brief = brief; D.opts = opts; }
+  if (brief) { D.brief = brief; D.opts = brief.options; }
 }
-async function loadView() {
-  const q = whQuery();
-  const zones = viewZones(true);
-  const [[summary, e1], [sup, e2], [rd, e3], [kpis, e5], [transit, e6]] = await Promise.all([
-    settle(get(API + '/inventory/expiry-summary' + q)), settle(get(API + '/suppliers' + q)),
-    // shortcut: one readings call per zone in view; add a bulk readings route if the network grows past ~50 zones
-    settle(Promise.all(zones.map((z) => get(API + '/humidity/readings?location=' + encodeURIComponent(z.locationId) + '&hours=24')))),
-    settle(get(API + '/kpis' + q)), settle(get(API + '/shipments/in-transit' + q)), loadBrief()]);
-  Object.assign(D.err, { summary: e1, sup: e2, readings: e3, kpis: e5, transit: e6 });
-  if (kpis) D.kpis = kpis;
-  if (transit) D.transit = transit;
-  D.summary = summary; D.sup = sup || [];
-  D.readings = {};
-  if (rd) zones.forEach((z, k) => { D.readings[z.locationId] = rd[k].map((r) => r.relativeHumidity); });
+const PARTS = { warehouses: 'whs', forecast: 'fc', suppliers: 'sup', ships: 'ship' }; // part of /page -> key in D, where they differ
+async function loadPage() { // everything else
+  const wh = st.wh, [page, e] = await settle(get(API + '/page' + whQuery()));
+  if (st.wh !== wh) return;
+  if (e?.status === 404 && !all()) { setState({ wh: 'ALL' }); return load(); } // the link names a warehouse that does not exist
+  for (const k of ['warehouses', 'status', 'readings', 'forecast', 'issues', 'ships', 'lots', 'summary', 'suppliers', 'net', 'defs', 'kpis', 'transit']) {
+    const key = PARTS[k] || k;
+    D.err[key] = e || (page.errors[k] ? new Error(page.errors[k]) : null);
+    if (page?.[k]) D[key] = page[k];
+  }
 }
+const load = () => Promise.all([loadBrief(), loadPage()]);
 let busy = false, ready = false; // ready: everything was loaded once
 async function refresh() {
-  if (busy || $('#app').hidden || reloading()) return; busy = true;
+  if (busy || $('#app').hidden || reloading() || (ready && document.hidden)) return; busy = true;
   try {
-    if (!ready && all()) loadBrief().then(render); // first load: the Today card does not wait for the rest
-    await loadShared(); await loadView(); ready = true;
+    const brief = loadBrief();
+    if (!ready && all()) brief.then(render); // first load: the Today card does not wait for the rest
+    await Promise.all([brief, loadPage()]); ready = true;
     // the sections are drawn again: a keyboard user keeps the focus on the same control
     const f = document.activeElement, box = f.closest('main section, main .card'), ctl = () => [...box.querySelectorAll('button, input, a')], i = box ? ctl().indexOf(f) : -1;
     render();
@@ -231,7 +196,7 @@ async function ping() { // only a tab in sight counts as present: a forgotten on
     if (res.ok) { SV.others = (await res.json()).others; renderReset(); }
   } catch (e) { /* the next ping tries again */ }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { ping(); refresh(); } });
 async function doReset() {
   const force = $('#reset-force').checked;
   SV.msg = '';

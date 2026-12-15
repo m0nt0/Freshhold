@@ -18,12 +18,15 @@
 Class CrunchCo.Brief
 {
 
-/// JSON of GET /brief[?warehouse=uid].
+/// JSON of GET /brief[?warehouse=uid]: the brief and, in "options", SCO's analysis of the issues its actions are about (none while SCO has not analysed one yet).
 ClassMethod BriefJson(wh As %String = "") As %String [ Language = python ]
 {
     import iris, json
     me = iris.cls(__name__)
-    return json.dumps(me.Compute(me.Gather(wh), wh), separators=(",", ":"))
+    out = me.Compute(me.Gather(wh), wh)
+    an = {u: json.loads(iris.cls("CrunchCo.API.Today").AnalysisJson(u)) for u in sorted({x["issueId"] for a in out["actions"] for x in a["actions"] if x.get("issueId")})}
+    out["options"] = {u: a for u, a in an.items() if a.pop("status") == 200}
+    return json.dumps(out, separators=(",", ":"))
 }
 
 /// Issues closed by a person from the page, latest first: CloseIssue ends the note with "(by user, yyyy-mm-dd hh:mm UTC)"; a close by the humidity rule has no such note.

@@ -30,7 +30,7 @@ ClassMethod CheckParam(Output wh As %String) As %Boolean
 ClassMethod Kpi(kpi As %String) As %SYS.Python [ Language = python ]
 {
     import iris, json
-    r = json.loads(iris.cls("CrunchCo.Setup.Loader").Call("GET", "scbi/v1/kpi/values/" + kpi + "?expandDimension=warehouse"))
+    r = json.loads(iris.cls("CrunchCo.Setup.Loader").Kpi("values/" + kpi + "?expandDimension=warehouse"))
     return {v["label"]: v["value"] for v in r.get("values", [])}
 }
 
@@ -41,18 +41,18 @@ ClassMethod KpiBySupplier(kpi As %String, whName As %String, suppliers As %SYS.P
 {
     import iris, json
     from urllib.parse import quote
-    call = iris.cls("CrunchCo.Setup.Loader").Call
+    get = iris.cls("CrunchCo.Setup.Loader").Kpi
     wf = "(warehouse,%s)" % quote(whName) if whName else ""
     out = {}
     try:
-        r = json.loads(call("GET", "scbi/v1/kpi/values/%s?expandDimension=supplier%s" % (kpi, "&kpiFilter=" + wf if wf else "")))
+        r = json.loads(get("values/%s?expandDimension=supplier%s" % (kpi, "&kpiFilter=" + wf if wf else "")))
         for v in r.get("values", []):
             out[v["label"]] = v["value"]
             suppliers[v["label"]] = 1
     except Exception:
         for s in sorted(suppliers):
             try:
-                v = json.loads(call("GET", "scbi/v1/kpi/values/%s?kpiFilter=(supplier,%s)%s" % (kpi, quote(s), "," + wf if wf else ""))).get("values", [])
+                v = json.loads(get("values/%s?kpiFilter=(supplier,%s)%s" % (kpi, quote(s), "," + wf if wf else ""))).get("values", [])
                 if v: out[s] = v[0]["value"]
             except Exception: pass
     return out

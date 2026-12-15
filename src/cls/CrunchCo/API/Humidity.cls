@@ -57,13 +57,18 @@ ClassMethod GetReadings() As %Status
     If loc="" Quit ..Fail("400 Bad Request","location is required")
     If hours'?1.N||(hours<1)||(hours>720) Quit ..Fail("400 Bad Request","hours must be an integer 1..720")
     If '##class(CrunchCo.Alert.HumidityService).Zone(loc) Quit ..Fail("404 Not Found","unknown location")
+    Write ..ReadingsJson(loc,hours)
+    Quit $$$OK
+}
+
+ClassMethod ReadingsJson(loc As %String, hours As %Integer) As %String
+{
     Set h = $zdatetimeh(##class(CrunchCo.Config).AsOf(),3), s = ($p(h,",",1)*86400)+($p(h,",",2)\1)-(hours*3600)
     Set cutoff = $zdatetime((s\86400)_","_(s#86400),3,1)
     Set rs = ##class(%SQL.Statement).%ExecDirect(,"SELECT ts,relativeHumidity,temperature FROM CrunchCo_Data.HumidityReading WHERE location=? AND ts>=? ORDER BY ts",loc,cutoff)
     Set out = []
     While rs.%Next() { Do out.%Push({"ts":($tr(rs.%GetData(1)," ","T")_"Z"),"relativeHumidity":(+rs.%GetData(2)),"temperature":(rs.%GetData(3))}) }
-    Write out.%ToJSON()
-    Quit $$$OK
+    Quit out.%ToJSON()
 }
 
 /// Weather forecast of one warehouse (all warehouses when warehouse is omitted): next hours h (1..168, default 72), thresholds, peak, spell, open issue.
@@ -88,6 +93,12 @@ ClassMethod PostRefresh() As %Status
 ClassMethod GetStatus() As %Status
 {
     If '##class(CrunchCo.API.Warehouse).CheckParam(.wh) Quit $$$OK
+    Write ..StatusJson(wh)
+    Quit $$$OK
+}
+
+ClassMethod StatusJson(wh As %String) As %String
+{
     Set out = [], svc = "CrunchCo.Alert.HumidityService"
     Set args = (wh'="")
     Set:args args(1) = wh
@@ -105,8 +116,7 @@ ClassMethod GetStatus() As %Status
         Set z.state = state, z.openIssueId = open
         Do out.%Push(z)
     }
-    Write out.%ToJSON()
-    Quit $$$OK
+    Quit out.%ToJSON()
 }
 
 }

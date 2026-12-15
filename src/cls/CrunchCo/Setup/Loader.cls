@@ -363,6 +363,40 @@ ClassMethod LoadKpis() [ Language = python ]
     print("kpi issues raised by SCO:", last[0], "in %.0fs" % (time.time() - t))
 }
 
+/// What the KPI answers depend on: the last build or sync of the cubes behind them, the KPI definitions, and the day. Embedded SQL: the demo user has no right on SCO's definitions. "" in the minute after one (a build may still be running): nothing is kept then.
+ClassMethod CubeStamp() As %String
+{
+    Set s = +$horolog, now = $horolog*86400+$piece($horolog,",",2)
+    For c = "SUPPLIERDELIVERYCUBE","FILLRATECUBE","STOCKEXPIRYCUBE","ORDERBOOKCUBE","REVENUECUBE" {
+        Set t = $get(^DeepSee.Update("cubes",c,"lastDataUpdate"))
+        If (t = "") || (now-(t*86400+$piece(t,",",2)) < 60) Return ""
+        Set s = s_";"_t
+    }
+    &sql(DECLARE K CURSOR FOR SELECT ID, status, warningThreshold, watchingThreshold INTO :id, :st, :warning, :watching FROM SC_Core_Analytics_KPI.KpiDefinition ORDER BY ID)
+    &sql(OPEN K)
+    For { &sql(FETCH K) Quit:SQLCODE  Set s = s_";"_id_","_st_","_warning_","_watching }
+    If SQLCODE < 0 Set s = ""
+    &sql(CLOSE K)
+    Return s
+}
+
+/// GET of scbi/v1/kpi/<path>, asked to SCO again only after the cubes or a KPI definition changed. A KPI that SCO cannot compute (<DIVIDE>) is remembered too.
+ClassMethod Kpi(path As %String) As %String [ Language = python ]
+{
+    import iris, json
+    me, g = iris.cls(__name__), iris.gref("^CrunchCo")
+    stamp = me.CubeStamp()
+    kept = json.loads(g.get(["kpi", path]) or "[0, 0, 0]")
+    if not stamp or kept[0] != stamp:
+        try: kept = [stamp, 1, me.Call("GET", "scbi/v1/kpi/" + path)]
+        except RuntimeError as e:
+            if "DIVIDE" not in str(e): raise
+            kept = [stamp, 0, str(e)]
+        if stamp: g["kpi", path] = json.dumps(kept)
+    if not kept[1]: raise RuntimeError(kept[2])
+    return kept[2]
+}
+
 /// HTTP call to the local SCO REST API (/api/SC/<path>); raises on non-2xx (with body). Returns the response body text ("" if none).
 ClassMethod Call(method As %String, path As %String, body As %String = "") As %String [ Language = python ]
 {

@@ -25,6 +25,55 @@ Method TestPassThroughPaths()
     }
 }
 
+/// GET /page holds what the single routes answer, and GET /brief the options of its issues.
+Method TestPageIsTheSingleRoutes()
+{
+    Set wh = ..Scalar("SELECT TOP 1 uid FROM SC_Data.Location WHERE type='warehouse' ORDER BY uid DESC")
+    For q = "","?warehouse="_wh {
+        Do $$$AssertEquals(..Http("GET","page"_q,,.p),200,"page"_q)
+        Do $$$AssertEquals(p.errors.%Size(),0,"no part failed: "_p.errors.%ToJSON())
+        For r = "warehouses","suppliers"_q,"kpis"_q {
+            Do ..Http("GET",r,,.one)
+            Do $$$AssertEquals(p.%Get($piece(r,"?")).%ToJSON(),one.%ToJSON(),r)
+        }
+        Do ..Http("GET","shipments/in-transit"_q,,.one)
+        Do $$$AssertEquals(p.transit.%ToJSON(),one.%ToJSON(),"in transit")
+        Do ..Http("GET","inventory/expiry-summary"_q,,.one)
+        Do $$$AssertEquals(p.summary.%ToJSON(),one.%ToJSON(),"expiry summary")
+        Do $$$AssertEquals(p.issues.%Size(),+..Scalar("SELECT COUNT(*) FROM SC_Data.Issue WHERE status IN ('open','workflow')"),"open issues")
+        Do ..Http("GET","humidity/status"_q,,.one)
+        Do $$$AssertEquals(p.readings.%Size(),one.%Size(),"readings of the zones in view")
+        Do ..Http("GET","brief"_q,,.b)
+        Set it = b.options.%GetIterator()
+        While it.%GetNext(.uid,.o) {
+            Do ..Http("GET","issues/"_uid_"/analysis",,.one)
+            Do $$$AssertEquals(o.%ToJSON(),one.%ToJSON(),"options of "_uid)
+        }
+    }
+    Do $$$AssertEquals(..Http("GET","page?warehouse=NOPE",,.e),404,"unknown warehouse")
+}
+
+/// A kept KPI answer is used only while the cubes and the definitions are the ones it was read from.
+Method TestKeptKpis()
+{
+    Set path = "values/LateSalesOrders", fresh = ##class(CrunchCo.Setup.Loader).Call("GET","scbi/v1/kpi/"_path)
+    Set ^CrunchCo("kpi",path) = ["another stamp",1,"old"].%ToJSON()
+    Do $$$AssertEquals(##class(CrunchCo.Setup.Loader).Kpi(path),fresh,"an answer from before the last change is not used")
+    Set was = $get(^DeepSee.Update("cubes","REVENUECUBE","lastDataUpdate"))
+    Do ##class(%DeepSee.Utils).%BuildCube("RevenueCube",0,0)
+    Do $$$AssertNotEquals(^DeepSee.Update("cubes","REVENUECUBE","lastDataUpdate"),was,"a build changes the stamp")
+    Do $$$AssertEquals(##class(CrunchCo.Setup.Loader).CubeStamp(),"","nothing is kept right after a build")
+    // two minutes later
+    For c = "SUPPLIERDELIVERYCUBE","FILLRATECUBE","STOCKEXPIRYCUBE","ORDERBOOKCUBE","REVENUECUBE" { Set real(c) = ^DeepSee.Update("cubes",c,"lastDataUpdate"), ^DeepSee.Update("cubes",c,"lastDataUpdate") = ($horolog-1)_",1" }
+    Try {
+        Do ##class(CrunchCo.Setup.Loader).Kpi(path)
+        Set kept = [].%FromJSON(^CrunchCo("kpi",path)) Do kept.%Set(2,"kept") Set ^CrunchCo("kpi",path) = kept.%ToJSON()
+        Do $$$AssertEquals(##class(CrunchCo.Setup.Loader).Kpi(path),"kept","the same data: SCO is not asked again")
+    } Catch ex { Do $$$AssertStatusOK(ex.AsStatus(),"kept answer") }
+    Set c = "" For { Set c = $order(real(c),1,t) Quit:c=""  Set ^DeepSee.Update("cubes",c,"lastDataUpdate") = t }
+    Kill ^CrunchCo("kpi")
+}
+
 /// What somebody acted on leaves the cards, the next one takes its place, and the facts do not change.
 Method TestDone()
 {
@@ -97,7 +146,7 @@ ClassMethod Card(b As %DynamicObject, area As %String) As %DynamicObject
     Quit ""
 }
 
-/// The demo account reads, but posts no humidity readings and runs no ingest.
+/// The demo account reads everything the page shows, but posts no humidity readings and runs no ingest.
 Method TestDemoAccountCannotWrite()
 {
     If '##class(%SYSTEM.SQL.Security).UserExists("sam") { Do $$$AssertSkipped("no demo account") Quit }
@@ -106,6 +155,13 @@ Method TestDemoAccountCannotWrite()
         Set r = ##class(%Net.HttpRequest).%New(), r.Server = "localhost", r.Port = 52773, r.Username = "sam", r.Password = "sam", r.ContentType = "application/json"
         Do r.EntityBody.Write("[]"), r.Send("POST","/api/crunchco/v1/"_p)
         Do $$$AssertEquals(r.HttpResponse.StatusCode,403,p_" as the demo account")
+    }
+    For p = "brief","page" {
+        Kill ^CrunchCo("kpi")
+        Set r = ##class(%Net.HttpRequest).%New(), r.Server = "localhost", r.Port = 52773, r.Username = "sam", r.Password = "sam"
+        Do r.Get("/api/crunchco/v1/"_p)
+        Do $$$AssertEquals(r.HttpResponse.StatusCode,200,p_" is readable by the demo account")
+        If p = "page" { Set e = {}.%FromJSON(r.HttpResponse.Data.Read(10000000)).errors Do $$$AssertEquals(e.%Size(),0,"every part of it: "_e.%ToJSON()) }
     }
 }
 

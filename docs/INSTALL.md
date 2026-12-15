@@ -53,7 +53,7 @@ The only external request of the dashboard is the map background of *In transit*
 
 ## IPM install
 
-`module.xml` is the package `freshhold` 1.3.5: classes, both web apps, the datasets (`src/data/official`, `demo`, `weather`), the KPI definitions (`src/kpi`), the Analytics switch (`DeepSeeEnabled` on `/csp/sc`) and the daily expiry task. It needs a namespace that has SCO, so install it in `SC`.
+`module.xml` is the package `freshhold` 1.3.6: classes, both web apps, the datasets (`src/data/official`, `demo`, `weather`), the KPI definitions (`src/kpi`), the Analytics switch (`DeepSeeEnabled` on `/csp/sc`) and the daily expiry task. It needs a namespace that has SCO, so install it in `SC`.
 
 Step by step: [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it).
 
@@ -92,4 +92,4 @@ EOF
 
 Suites: Advisor (a new issue analysed through SCO's own queue; it runs first because the Loader and KPI suites reload the data and queue about 45 new analyses, about 5 minutes, so run the suite when the queue is empty; it also makes the choice and checks that SCO recorded it), Options (issue options on synthetic data, and issues whose data is gone), Brief (allocation through the BOM, ranking, minimum stock, issue close, BI dashboard widgets), InTransit (km, ordering and "nearly there" on synthetic data, the endpoint against SQL, the km in the Today card and the option text), Humidity (sensor rule, Open-Meteo parsing, spells, issue dedupe/refresh/close, KPI, offline fallback, forecast and refresh), Inventory, Lots (21-day rule and boundary), KPI, Loader, Warehouse, Reset (the reasons a data reset is refused, one reload for two requests, the lock, 503 while the data reloads, state.json). On the **official** dataset the four demo-only tests skip (`TestLateSuppliersRankWorse`, `TestDemoData`, `TestHumidityExcursion`, `TestWarehousePersonas`) and the demo-only parts of the Loader, KPI and Warehouse suites; with `FRESHHOLD_DATASET=demo` the official-only checks skip instead. The loader tests re-run the loader (about a minute each: they wait for SCO to raise the KPI issues).
 
-Last run, official dataset: `All PASSED`: 102 tests (97 passed, 5 skipped as Freshhold-dataset-only, 0 failed). Freshhold dataset (default): `All PASSED`: 102 tests (96 passed, 6 skipped as official-only or without the case in the data, 0 failed). The Advisor test needs SCO's analysis queue empty and skips itself otherwise; both runs started with it empty.
+Last run, official dataset: `All PASSED`: 104 tests (99 passed, 5 skipped as Freshhold-dataset-only, 0 failed). Freshhold dataset (default): `All PASSED`: 104 tests (98 passed, 6 skipped as official-only or without the case in the data, 0 failed). The Advisor test needs SCO's analysis queue empty and skips itself otherwise; both runs started with it empty.

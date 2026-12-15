@@ -2,9 +2,9 @@
 
 [Back to the README](../README.md)
 
-The Freshhold API with an example for every route, and the SCO APIs the page reads.
+The Freshhold API with an example for every route, and the SCO APIs behind it.
 
-Base `http://localhost:52773/api/crunchco/v1`, Basic auth (no credentials gives 401). Full spec: [`docs/openapi.yaml`](openapi.yaml), 18 operations, one per route below. Every example was run against the official dataset; output is trimmed.
+Base `http://localhost:52773/api/crunchco/v1`, Basic auth (no credentials gives 401). Full spec: [`docs/openapi.yaml`](openapi.yaml), 19 operations, one per route below. Every example was run against the official dataset; output is trimmed.
 
 ```bash
 A="curl -s -u _SYSTEM:SYS"; B=http://localhost:52773/api/crunchco/v1; S=http://localhost:52773/api/SC
@@ -25,6 +25,13 @@ $A $B/brief
 {"headline":"Friday 11 Dec: 94 of 97 late store orders can ship today, 3 wait for stock (195 USD); call Cocoa Ridge Chocolatiers first, its shipment due 9 Dec blocks 3 of them; 54% of stock can no longer ship; humidity peaks at 98% on 14 Dec.",
  "actions":[{"priority":"act-now","area":"supplier","title":"Call Cocoa Ridge Chocolatiers first: its shipment due 9 Dec is 2 days late","detail":"It blocks 3 of the 3 late store orders that wait for stock; it carries Candy Canes (12 ct) 440, Peppermint Bark (8 oz) 370, Chocolate Covered Pretzels (8 oz) 60. Ask for a delivery time today.","actions":[{"label":"Called","issueId":"6DB5391E-...","target":"Cocoa Ridge Chocolatiers, due 9 Dec (2 d late) - Candy Canes (12 ct) 440 (+2 items)","note":"Called Cocoa Ridge Chocolatiers about its shipment due 9 Dec"}]}, ...],
  "lateOrders":{"total":97,"packNow":94,"waiting":3,"valueWaiting":194.96,"currency":"USD","pack":[{"label":"Hearthside Gifts, ship by 5 Dec, 40 USD", ...}], "blocking":[{"name":"Candy Canes (12 ct)","orders":3,"shortQty":8,"inbound":{"supplier":"Cocoa Ridge Chocolatiers","dueLabel":"9 Dec","daysLate":2,"covers":true, ...}}]}}
+```
+
+`options` holds the analysis of every issue the actions are about, by issue id, in the form of the next route.
+
+**`GET /page[?warehouse=uid]`**: everything the page shows besides the brief, in one answer: what the single routes below answer, plus the open issues and the KPI thresholds. A part that fails is left out and its message is in `errors`.
+```bash
+$A $B/page | head -c 400
 ```
 
 **`GET /issues/{uid}/analysis`**: the options SCO's Issue Analysis wrote for the issue (its latest run): `{issueId, analysisStatus, cause, impact, recommendation, urgency, updated, options:[{number, name, description, costImpact, timeImpact, feasibility, recommended}]}`; `404` until SCO has analysed it. `timeImpact` is hours for humidity, days otherwise. It reads `latestAnalysis` of SCO's own `GET scdata/v1/issues/{uid}`.
@@ -132,9 +139,9 @@ curl -s http://localhost:52773/crunchco/state.json
 # {"demo": true, "canReset": true, "phase": "options", "step": "Preparing the options", "n": 12, "of": 48, "updatedAt": "2026-12-14T14:19:04Z"}
 ```
 
-## SCO APIs the page reads (`/api/SC`)
+## SCO APIs behind the page (`/api/SC`)
 
-The page reads them through `GET /sco/<path>` (a read-only pass-through that accepts exactly `scdata/v1/issues`, `supplyshipments`, `suppliers`, `scbi/v1/kpi/values/<KPI>` and `scbi/v1/kpi/definitions/<KPI>`, and answers 403 to anything else), so the demo account needs no SCO API role: SCO's analytics role, required for `scbi`, can also delete KPI definitions.
+The page asks only Freshhold's API, which reads the KPIs from SCO and keeps each answer until the cubes or a KPI definition change. `GET /sco/<path>` reads them directly (a read-only pass-through that accepts exactly `scdata/v1/issues`, `supplyshipments`, `suppliers`, `scbi/v1/kpi/values/<KPI>` and `scbi/v1/kpi/definitions/<KPI>`, and answers 403 to anything else), so the demo account needs no SCO API role: SCO's analytics role, required for `scbi`, can also delete KPI definitions.
 
 ```bash
 K=$S/scbi/v1/kpi/values

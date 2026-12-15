@@ -65,7 +65,7 @@ ClassMethod Thresholds() As %String [ Language = python ]
 {
     import iris, json
     try:
-        d = json.loads(iris.cls("CrunchCo.Setup.Loader").Call("GET", "scbi/v1/kpi/definitions/" + "WarehouseHumidityPeak72h"))
+        d = json.loads(iris.cls("CrunchCo.Setup.Loader").Kpi("definitions/WarehouseHumidityPeak72h"))
         d = d[0] if isinstance(d, list) else d
         return json.dumps([float(d["watchingThreshold"]), float(d["warningThreshold"])])
     except Exception: return "[75, 85]"
