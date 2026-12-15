@@ -9,7 +9,7 @@ This walk-through uses the default **Freshhold dataset** (three warehouses, real
 1. **Sign in.** Open http://localhost:52773/crunchco/ and sign in with the SCO credentials, or as `sam` / `sam`: on the public demo and in Docker they are already filled in. Nothing is shown before that.
 
    <img src="screenshots/login.jpg" alt="Sign-in screen" width="480">
-2. **Read Today.** One sentence and a ranked list: *"10 of 30 late store orders can ship today, 20 wait for stock; call Harvest Moon Foods first, its shipment due 12 Dec blocks 9 of them; 22% of stock can no longer ship; humidity peaks at 100% on 16 Dec."* Below it, six actions, each with a priority (Act now / Watch / OK) and the numbers behind it. Under the supplier, expiry, humidity and minimum-stock actions, SCO's options for the issue with the recommended one marked ([details](HOW-IT-WORKS.md#options-on-each-issue)); after a fresh load they appear as SCO works through its queue, about 5 minutes for all.
+2. **Read Today.** One sentence and a ranked list: *"10 of 30 late store orders can ship today, 20 wait for stock (30,448 EUR); call Harvest Moon Foods first, its shipment due 12 Dec blocks 9 of them; 22% of stock can no longer ship; humidity peaks at 100% on 16 Dec."* Below it, six actions, each with a priority (Act now / Watch / OK) and the numbers behind it. Under the supplier, expiry, humidity and minimum-stock actions, SCO's options for the issue with the recommended one marked ([details](HOW-IT-WORKS.md#options-on-each-issue)); after a fresh load they appear as SCO works through its queue, about 5 minutes for all.
 
    <img src="screenshots/today-light.jpg" alt="Today brief, light theme" width="760">
 3. **Compare the ways out.** Crunchy Potato Chips are under the minimum in Milano (200 of 260). SCO simulates each option on its own copy of the data ([scenario analysis](HOW-IT-WORKS.md#scenario-analysis-sco-scsam)): waiting is not feasible (nothing is on the way), a reorder takes 4.4 days and 622 EUR, moving stock from Rotterdam takes 2 days and 41 EUR and leaves Rotterdam above its own minimum: recommended.
@@ -41,7 +41,7 @@ This walk-through uses the default **Freshhold dataset** (three warehouses, real
 
 Start the app with `FRESHHOLD_DATASET=official` (see [Datasets](INSTALL.md#datasets)); the business date is pinned to **Friday 11 December 2026**, so these numbers are the same on every run:
 
-- Today: *"94 of 97 late store orders can ship today, 3 wait for stock; call Cocoa Ridge Chocolatiers first, its shipment due 9 Dec blocks 3 of them; 54% of stock can no longer ship; humidity peaks at 98% on 14 Dec."* 8 expired lots to pull (5,091 units), 4 products below their minimum stock, all covered by shipments on the way.
+- Today: *"94 of 97 late store orders can ship today, 3 wait for stock (195 USD); call Cocoa Ridge Chocolatiers first, its shipment due 9 Dec blocks 3 of them; 54% of stock can no longer ship; humidity peaks at 98% on 14 Dec."* 8 expired lots to pull (5,091 units), 4 products below their minimum stock, all covered by shipments on the way.
 - Next lot: `GET /lots/next?item=PART003`.
 - Suppliers: on-time rate Cocoa Ridge 68%, North Pole 56%; fill rate Cocoa Ridge 91.4% delivered, 7.8% still on the road, 99.2% projected.
 - Humidity: peak 98% on 14 Dec 07:00 UTC, a spell of 22 hours at or above 85% starting 14 Dec 02:00, with an SCO Issue listing the sensitive products.

@@ -66,6 +66,27 @@ ClassMethod IsDone(uid As %String) As %Boolean [ Language = python ]
     return int(any(x["issueId"] == uid and x["user"] == "_SYSTEM" for x in iris.cls("CrunchCo.Brief").Done()))
 }
 
+ClassMethod PickWarehouse(risk1, risk2, seen1, peak1 = 100) As %String [ Language = python ]
+{
+    import iris
+    f = lambda w, p, r, s: {"warehouseId": w, "peak": float(p), "state": "alert" if float(p) >= 85 else "ok", "risk": [["Cookies", 5]] if int(r) else [], "seen": bool(int(s))}
+    return iris.cls("CrunchCo.Brief").WorstForecast([f("W1", peak1, risk1, seen1), f("W2", 100, risk2, 0)])["warehouseId"]
+}
+
+/// All warehouses: the humidity card is about the one with stock to move, and it is urgent only when there is some.
+Method TestHumidityWhereStockIs()
+{
+    Do $$$AssertEquals(..PickWarehouse(1,0,0),"W1","same peak: the warehouse with sensitive stock")
+    Do $$$AssertEquals(..PickWarehouse(1,0,0,97),"W1","lower peak, but stock at risk")
+    Do $$$AssertEquals(..PickWarehouse(1,0,0,60),"W2","dry air is no risk")
+    Do $$$AssertEquals(..PickWarehouse(1,0,1),"W2","already checked")
+    Set d = {}.%FromJSON(..Data())
+    Set d.humidity = {"warehouseId":"W","warehouseName":"Dock","peak":100,"peakAt":"2026-12-11T22:00:00Z","state":"alert","thresholds":{"watching":75,"warning":85},"spell":{"start":"2026-12-11T20:00:00Z","hoursAbove":5},"risk":[["Cookies",5]]}
+    Do $$$AssertEquals(..Card({}.%FromJSON(##class(CrunchCo.Brief).ComputeJson(d.%ToJSON())),"humidity").priority,"act-now","stock to move today")
+    Set d.humidity.risk = []
+    Do $$$AssertEquals(..Card({}.%FromJSON(##class(CrunchCo.Brief).ComputeJson(d.%ToJSON())),"humidity").priority,"watch","nothing to move")
+}
+
 ClassMethod Card(b As %DynamicObject, area As %String) As %DynamicObject
 {
     Set it = b.actions.%GetIterator()
@@ -126,6 +147,7 @@ Method TestAllocationThroughBom()
     Do $$$AssertEquals(lo.blocking.%Get(0).productId,"A","blocking component")
     Do $$$AssertEquals(lo.blocking.%Get(0).inbound.shipment,"S-LATE","earliest inbound shipment with the component")
     Do $$$AssertTrue($find(b.headline,"2 of 3 late store orders")>0,"headline: "_b.headline)
+    Do $$$AssertTrue($find(b.headline,"1 wait for stock (30)")>0,"value of the waiting orders in the headline")
 }
 
 /// Products below their minimum: worst first, the inbound quantity decides between chasing and reordering; at or above the minimum there is no card.

@@ -314,7 +314,7 @@ ClassMethod Compute(d) [ Language = python ]
         sim = d.get("sim")
         wait = sim["waitDays"] if sim and sim["waitDays"] is not None else max(d["delayDays"] or 0, d["late"], d.get("etaDays") or 0)
         via = " Days and cost from SCO's scenario analysis." if sim else ""
-        o1 = opt(1, "Wait for the shipment",
+        o1 = opt(1, "Call and wait for the shipment",
                  "Keep the order with %s%s. Expected delay %s days (the longest of its median historical delay, the days already late and the ETA past the committed date). %s%s" % (d["supplier"], (", due %s" % d["due"]) if d["due"] else "", N(wait),
                     ("%d store order%s wait for it, worth %s." % (orders, "" if orders == 1 else "s", money(d["orderValue"]))) if orders else "No store order waits for it yet.",
                     (" Last known position in the data: %s km away%s." % (N(d["km"]), " (%s)" % d["mode"] if d.get("mode") else "")) if d.get("km") is not None else "") + via, sim["waitCost"] if sim and sim["waitCost"] is not None else d["orderValue"], wait, 4, False)
@@ -338,7 +338,7 @@ ClassMethod Compute(d) [ Language = python ]
         opts[rec - 1]["recommended"] = 1
         return {"cause": ("Shipment from %s %s." % (d["supplier"], ("is %d days past its committed date" % d["late"]) if d["late"] else "is at risk of arriving after its committed date"))[:512],
                 "impact": (("%d store order%s wait for it, worth %s." % (orders, "" if orders == 1 else "s", money(d["orderValue"]))) if orders else "No store order waits for it yet.")[:512],
-                "recommendation": ("Wait for the shipment" if rec == 1 else "Move from " + mv["name"] if rec == 3 else "Reorder from " + a["supplier"])[:128], "urgency": 4 if orders and d["late"] else 3 if orders else 2, "options": opts}
+                "recommendation": ("Call and wait for the shipment" if rec == 1 else "Move from " + mv["name"] if rec == 3 else "Reorder from " + a["supplier"])[:128], "urgency": 4 if orders and d["late"] else 3 if orders else 2, "options": opts}
     return {"cause": "", "impact": "", "recommendation": "", "urgency": 1, "options": []}
 }
 

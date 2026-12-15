@@ -22,7 +22,7 @@ $A "$B/shipments/in-transit" | head -c 400
 $A $B/brief
 ```
 ```json
-{"headline":"Friday 11 Dec: 94 of 97 late store orders can ship today, 3 wait for stock; call Cocoa Ridge Chocolatiers first, its shipment due 9 Dec blocks 3 of them; 54% of stock can no longer ship; humidity peaks at 98% on 14 Dec.",
+{"headline":"Friday 11 Dec: 94 of 97 late store orders can ship today, 3 wait for stock (195 USD); call Cocoa Ridge Chocolatiers first, its shipment due 9 Dec blocks 3 of them; 54% of stock can no longer ship; humidity peaks at 98% on 14 Dec.",
  "actions":[{"priority":"act-now","area":"supplier","title":"Call Cocoa Ridge Chocolatiers first: its shipment due 9 Dec is 2 days late","detail":"It blocks 3 of the 3 late store orders that wait for stock; it carries Candy Canes (12 ct) 440, Peppermint Bark (8 oz) 370, Chocolate Covered Pretzels (8 oz) 60. Ask for a delivery time today.","actions":[{"label":"Called","issueId":"6DB5391E-...","target":"Cocoa Ridge Chocolatiers, due 9 Dec (2 d late) - Candy Canes (12 ct) 440 (+2 items)","note":"Called Cocoa Ridge Chocolatiers about its shipment due 9 Dec"}]}, ...],
  "lateOrders":{"total":97,"packNow":94,"waiting":3,"valueWaiting":194.96,"currency":"USD","pack":[{"label":"Hearthside Gifts, ship by 5 Dec, 40 USD", ...}], "blocking":[{"name":"Candy Canes (12 ct)","orders":3,"shortQty":8,"inbound":{"supplier":"Cocoa Ridge Chocolatiers","dueLabel":"9 Dec","daysLate":2,"covers":true, ...}}]}}
 ```

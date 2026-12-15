@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Freshhold API (CrunchCo Distribution)
-  version: "1.3.3"
+  version: "1.3.4"
 servers:
   - url: http://localhost:52773/api/crunchco/v1
 security:

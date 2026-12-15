@@ -10,7 +10,7 @@
 ///  - Call first = the overdue in-transit shipment (committed date before asOf) that carries a component some waiting order is short of, the one
 ///    that blocks most waiting orders; else the supplier with most inbound-at-risk shipments; else the supplier with the worst on-time rate.
 ///  - Priority: act-now = something that blocks work today (a late shipment that holds back store orders which could otherwise ship; store orders that can be
-///    packed today; expired lots to pull; a humidity spell starting within 24 h). watch = a decision or a risk within days (humidity spell in 24-72 h, lots expiring
+///    packed today; expired lots to pull; a humidity spell starting within 24 h where sensitive stock is). watch = a decision or a risk within days (humidity spell in 24-72 h, lots expiring
 ///    within 7 days or stock that can no longer ship and needs a markdown decision, inbound shipments at risk with no order waiting, products below the minimum stock of the data). ok = nothing to do in that area.
 ///  - Done = an issue somebody closed from the page (its note ends with who and when). What was acted on leaves the cards and the next one takes its place
 ///    (next shipment to call, next lots to pull); orders, stock and percentages stay what the data says until the data changes. "done" lists the last ones.
@@ -91,17 +91,17 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
     sup = {u: n for u, n in iris.sql.exec("SELECT uid, name FROM SC_Data.Supplier")}  # GROUP BY name would upper-case it
     ontime = {sup.get(u, u): [int(b), int(a)] for u, a, b in iris.sql.exec("SELECT supplierId, COUNT(*), SUM(CASE WHEN actualTimeOfArrival <= COALESCE(committedTimeOfArrival, requestedTimeOfArrival) THEN 1 ELSE 0 END)"
         " FROM SC_Data.SupplyShipment WHERE actualTimeOfArrival <= ? GROUP BY supplierId", asof)}  # supplier -> [on time, delivered]
-    # humidity: the forecast of the warehouse in scope, or the one with the highest peak
+    # humidity: the forecast of the warehouse in scope, or the one that needs Sam most
     fc = json.loads(iris.cls("CrunchCo.Humidity.Weather").Forecast(wh, 72) or "null")
     home = {u: w for u, w in iris.sql.exec("SELECT uid, COALESCE(NULLIF(region,''),uid) FROM SC_Data.Location")}
     done = [x for x in iris.cls(__name__).Done() if x["type"] != "Location" or wh in ("", home.get(x["objectId"]))]
     checked = {x["objectId"] for x in done if x["type"] == "Location"}
     seen = lambda f: f["warehouseId"] in checked and not f.get("openIssueId")  # somebody checked it and nothing new was raised
-    if isinstance(fc, list): fc = max((f for f in fc if f["points"]), key=lambda f: (not seen(f), f["peak"], f["warehouseId"]), default=None)
-    if fc and fc.get("points"):
-        fc["seen"] = seen(fc)
-        fc["risk"] = [[n, q] for n, q in iris.cls("CrunchCo.Alert.HumidityService").AtRiskItems(fc["warehouseId"], 1)]
-    else: fc = None
+    fcs = [f for f in (fc if isinstance(fc, list) else [fc]) if f and f.get("points")]
+    for f in fcs:
+        f["seen"] = seen(f)
+        f["risk"] = [[n, q] for n, q in iris.cls("CrunchCo.Alert.HumidityService").AtRiskItems(f["warehouseId"], 1)]
+    fc = iris.cls(__name__).WorstForecast(fcs)
     lot_issue = {r[0]: r[1] for r in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='ProductInventory' AND status IN ('open','workflow')")}
     low_issue = {r[0]: r[0] for r in iris.sql.exec("SELECT uid FROM SC_Data.Issue WHERE uid %STARTSWITH 'CC-LOW-' AND status IN ('open','workflow')")}
     ship_issue = {}
@@ -109,6 +109,12 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
     cur = next((r[0] for r in iris.sql.exec("SELECT TOP 1 valueCurrency FROM SC_Data.SalesOrderLine WHERE valueCurrency IS NOT NULL")), "")
     return {"asof": asof, "currency": cur or "", "minDays": iris.cls("CrunchCo.Config").ShipDays(), "lots": lots, "names": names, "bom": bom, "orders": list(orders.values()), "ships": list(ships.values()),
             "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue, "lowIssue": low_issue, "minimum": minimum, "done": done}
+}
+
+/// The forecast to show for all warehouses: not checked yet, then damp air where sensitive stock is, then the highest peak. None when there is none.
+ClassMethod WorstForecast(fcs) [ Language = python ]
+{
+    return max(fcs, key=lambda f: (not f["seen"], f["state"] != "ok" and bool(f["risk"]), f["peak"], f["warehouseId"]), default=None)
 }
 
 /// Allocate stock {product: qty} to orders [{uid, due, placed, lines:[[product, qty]]}] through bom {product: [[item, qty]]}, oldest committed first.
@@ -265,7 +271,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
             detail = "Peak %g%% RH at %s UTC at %s" % (h["peak"], when, h["warehouseName"]) + ((", %d h at or above %g%% from %s" % (sp["hoursAbove"], hi_, datetime.strptime(sp["start"][:16], "%Y-%m-%dT%H:%M").strftime("%d %b %H:%M"))) if sp else "") + ". "
             detail += ("Move these lots away from the dock: %s." % risk_) if risk_ else "No humidity-sensitive stock there."
             iss = h.get("openIssueId") or None
-            acts.append({"priority": "act-now" if soon else "watch", "area": "humidity", "title": "Humidity will peak at %g%% on %s" % (h["peak"], when[:6]), "detail": detail,
+            acts.append({"priority": "act-now" if soon and h["risk"] else "watch", "area": "humidity", "title": "Humidity will peak at %g%% on %s" % (h["peak"], when[:6]), "detail": detail,
                 "ref": iss or "Location/" + h["warehouseId"], "actions": [{"label": "Checked", "issueId": iss, "note": "Checked the lots at risk from humidity"}] if iss else []})
 
     # ---- expiry: expired lots to pull
@@ -311,7 +317,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
 
     # ---- headline
     parts = []
-    if M: parts.append("%d of %d late store orders can ship today%s" % (P, M, (", %d wait for stock" % len(waiting)) if waiting else ""))
+    if M: parts.append("%d of %d late store orders can ship today%s" % (P, M, (", %d wait for stock (%s%s)" % (len(waiting), N(lo["valueWaiting"]), (" " + d["currency"]) if d.get("currency") else "")) if waiting else ""))
     else: parts.append("no store order is late")
     if best: parts.append("call %s first, its shipment due %s blocks %d of them" % (byid[best[2]]["supplier"], dm(byid[best[2]]["due"]), best[0]))
     if deadQty: parts.append("%.0f%% of stock can no longer ship" % pct)
