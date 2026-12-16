@@ -68,14 +68,22 @@ zpm "enable -map -ns SC"
 zn "SC"
 zpm "repo -r -n registry -url https://pm.community.intersystems.com/"
 zpm "install freshhold"
+
+zn "%SYS"
+set p("Password")="SYS",p("ChangePassword")=0
+do ##class(Security.Users).Modify("_SYSTEM",.p)
+
+zn "SC"
 do ##class(CrunchCo.Setup.Loader).Run()
 ```
+
+The SCO image ships with expired passwords and the Loader calls the SCO APIs as `_SYSTEM` / `SYS`: without the password step it stops with HTTP 401. The module does not set it for you (with Docker, `iris.script` does). Use this password for a demo only.
 
 The mapping shares the IPM code with `SC` but not its repository list, so `SC` starts with no registry ("No repositories are configured and enabled in this namespace"): the `repo` line adds the public one. From a clone, use `zpm "load /path/to/Freshhold -v"` instead of `install`.
 
 Dataset option: `zpm "load /path/to/Freshhold -DDataset=official"` (or `install freshhold -DDataset=official`) selects the official contest dataset; without it the Freshhold dataset is used. Verified with a real install in a throwaway container (pristine SCO image, IPM from the public installer, container removed afterwards): `-DDataset=official` leaves `^CrunchCo("dataset")="official"`; a second load without the parameter keeps it; after `kill ^CrunchCo("dataset")` a load without the parameter gives `demo`; `Loader.Run()` then loads three warehouses.
 
-Verified (throwaway container from the pristine `supplychainorchestrator-community:2026.1-1.7.3` image, IPM 0.10.11): IPM install in `%SYS`, `enable -map -ns SC`, `zpm "install freshhold"` from the public registry (1.3.0, 12 December 2026) and `zpm "load ..."` from a clone (1.3.0, re-run for the issue options: the BPL compiles, `CrunchCo.Issue.Advisor` joins the production, `GET /issues/{uid}/analysis` answers) (Compile, Configure, Activate all SUCCESS), then `Loader.Run()`; the API routes answer 200, the page is served and the BI dashboard viewer answers 200. The module sets no passwords: **before `Loader.Run()` set the `_SYSTEM` password to `SYS`** (`iris.script` does it for Docker, and the Loader calls the SCO APIs as `_SYSTEM`; without it the loader stops with HTTP 401). The Docker flow does not use IPM; `Loader.Root()` finds the data folder (`/home/irisowner/crunchco/` in Docker, or `^CrunchCo("root")` set by the module). On an IPM install `/crunchco/` has no redirect: open `/crunchco/index.html`.
+Verified (throwaway container from the pristine `supplychainorchestrator-community:2026.1-1.7.3` image, IPM 0.10.11): IPM install in `%SYS`, `enable -map -ns SC`, `zpm "install freshhold"` from the public registry (1.3.0, 12 December 2026) and `zpm "load ..."` from a clone (1.3.0, re-run for the issue options: the BPL compiles, `CrunchCo.Issue.Advisor` joins the production, `GET /issues/{uid}/analysis` answers) (Compile, Configure, Activate all SUCCESS), then `Loader.Run()`; the API routes answer 200, the page is served and the BI dashboard viewer answers 200. The same steps were repeated for 1.4.0 from the public registry on 16 December 2026: install, load and page all fine. The Docker flow does not use IPM; `Loader.Root()` finds the data folder (`/home/irisowner/crunchco/` in Docker, or `^CrunchCo("root")` set by the module). On an IPM install `/crunchco/` has no redirect: open `/crunchco/index.html`.
 
 ## Running the tests
 
