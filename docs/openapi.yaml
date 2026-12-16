@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Freshhold API (CrunchCo Distribution)
-  version: "1.4.0"
+  version: "1.5.0"
 servers:
   - url: http://localhost:52773/api/crunchco/v1
 security:
@@ -154,7 +154,7 @@ paths:
                     description: "Issues closed from the page, latest first (up to 10). What they are about is left out of `actions`, and the next one takes its place"
                     items:
                       type: object
-                      properties: {issueId: {type: string}, note: {type: string}, user: {type: string}, at: {type: string, example: "2026-12-11 08:15", description: UTC}}
+                      properties: {issueId: {type: string}, note: {type: string}, user: {type: string}, at: {type: string, example: "2026-12-11 08:15", description: UTC}, order: {type: string, description: "number of the purchase order the choice created in SCO (CC-PO- + issueId), only when there is one"}}
                   lateOrders:
                     type: object
                     description: "Late store orders (not fully shipped, committed ship date before asOf) allocated oldest first against lots with at least 21 days of life"
@@ -217,11 +217,11 @@ paths:
                     type: array
                     items:
                       type: object
-                      properties: {number: {type: integer}, name: {type: string}, description: {type: string}, costImpact: {type: number}, timeImpact: {type: number}, feasibility: {type: integer, description: "1-5, 5 = Sam can do it today alone"}, recommended: {type: boolean}}
+                      properties: {number: {type: integer}, name: {type: string}, description: {type: string}, costImpact: {type: number}, timeImpact: {type: number}, feasibility: {type: integer, description: "1-5, 5 = Sam can do it today alone"}, recommended: {type: boolean}, order: {type: boolean, description: "true on the option whose confirmation creates a purchase order in SCO: the feasible Reorder from a supplier"}}
         "404": {description: No analysis yet, or unknown issue}
   /issues/{uid}/close:
     post:
-      summary: Close an SCO issue, with the chosen option (scbi completeissueworkflow) or without (scbi closeissue); the note, the user and the time go to resolutionNote / resolutionUser
+      summary: Close an SCO issue, with the chosen option (scbi completeissueworkflow) or without (scbi closeissue); the note, the user and the time go to resolutionNote / resolutionUser. A feasible "Reorder from a supplier" option also creates a purchase order (one header, one line) in SCO first; nothing is sent to the supplier
       parameters:
         - {name: uid, in: path, required: true, schema: {type: string}}
       requestBody:
@@ -238,10 +238,11 @@ paths:
             application/json:
               schema:
                 type: object
-                properties: {uid: {type: string}, closed: {type: boolean}, option: {type: integer, description: "only when one was chosen"}, resolutionNote: {type: string, example: "Called Cocoa Ridge (by _SYSTEM, 2026-12-11 08:15 UTC)"}}
+                properties: {uid: {type: string}, closed: {type: boolean}, option: {type: integer, description: "only when one was chosen"}, order: {type: string, description: "purchase order number CC-PO- + the issue uid, only when the choice created one"}, resolutionNote: {type: string, example: "Called Cocoa Ridge (by _SYSTEM, 2026-12-11 08:15 UTC)"}}
         "400": {description: "Body is not a JSON object, note too long, or unknown option"}
         "404": {description: Unknown issue}
-        "409": {description: "Issue is not open, or not waiting for a choice"}
+        "502": {description: "SCO refused the order or the choice (no order is left), or took the choice but has not closed the issue yet (the order stays)"}
+        "409": {description: "Issue is not open, not waiting for a choice, being closed by another request, or the data changed since SCO prepared a reorder option (no order is made)"}
   /page:
     get:
       summary: Everything the page shows besides the brief, in one answer

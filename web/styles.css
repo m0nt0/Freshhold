@@ -109,8 +109,9 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 .who{display:flex;align-items:center;gap:12px}.who svg{width:44px;height:44px;flex:none}.who b{display:block;font-size:15px;text-transform:capitalize}.who small{font-size:12px;color:var(--muted)}
 #demo-reset{border-top:1px solid var(--line);padding-top:12px;font-size:13px}#reset-note{margin:0;color:var(--warn);font-weight:600}#reset-note:empty{display:none}
 #reset-force-box:not([hidden]){display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}#reset-force{width:18px;height:18px;margin:0;accent-color:var(--accent)}
-#reset-dlg{width:min(460px,calc(100vw - 32px));background:var(--panel);color:var(--fg);padding:28px;backdrop-filter:none;box-shadow:0 24px 64px rgba(0,0,0,.45)}#reset-dlg::backdrop{background:rgba(2,5,21,.7)}
-#reset-dlg h2{margin:0 0 12px;font-size:20px}#reset-dlg p{margin:0 0 12px}.dlg-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
+.dlg{width:min(460px,calc(100vw - 32px));background:var(--panel);color:var(--fg);padding:28px;backdrop-filter:none;box-shadow:0 24px 64px rgba(0,0,0,.45)}.dlg::backdrop{background:rgba(2,5,21,.7)}
+.dlg h2{margin:0 0 12px;font-size:20px}.dlg p{margin:0 0 12px}.dlg h2{overflow-wrap:anywhere}#act-dlg{width:min(420px,calc(100vw - 32px));padding:22px}#act-dlg h2{font-size:17px;line-height:1.35}#act-dlg p{font-size:13px;line-height:1.5;color:var(--soft)}#act-dlg.flip[open]{display:flex;flex-direction:column}#act-dlg.flip .dlg-btns{order:-1;margin:0 0 16px}#act-dlg.flip p:last-of-type{margin:0}#act-dlg::backdrop{background:rgba(2,5,21,.45)}
+.dlg-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
 #login label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
 input,select{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);font:inherit;font-size:13px;box-sizing:border-box}
 input::placeholder{color:var(--muted)}
@@ -239,10 +240,11 @@ main section,main .card{scroll-margin-top:20px}
 .opts ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
 .opts li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);font-size:13px}
 .opts li.rec{border-color:var(--ok);background:rgba(1,181,116,.08)}.opts li small{color:var(--muted);font-size:12px}
+.opts .onote{display:none;flex:1 1 100%}.opts li:has(input:checked) .onote{display:block}
+#done .po{overflow-wrap:anywhere}
 .opts label{display:flex;align-items:center;gap:8px;min-height:28px;cursor:pointer}.opts input{min-height:0;padding:0;margin:0}
 .abtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
-.btn.act{min-height:36px;padding:0 12px}.btn[disabled]{opacity:.6;cursor:default}
-.confirm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.btn.act{min-height:36px;padding:0 12px}a.btn.act{color:var(--fg);text-decoration:none}.btn[disabled]{opacity:.6;cursor:default}
 
 #done{margin-top:18px;outline:none}#done h3{margin:0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 #done ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:8px 20px}
@@ -322,6 +324,7 @@ input,select{font-size:16px}.btn.act{min-height:44px}#wh-q{flex:1 1 100%}
 #server{padding:14px 16px}.action{display:block;padding:12px}.rank{float:left;margin-right:10px}.ahead{min-height:26px}
 .opts label{min-height:44px;flex:1 1 100%}.opts input{width:20px;height:20px;flex:none}
 .abtn{display:flex;flex:1 1 100%;justify-content:space-between}
+#act-dlg{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;padding:22px 18px 26px}#act-dlg .btn{flex:1;justify-content:center;min-height:50px;font-size:15px}
 #hum-chart text{font-size:18px}
 .map-btns{position:static;flex-direction:row;justify-content:center;margin-top:8px}
 .scroll{overflow:visible}#suppliers table,#expiry table,#transit table,table.wh{display:block;min-width:0}

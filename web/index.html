@@ -190,7 +190,13 @@
   <footer>Freshhold &#xb7; powered by InterSystems Supply Chain Orchestrator &#xb7; <a href="https://github.com/m0nt0/Freshhold">source on GitHub</a></footer>
 </main>
 </div>
-<dialog id="reset-dlg" class="card" aria-labelledby="reset-title">
+<dialog id="act-dlg" class="card dlg" aria-labelledby="act-title" aria-describedby="act-why act-what">
+  <h2 id="act-title"></h2>
+  <p id="act-why"></p>
+  <p id="act-what"></p>
+  <div class="dlg-btns"><button type="button" class="btn" id="act-no">Cancel</button><button type="button" class="btn primary" id="act-yes" autofocus>Yes</button></div>
+</dialog>
+<dialog id="reset-dlg" class="card dlg" aria-labelledby="reset-title">
   <h2 id="reset-title" aria-live="polite">Reset the demo data?</h2>
   <div id="reset-ask">
   <p id="reset-who" class="error" hidden></p>

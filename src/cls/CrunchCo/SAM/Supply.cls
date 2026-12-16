@@ -6,7 +6,7 @@
 ///  - days: shipment wait = the longest of the supplier's median historical delay, the days already late and the ETA past the committed date; low-stock wait = days to the soonest
 ///    ETA of the shipments on the way (0 when it is already past); reorder = median lead time (actual arrival - order date) of that supplier's deliveries of the component;
 ///  - cost: shipment wait = value of the store orders held back (in the context, a property of the issue); low-stock wait = 0; reorder = quantity x the supplier's weighted unit cost (0 when the data has none).
-/// Everything reads the snapshot (snapshot.Query), nothing runs against SC_Data. The call action (CrunchCo.SAM.NoAction) places no order. Recommendation: CrunchCo.SAM.Functions.SupplyBetter.
+/// Everything reads the snapshot (snapshot.Query), nothing runs against SC_Data. The call action (CrunchCo.SAM.NoAction) places no order (the purchase order of a reorder comes from Brief.CloseIssue). Recommendation: CrunchCo.SAM.Functions.SupplyBetter.
 Class CrunchCo.SAM.Supply
 {
 
@@ -191,7 +191,7 @@ ClassMethod Cost(kind, mode, chosenSupplier, ownSupplierId, shipmentId, productI
         c = me.Rows(snapshot, "SELECT unitCost FROM SC_Data.ShippingCost WHERE originLocationId = ? AND destinationLocationId = ? AND productId = ?", [chosenSupplier, warehouseId, productId], 1)
         return float(quantity) * float(c[0][0]) if c and c[0][0] is not None else 0  # two plain queries: a join of the two tables the reorder changed fails now and then in SCO's snapshot SQL
     pos = {r[0] for r in me.Rows(snapshot, "SELECT uid FROM SC_Data.PurchaseOrder WHERE supplierId = ?", [chosenSupplier], 1)}
-    rows = [r for r in me.Rows(snapshot, "SELECT purchaseOrderId, value, quantity FROM SC_Data.PurchaseOrderLine WHERE value IS NOT NULL AND quantity > 0 AND productId = ?", [productId], 3) if r[0] in pos]
+    rows = [r for r in me.Rows(snapshot, "SELECT purchaseOrderId, value, quantity FROM SC_Data.PurchaseOrderLine WHERE value IS NOT NULL AND quantity > 0 AND productId = ?", [productId], 3) if r[0] in pos and (not r[0].startswith("CC-PO-") or "-" not in r[0][6:])]  # not the orders Freshhold created for a reorder (CC-PO-<issue>), as in Options.UnitCosts
     v, q = (sum(float(r[1]) for r in rows), sum(float(r[2]) for r in rows)) if rows else (None, 0)
     return float(quantity) * float(v) / float(q) if v is not None and q else 0
 }

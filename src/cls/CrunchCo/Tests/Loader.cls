@@ -175,11 +175,23 @@ Method TestForeignDataSurvives()
 {
     &sql(INSERT INTO SC_Data.Location (uid,name,type) VALUES ('ZZ-FOREIGN','Foreign site','warehouse'))
     &sql(INSERT INTO SC_Data.Supplier (uid,name) VALUES ('SUP-0001-X','Foreign supplier'))
+    Do ..PlaceOrder()
+    Do $$$AssertEquals(..Count("SC_Data.PurchaseOrder","uid='CC-PO-CC-TEST-RELOAD'")+..Count("SC_Data.PurchaseOrderLine","uid='CC-PO-CC-TEST-RELOAD-L1'"),2,"a reorder's purchase order is in SCO")
     $$$ThrowOnError(##class(CrunchCo.Setup.Loader).Run(1))
+    Do $$$AssertEquals(..Count("SC_Data.PurchaseOrder","uid='CC-PO-CC-TEST-RELOAD'")+..Count("SC_Data.PurchaseOrderLine","uid='CC-PO-CC-TEST-RELOAD-L1'"),0,"and a reload removes it, so the product can be reordered again")
     Do $$$AssertEquals(..Count("SC_Data.Location","uid='ZZ-FOREIGN'"),1,"foreign location survives a reload")
     Do $$$AssertEquals(..Count("SC_Data.Supplier","uid='SUP-0001-X'"),1,"foreign supplier survives a reload")
     &sql(DELETE FROM SC_Data.Location WHERE uid='ZZ-FOREIGN')
     &sql(DELETE FROM SC_Data.Supplier WHERE uid='SUP-0001-X')
+}
+
+/// A purchase order made for a reorder (Brief.PlaceOrder), left for the reload to remove.
+ClassMethod PlaceOrder() [ Language = python ]
+{
+    import iris
+    one = lambda sql: list(iris.sql.exec(sql))[0][0]
+    iris.cls("CrunchCo.Brief").PlaceOrder("CC-TEST-RELOAD", {"supplierId": one("SELECT TOP 1 uid FROM SC_Data.Supplier ORDER BY uid"), "productId": one("SELECT TOP 1 uid FROM SC_Data.Product ORDER BY uid"),
+        "qty": 3, "warehouseId": one("SELECT TOP 1 uid FROM SC_Data.Location ORDER BY uid"), "currency": "", "value": 9.0, "days": 1})
 }
 
 /// Reloading gives the same rows; Run() without force skips the (static) official reload.

@@ -21,7 +21,7 @@ Every row that names a lot, shipment or order carries a readable `label`; ids st
 $A "$B/shipments/in-transit" | head -c 400
 ```
 
-**`GET /brief[?warehouse=uid]`**: the Today brief. `actions[]` = `{priority, area, title, detail, ref, actions:[{label, issueId, target, note}]}`; `lateOrders` holds the allocation (`packNow`, `waiting`, `pack[]`, `wait[]`, `blocking[]` with the inbound shipment). `done[]` lists the issues closed from the page (note, user, time): what they are about is left out of the cards and the next one takes its place, while orders and stock stay what the data says. The page moves an action to *Done* at once and shows "saving in SCO" until SCO has closed the issue (5 to 10 s: SCO checks every 5 s).
+**`GET /brief[?warehouse=uid]`**: the Today brief. `actions[]` = `{priority, area, title, detail, ref, actions:[{label, issueId, target, note}]}`; `lateOrders` holds the allocation (`packNow`, `waiting`, `pack[]`, `wait[]`, `blocking[]` with the inbound shipment). `done[]` lists the issues closed from the page (note, user, time, and `order` when the choice created a purchase order): what they are about is left out of the cards and the next one takes its place, while orders and stock stay what the data says. The page moves an action to *Done* at once and shows "saving in SCO" until SCO has closed the issue (5 to 10 s: SCO checks every 5 s).
 ```bash
 $A $B/brief
 ```
@@ -38,9 +38,11 @@ $A $B/brief
 $A $B/page | head -c 400
 ```
 
-**`GET /issues/{uid}/analysis`**: the options SCO's Issue Analysis wrote for the issue (its latest run): `{issueId, analysisStatus, cause, impact, recommendation, urgency, updated, options:[{number, name, description, costImpact, timeImpact, feasibility, recommended}]}`; `404` until SCO has analysed it. `timeImpact` is hours for humidity, days otherwise. It reads `latestAnalysis` of SCO's own `GET scdata/v1/issues/{uid}`.
+**`GET /issues/{uid}/analysis`**: the options SCO's Issue Analysis wrote for the issue (its latest run): `{issueId, analysisStatus, cause, impact, recommendation, urgency, updated, options:[{number, name, description, costImpact, timeImpact, feasibility, recommended, order}]}`; `404` until SCO has analysed it. `order` is true on the option whose confirmation creates a purchase order in SCO (the feasible *Reorder from <supplier>*). `timeImpact` is hours for humidity, days otherwise. It reads `latestAnalysis` of SCO's own `GET scdata/v1/issues/{uid}`.
 
-**`POST /issues/{uid}/close`** (body `{"note":"...","option":1}`, both optional, note max 200 characters): with `option` it sends the choice to SCO's workflow (`scbi/v1/completeissueworkflow`), which closes the Issue; without, it just closes it (`scbi/v1/closeissue`). The note goes to `resolutionNote` with the user and the time. `404` unknown, `409` not open or not waiting for a choice, `400` bad body or unknown option.
+**`POST /issues/{uid}/close`** (body `{"note":"...","option":1}`, both optional, note max 200 characters): with `option` it sends the choice to SCO's workflow (`scbi/v1/completeissueworkflow`), which closes the Issue; without, it just closes it (`scbi/v1/closeissue`). The note goes to `resolutionNote` with the user and the time. `404` unknown, `409` not open, not waiting for a choice, being closed by another request, or (reorder) the data changed since SCO prepared the option, `400` bad body or unknown option.
+
+The feasible *Reorder from <supplier>* option on a shipment or a low stock issue also creates a purchase order in SCO, through its data API (`purchaseorders`, `purchaseorderlines`), before the choice is sent: number `CC-PO-` + the issue uid, one line `-L1`, so the same reorder cannot be created twice. The server works out supplier, product, quantity, warehouse, cost and dates from the data (the browser sends only `option`); the answer then has `order` with the number. An unknown cost or lead time is left out, never 0. If SCO refuses the choice, or the order cannot be made, no order is left and the answer is `502`; if SCO took the choice but has not closed the issue yet (`502` after the wait), the order stays. Nothing is sent to the supplier. A data reload removes these orders.
 ```bash
 $A -X POST $B/issues/CC-EXP-e8df585d-7a65-4cfa-8c0c-ad79a49d7bdd/close -H 'Content-Type: application/json' -d '{"note":"Pulled expired lot"}'
 # {"uid":"CC-EXP-e8df585d-...","closed":true,"resolutionNote":"Pulled expired lot (by _SYSTEM, 2026-12-07 09:53 UTC)"}

@@ -89,6 +89,43 @@ Method TestShipment()
     Do $$$AssertTrue(o.options.%Get(1).description["in the data","and says it is not in the data")
 }
 
+ClassMethod Order(d As %DynamicObject) As %DynamicObject
+{
+    Quit {}.%FromJSON(..OrderJson(d.%ToJSON()))
+}
+
+ClassMethod OrderJson(d As %String) As %String [ Language = python ]
+{
+    import iris, json
+    return json.dumps(iris.cls("CrunchCo.Issue.Options").Order(json.loads(d)))
+}
+
+/// The purchase order of the reorder option: the product, quantity and warehouse of the option text, its cost and days; an unknown cost or lead time is left out (null), never 0; only a reorder with a supplier has one.
+Method TestOrder()
+{
+    Set d = {"kind":"shipment","ship":"S1","supplierId":"S0","mainId":"P1","dest":"W1","supplier":"Slow Co","late":2,"due":"2026-12-09","main":"Part A","qty":50,"currency":"USD","orders":3,"orderValue":900,"delayDays":6,"etaDays":0,
+        "alt":{"id":"S2","supplier":"Fast Co","onTimePct":90,"shipments":10,"leadDays":3,"unitCost":4}}
+    Set o = ..Order(d)
+    Do $$$AssertEquals(o.supplierId_"/"_o.productId_"/"_o.qty_"/"_o.warehouseId,"S2/P1/50/W1","shipment: supplier, product, quantity, destination")
+    Do $$$AssertEquals(o.value_"/"_o.days_"/"_o.currency,"200/3/USD","cost and days of the option shown")
+    Do $$$AssertEquals(o.name,"Reorder from Fast Co","the option's name")
+    Do $$$AssertTrue(..Compute(d).options.%Get(1).description[o.head,"the head is the start of the option text: "_o.head)
+    Set d.sim = {"waitDays":7,"waitCost":480,"altDays":4.5,"altCost":210}
+    Set o = ..Order(d)
+    Do $$$AssertEquals(o.value_"/"_o.days,"210/4","with SCO's scenario: its cost, its days (rounded as in the text)")
+    Do d.%Remove("sim")
+    Do d.alt.%Set("unitCost","","null"), d.alt.%Set("leadDays","","null")
+    Set o = ..Order(d)
+    Do $$$AssertEquals(o.%GetTypeOf("value"),"null","unknown cost: no value, not 0")
+    Do $$$AssertEquals(o.%GetTypeOf("days"),"null","unknown lead time: no date, not 0")
+    Do d.%Set("alt","","null")
+    Do $$$AssertEquals(..OrderJson(d.%ToJSON()),"null","no supplier to reorder from: no order")
+    Set l = {"kind":"lowstock","productId":"P1","warehouseId":"W1","where":"Dock","product":"Flour","min":100,"have":40,"inbound":10,"etaDays":3,"currency":"USD","alt":{"id":"S2","supplier":"Beta","onTimePct":90,"shipments":10,"leadDays":2,"unitCost":2}}
+    Set o = ..Order(l)
+    Do $$$AssertEquals(o.supplierId_"/"_o.productId_"/"_o.qty_"/"_o.warehouseId_"/"_o.value_"/"_o.days,"S2/P1/60/W1/120/2","low stock: what is short of the minimum")
+    Do $$$AssertEquals(..OrderJson({"kind":"humidity","where":"X","peak":99,"limit":65,"hours":1,"currency":"USD","items":[]}.%ToJSON()),"null","other kinds of issue have no order")
+}
+
 Method TestLengths()
 {
     Set o = ..Compute({"kind":"humidity","where":"X","peak":99,"limit":65,"hours":1,"currency":"USD","items":[["Cookies",100,2.5]]})

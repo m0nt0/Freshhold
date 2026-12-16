@@ -37,11 +37,12 @@ ClassMethod Median(v) [ Language = python ]
     return None if not v else (v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2.0)
 }
 
-/// Unit costs {product: weighted Value/Quantity} over the PO lines that carry a Value; supplier restricts to that supplier's orders.
+/// Unit costs {product: weighted Value/Quantity} over the PO lines that carry a Value (not those of Freshhold's own reorders); supplier restricts to that supplier's orders.
 ClassMethod UnitCosts(supplier = "") [ Language = python ]
 {
     import iris
     sql = "SELECT l.productId, SUM(l.value), SUM(l.quantity) FROM SC_Data.PurchaseOrderLine l JOIN SC_Data.PurchaseOrder o ON o.uid=l.purchaseOrderId WHERE l.value IS NOT NULL AND l.quantity > 0"
+    sql += " AND o.uid NOT LIKE 'CC-PO-%-%'"  # not the orders Freshhold created for a reorder (CC-PO-<issue>): a price we chose is not a price paid
     if supplier: return {p: float(v) / float(q) for p, v, q in iris.sql.exec(sql + " AND o.supplierId=? GROUP BY l.productId", supplier)}
     return {p: float(v) / float(q) for p, v, q in iris.sql.exec(sql + " GROUP BY l.productId")}
 }
@@ -229,6 +230,21 @@ ClassMethod GatherShipment(ship, cur) [ Language = python ]
     pos = next(iter(I.Compute(I.Gather("", ship))), {})  # last known position, from the data
     return {"kind": "shipment", "ship": ship, "supplierId": sid or "-", "mainId": main, "dest": list(iris.sql.exec("SELECT destinationLocationId FROM SC_Data.SupplyShipment WHERE uid=?", ship))[0][0], "km": pos.get("kmLeft"), "mode": pos.get("transportMode"), "supplier": sname, "late": late, "due": str(due or "")[:10], "main": pn.get(main, main), "qty": items[main], "currency": cur,
             "orders": len(blocked), "orderValue": round(sum(val[w["uid"]] for w in blocked), 2), "delayDays": me.Median(delays), "etaDays": dd(eta, due) if eta and due else 0, "alt": alt}
+}
+
+/// The purchase order Sam's yes creates for the "Reorder from" option of a shipment or low stock issue (d = Gather()), or None when it has none (no supplier to reorder from).
+/// Cost and days are the ones of the option shown (the same pick as Compute: SCO's scenario first; days rounded as in its text); unknown cost or days stay None (never 0). "head" is the start of the option text, to see the data did not change.
+ClassMethod Order(d) [ Language = python ]
+{
+    import iris
+    if not d or d["kind"] not in ("shipment", "lowstock") or not d.get("alt"): return None
+    a, sim = d["alt"], d.get("sim")
+    o = iris.cls(__name__).Compute(d)["options"][1]
+    sco = bool(sim and sim["altDays"] is not None)  # SCO's scenario gives both numbers
+    ship = d["kind"] == "shipment"
+    return {"name": o["name"], "head": o["description"].split(", the most punctual")[0], "supplierId": a["id"], "productId": d["mainId"] if ship else d["productId"],
+            "qty": int(round(d["qty"] if ship else max(d["min"] - d["have"], 0))), "warehouseId": d["dest"] if ship else d["warehouseId"], "currency": d.get("currency") or "",
+            "value": o["costImpact"] if sco or a["unitCost"] is not None else None, "days": int(round(sim["altDays"] if sco else a["leadDays"])) if sco or a["leadDays"] is not None else None}
 }
 
 /// The options (pure). Text in English, short, with the number it rests on.

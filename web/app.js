@@ -36,7 +36,7 @@ const authHeaders = () => { const c = sessionStorage.getItem('cc-auth'); return 
 let timer = null, pingTimer = null;
 function showGate(msg) {
   clearInterval(timer); clearInterval(pingTimer); timer = pingTimer = null;
-  $('#app').hidden = true; $('#gate').hidden = false; userMenu(false); $('#reset-dlg').close();
+  $('#app').hidden = true; $('#gate').hidden = false; userMenu(false); $('#reset-dlg').close(); $('#act-dlg').close();
   const e = $('#login-error'); e.hidden = !msg; e.textContent = msg || ''; delete e.dataset.w;
   $('#login-btn').disabled = false;
   renderGate(); fillDemo();
@@ -72,7 +72,7 @@ $('#login').addEventListener('submit', (e) => {
 $('#signout').addEventListener('click', () => signOut(null));
 
 // ---- state (warehouse kept in the URL so reload and links keep the view) ----
-const st = { confirm: null, pending: {}, pick: {}, notice: '', wh: new URLSearchParams(location.search).get('wh') || 'ALL', zone: null, win: 30, open: false, q: '', tq: '', country: 'ALL', sort: 'urgency', dir: -1, allWh: false, allLots: false, ship: null, view: null, allTransit: false };
+const st = { pending: {}, pick: {}, notice: '', wh: new URLSearchParams(location.search).get('wh') || 'ALL', zone: null, win: 30, open: false, q: '', tq: '', country: 'ALL', sort: 'urgency', dir: -1, allWh: false, allLots: false, ship: null, view: null, allTransit: false };
 const D = { opts: {}, whs: [], status: [], issues: [], lots: [], ship: {}, defs: {}, readings: {}, summary: null, sup: [], net: null, brief: null, kpis: null, transit: [], err: {} };
 function setState(patch, refetch) {
   Object.assign(st, patch);
@@ -123,7 +123,7 @@ async function refresh() {
   } finally { busy = false; followRounds(); }
 }
 
-// ---- actions: close an SCO issue from the page (inline confirm, no browser dialogs) ----
+// ---- actions: close an SCO issue from the page, after a question in #act-dlg ----
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dMon = (iso) => (iso ? parseInt(iso.slice(8, 10), 10) + ' ' + MON[parseInt(iso.slice(5, 7), 10) - 1] : '');
 // a lot is named by its real lot number; official data has none (lotNumber = uid), so by best-before day
@@ -142,15 +142,14 @@ function closeBody(a) {
 }
 let noticeTimer = 0;
 // the page answers at once: the action moves to "Done" as "saving", and comes back with the error if SCO refuses (SCO takes up to 10 s to close an issue)
-async function closeIssue(a) {
-  const body = closeBody(a);
-  st.pending[a.issueId] = a; st.confirm = null; st.notice = ''; st.failed = false; clearTimeout(noticeTimer); render(); $('#done').focus({ preventScroll: true });
+async function closeIssue(a, body) {
+  st.pending[a.issueId] = a; st.notice = ''; st.failed = false; clearTimeout(noticeTimer); render(); $('#done').focus({ preventScroll: true });
   try {
     const res = await fetch(API + '/issues/' + encodeURIComponent(a.issueId) + '/close', { method: 'POST', credentials: 'omit',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders() }, body });
     if (res.status === 401) { signOut('Your session is no longer valid. Sign in again.'); return; }
     const j = await res.json().catch(() => ({}));
-    if (res.ok) D.brief.done = [{ issueId: a.issueId, note: a.note, user: 'you', at: new Date().toISOString().slice(0, 16).replace('T', ' ') }, ...(D.brief.done || [])]; // until the next refresh brings SCO's own
+    if (res.ok) D.brief.done = [{ issueId: a.issueId, note: a.note, user: 'you', at: new Date().toISOString().slice(0, 16).replace('T', ' '), order: j.order }, ...(D.brief.done || [])]; // until the next refresh brings SCO's own
     else { st.failed = true; st.notice = (res.status === 409 ? 'SCO did not accept it, the issue may be closed already: ' : 'Could not close the issue: ') + a.note + ' (' + (j.error || 'HTTP ' + res.status) + ')'; }
   } catch (e) { st.failed = true; st.notice = 'Could not close the issue: ' + a.note + ' (' + e.message + ')'; }
   // the refresh that brings the next card: wait for one already running, its answer may be older than this close
@@ -160,15 +159,32 @@ async function closeIssue(a) {
   if (!st.notice && !Object.keys(st.pending).length) { st.notice = '\u2713 Saved in SCO'; noticeTimer = setTimeout(() => { st.notice = ''; render(); }, 4000); } // an error stays until the next action
   render();
 }
-// one button; first click asks "Mark as done?", second click confirms
-function actionBtn(a, ctx) {
-  const key = ctx + a.issueId;
-  if (st.confirm === key) return h('span', { class: 'confirm', role: 'group', 'aria-label': 'Confirm ' + a.label },
-    h('span', null, chosen(a.issueId) ? 'Close in SCO with option ' + chosen(a.issueId).number + '?' : 'Close in SCO?'),
-    h('button', { type: 'button', class: 'btn primary act', disabled: reloading(), onclick: () => closeIssue(a) }, 'Yes, ' + a.label.toLowerCase()),
-    h('button', { type: 'button', class: 'btn act', onclick: () => { st.confirm = null; render(); } }, 'Cancel'));
-  return h('button', { type: 'button', class: 'btn act', 'data-issue': a.issueId, disabled: reloading(), onclick: () => { st.confirm = key; render(); } }, a.label);
+const actionBtn = (a) => h('button', { type: 'button', class: 'btn act', 'data-issue': a.issueId, disabled: reloading(), onclick: (e) => askClose(a, e) }, a.label);
+// the question before an issue is closed. It opens with Yes under the pointer, so the mouse does not have to move; from the keyboard it opens in the middle with the focus on Yes
+let asked = null;
+function askClose(a, e) {
+  const o = a.label === 'Unload' ? null : chosen(a.issueId), d = $('#act-dlg'), yes = $('#act-yes');
+  const what = o ? o.name[0].toLowerCase() + o.name.slice(1) : a.label.toLowerCase();
+  asked = { a, body: closeBody(a), at: performance.now() }; // what is sent is what was shown, even if a refresh changes the options meanwhile
+  $('#act-title').textContent = (a.target ? a.target + ': ' + what : o ? o.name : a.note) + '?';
+  $('#act-why').textContent = o ? o.description.split(' Days and cost from SCO')[0] : ''; $('#act-why').hidden = !o;
+  $('#act-what').textContent = o?.order ? 'This creates the purchase order in SCO and closes the issue. Nothing is sent to the supplier.' : 'SCO records it and closes the issue.';
+  yes.textContent = o?.order ? 'Yes, create it' : 'Yes';
+  d.style.margin = ''; d.style.left = d.style.top = ''; d.classList.remove('flip');
+  d.showModal();
+  if (!e.detail || innerWidth <= 640) return; // keyboard, or the sheet at the bottom of a phone
+  d.classList.toggle('flip', e.clientY < d.offsetHeight); // no room above the pointer: the buttons go first
+  const b = d.getBoundingClientRect(), y = yes.getBoundingClientRect(), fit = (v, size, max) => Math.max(8, Math.min(v, max - size - 8));
+  d.style.margin = '0';
+  d.style.left = fit(e.clientX - (y.x - b.x) - y.width / 2, b.width, document.documentElement.clientWidth) + 'px';
+  d.style.top = fit(e.clientY - (y.y - b.y) - y.height / 2, b.height, innerHeight) + 'px';
 }
+$('#act-no').addEventListener('click', () => $('#act-dlg').close());
+$('#act-yes').addEventListener('click', () => {
+  if (performance.now() - asked.at < 400) return; // the second half of a double click on the card's button is not an answer
+  $('#act-dlg').close(); closeIssue(asked.a, asked.body);
+});
+$('#act-dlg').addEventListener('close', () => { if (document.activeElement === document.body) document.querySelector('[data-issue="' + CSS.escape(asked.a.issueId) + '"]')?.focus({ preventScroll: true }); }); // a refresh may have replaced the button
 
 // ---- public demo: the server's state (state.json, no login) and "Reset demo data" ----
 // The Loader writes state.json while it reloads the data; the file is absent on a normal install and everything here stays out of the way.
@@ -274,7 +290,7 @@ function applyState(next) {
     $('#srv-say').textContent = now === 'ready' && !prev ? '' : (SRV[now] || [''])[0];
     if (now === 'ready' && prev) { SV.fresh = Date.now() + 8000; setTimeout(renderServer, 8100); }
   }
-  if (prev === 'data' && now !== 'data') { D.defs = {}; st.pick = {}; st.confirm = null; if (!$('#app').hidden) refresh(); if (!$('#gate').hidden) $('#login-btn').focus(); }
+  if (prev === 'data' && now !== 'data') { D.defs = {}; st.pick = {}; $('#act-dlg').close(); if (!$('#app').hidden) refresh(); if (!$('#gate').hidden) $('#login-btn').focus(); }
   else if (prev && prev !== 'ready' && now === 'ready' && !$('#app').hidden) refresh();
   renderGate(); renderServer(); renderReset();
   if (!$('#gate').hidden && (!prev || prev === 'data')) { fillDemo(); if (next?.demo && !reloading()) $('#login-btn').focus(); }
@@ -405,9 +421,10 @@ function optionsOf(a, x) {
   // only a reorder is money to spend; the other amounts are stock lost, stock at risk, or store orders left waiting
   const what = (o) => a.area === 'expiry' ? 'value lost ' : a.area === 'humidity' ? 'value at risk ' : o.number === 1 && a.area !== 'stock' ? 'orders waiting ' : 'cost ';
   return h('div', { class: 'opts' }, h('small', null, 'Options from SCO' + (a.actions.length > 1 && x.target ? ' for ' + x.target : '')), h('ul', null, an.options.map((o) => h('li', { class: o.recommended ? 'rec' : '' },
-    an.analysisStatus === 'workflow' ? h('label', null, h('input', { type: 'radio', name: 'opt-' + x.issueId, checked: chosen(x.issueId) === o, disabled: o.description.startsWith('Not feasible'), onchange: () => { st.pick[x.issueId] = o.number; if (st.confirm) render(); } }), h('b', null, o.number + '. ' + o.name)) : h('b', null, o.number + '. ' + o.name), o.recommended ? h('span', { class: 'badge b-ok' }, 'Recommended') : null,
+    an.analysisStatus === 'workflow' ? h('label', null, h('input', { type: 'radio', name: 'opt-' + x.issueId, checked: chosen(x.issueId) === o, disabled: o.description.startsWith('Not feasible'), 'aria-describedby': o.order ? 'po-' + x.issueId : null, onchange: () => { st.pick[x.issueId] = o.number; } }), h('b', null, o.number + '. ' + o.name)) : h('b', null, o.number + '. ' + o.name), o.recommended ? h('span', { class: 'badge b-ok' }, 'Recommended') : null,
     a.area === 'humidity' && an.urgency >= 4 && o.recommended ? h('span', { class: 'badge b-bad' }, 'Urgent') : null,
-    h('small', null, o.description.startsWith('Not feasible') ? 'not feasible' : (o.costImpact ? what(o) + n0(Math.round(o.costImpact)) + (cur ? ' ' + cur : '') : o.description.includes('value not in the data') ? 'value not in the data' : 'no cost') + ' \u00b7 ' + n0(Math.round(o.timeImpact * 10) / 10) + unit + ' \u00b7 feasibility ' + o.feasibility + '/5')))));
+    h('small', null, o.description.startsWith('Not feasible') ? 'not feasible' : (o.costImpact ? what(o) + n0(Math.round(o.costImpact)) + (cur ? ' ' + cur : '') : o.description.includes('value not in the data') ? 'value not in the data' : 'no cost') + ' \u00b7 ' + n0(Math.round(o.timeImpact * 10) / 10) + unit + ' \u00b7 feasibility ' + o.feasibility + '/5'),
+    o.order ? h('small', { class: 'onote', id: 'po-' + x.issueId }, 'Confirming creates this purchase order in SCO. Nothing is sent to the supplier.') : null))));
 }
 function renderToday() {
   const b = D.brief, n = $('#notice');
@@ -423,12 +440,12 @@ function renderToday() {
   box.hidden = !saving.length && !done.length;
   box.replaceChildren(h('h3', null, 'Done'), h('ul', null,
     ...saving.map((x) => h('li', null, h('span', { class: 'tick' }, '\u2713'), h('span', null, x.note, h('small', null, 'saving in SCO\u2026')))),
-    ...done.map((x) => h('li', null, h('span', { class: 'tick' }, '\u2713'), h('span', null, x.note, h('small', null, x.user + ' \u00b7 ' + dMon(x.at) + ' ' + x.at.slice(11) + ' UTC'))))));
+    ...done.map((x) => h('li', null, h('span', { class: 'tick' }, '\u2713'), h('span', null, x.note, h('small', null, x.user + ' \u00b7 ' + dMon(x.at) + ' ' + x.at.slice(11) + ' UTC'), x.order ? h('small', { class: 'po' }, 'Purchase order ' + x.order) : null)))));
   $('#actions').replaceChildren(...cards.map((a, k) => { const [t, c] = PRIO[a.priority];
     return h('li', { class: 'action p-' + c },
       h('span', { class: 'rank', 'aria-hidden': 'true' }, k + 1),
       h('div', { class: 'abody' }, h('div', { class: 'ahead' }, h('span', { class: 'badge b-' + c }, t), h('b', null, a.title)),
-        h('p', null, a.detail), optionList(a), a.actions.length ? h('div', { class: 'abtns' }, a.actions.map((x) => h('span', { class: 'abtn' }, a.actions.length > 1 && x.target ? h('small', null, x.target) : null, actionBtn(x, 'today:')))) : null)); }));
+        h('p', null, a.detail), optionList(a), a.area === 'orders' && D.brief.lateOrders.packNow ? h('div', { class: 'abtns' }, h('a', { class: 'btn act', href: '#orders' }, 'See the orders to pack')) : null, a.actions.length ? h('div', { class: 'abtns' }, a.actions.map((x) => h('span', { class: 'abtn' }, a.actions.length > 1 && x.target ? h('small', null, x.target) : null, actionBtn(x)))) : null)); }));
 }
 
 function renderOrders() {
@@ -663,7 +680,7 @@ function renderIssues() {
   const gone = exp.filter((i) => i.severity >= 4), shown = gone.slice(0, 3);
   for (const i of shown) { const l = lot(i);
     items.push(['Expiry', 'bad', I.clock, l ? lotName(l) : i.description, l ? 'Expired ' + -l.daysToExpiry + ' d ago \u00b7 at ' + l.locationName : 'SCO issue',
-      { label: 'Pulled', issueId: i.uid, note: l ? 'Pulled expired lot: ' + lotName(l) : 'Pulled expired lot' }]); }
+      { label: 'Pulled', issueId: i.uid, target: l && lotName(l), note: l ? 'Pulled expired lot: ' + lotName(l) : 'Pulled expired lot' }]); }
   const rest = exp.length - shown.length;
   if (rest) items.push(['Expiry', 'info', I.clock, rest + ' more expiry issues', (gone.length - shown.length) + ' expired, ' + (exp.length - gone.length) + ' expiring within 7 days \u00b7 see Next to expire']);
   const sups = Object.entries(sup).sort((a, b) => (b[1].late + b[1].risk) - (a[1].late + a[1].risk));
@@ -673,7 +690,7 @@ function renderIssues() {
   $('#iss-sub').textContent = list.length + ' open in Supply Chain Orchestrator' + (wh ? ' for ' + wh.name : '') + ': ' + nShip + ' shipment, ' + exp.length + ' expiry, ' + nHum + ' humidity, ' + nLow + ' low stock';
   $('#issues .issue-list').replaceChildren(...(items.length ? items.map(([tag, c, ic, title, detail, act]) => h('li', null,
     h('span', { class: 'ic', style: 'background:color-mix(in srgb,var(--' + (c || 'muted') + ') 30%,transparent)' }, icon(ic)),
-    h('div', null, h('b', null, title), h('small', null, detail), act ? h('div', { class: 'abtns' }, actionBtn(act, 'issues:')) : null), h('span', { class: 'tag c-' + c }, tag))) : [h('li', null, 'No open issues.')]));
+    h('div', null, h('b', null, title), h('small', null, detail), act ? h('div', { class: 'abtns' }, actionBtn(act)) : null), h('span', { class: 'tag c-' + c }, tag))) : [h('li', null, 'No open issues.')]));
 }
 
 const COLS = [['name', 'Warehouse'], ['zones', 'Zones'], ['hum', 'Humidity'], ['expired', 'Expired', 1], ['critical', '\u2264 7 days', 1], ['late', 'Late deliveries', 1], ['delay', 'Avg delay', 1], ['fill', 'Fill rate', 1], ['issues', 'Open issues', 1]];

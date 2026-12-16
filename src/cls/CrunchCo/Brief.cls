@@ -34,10 +34,10 @@ ClassMethod BriefJson(wh As %String = "") As %String [ Language = python ]
 ClassMethod Done() [ Language = python ]
 {
     import iris, re
-    out = []
+    out, po = [], {u for (u,) in iris.sql.exec("SELECT uid FROM SC_Data.PurchaseOrder WHERE uid %STARTSWITH 'CC-PO-'")}  # the purchase order of a reorder is named after its issue
     for u, t, o, n in iris.sql.exec("SELECT uid, impactedObjectType, impactedObjectId, resolutionNote FROM SC_Data.Issue WHERE status='closed' AND resolutionNote LIKE '%(by % UTC)'"):
         m = re.fullmatch(r"(.*) \(by (.*), (\d{4}-\d\d-\d\d \d\d:\d\d) UTC\)", n or "", re.S)
-        if m: out.append({"issueId": u, "type": t, "objectId": o, "note": m.group(1), "user": m.group(2), "at": m.group(3)})
+        if m: out.append({"issueId": u, "type": t, "objectId": o, "note": m.group(1), "user": m.group(2), "at": m.group(3), **({"order": "CC-PO-" + u} if "CC-PO-" + u in po else {})})
     return sorted(out, key=lambda x: (x["at"], x["issueId"]), reverse=True)
 }
 
@@ -347,13 +347,67 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     if h and h["state"] != "ok": parts.append("humidity peaks at %g%% on %s" % (h["peak"], datetime.strptime(h["peakAt"][:16], "%Y-%m-%dT%H:%M").strftime("%d %b")))
     a = datetime.strptime(d["asof"][:10], "%Y-%m-%d")
     return {"asOf": d["asof"], "warehouse": wh or None, "headline": "%s %d %s: %s." % (a.strftime("%A"), a.day, a.strftime("%b"), "; ".join(parts)), "actions": acts[:6],
-            "done": [{k: x[k] for k in ("issueId", "note", "user", "at")} for x in done[:10]], "lateOrders": lo, "stock": {"onHand": round(onhand, 2), "cannotShip": round(deadQty, 2), "cannotShipPct": round(pct, 1), "lots": len(lots), "cannotShipLots": len(dead)}}
+            "done": [{k: x[k] for k in ("issueId", "note", "user", "at", "order") if k in x} for x in done[:10]], "lateOrders": lo, "stock": {"onHand": round(onhand, 2), "cannotShip": round(deadQty, 2), "cannotShipPct": round(pct, 1), "lots": len(lots), "cannotShipLots": len(dead)}}
 }
 
 /// Close an open SCO issue with a note. Returns JSON {"status": 200|400|404|409|502, ...}; the REST route maps status to HTTP.
 /// With option (a number of the issue's analysis) the choice goes to SCO's workflow, which records it and closes the issue; without, the issue is just closed.
-/// The note (and who/when) is SCO's close comment, stored in resolutionNote; resolutionUser is written right after.
-ClassMethod CloseIssue(uid As %String, note As %String, user As %String, option As %String = "") As %String [ Language = python ]
+/// The note (and who/when) is SCO's close comment, stored in resolutionNote; resolutionUser and the note are written right after.
+/// The "Reorder from <supplier>" option also creates a purchase order CC-PO-<issue uid> (one line) in SCO first, see PlaceOrder: undone if SCO refuses the choice, kept once SCO has it.
+/// One close per issue at a time: the second caller gets 409 at once.
+ClassMethod CloseIssue(uid As %String, note As %String, user As %String, option As %String = "") As %String
+{
+    Lock +^CrunchCo("lock","close",uid):0
+    If '$test Quit {"status":409,"error":"this issue is being closed already"}.%ToJSON()
+    Try { Set r = ..CloseRun(uid, note, user, option) } Catch ex { Lock -^CrunchCo("lock","close",uid)  Throw ex }
+    Lock -^CrunchCo("lock","close",uid)
+    Quit r
+}
+
+/// Creates the purchase order of a reorder option (od = Options.Order()) through the SCO data API: header CC-PO-<issue>, line <header>-L1. Registered in ^CrunchCo("loaded") so a data reload deletes it.
+/// What exists already (an interrupted try) is kept, the line is completed if missing. Returns [[path, table, uid], ...] of what it created; on an error it removes that and raises.
+ClassMethod PlaceOrder(uid, od) [ Language = python ]
+{
+    import iris, json
+    from datetime import datetime, timedelta
+    call, g = iris.cls("CrunchCo.Setup.Loader").Call, iris.gref("^CrunchCo")
+    no = "CC-PO-" + uid
+    asof = datetime.strptime(iris.cls("CrunchCo.Config").AsOf(), "%Y-%m-%d %H:%M:%S")
+    iso = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
+    due = {"requestedDeliveryDate": iso(asof + timedelta(days=od["days"]))} if od["days"] is not None else {}  # no lead time known: no date; committed date stays empty, nobody promised it
+    cur = {"valueCurrency": od["currency"]} if od["currency"] else {}
+    # status, type and unit of measure as the orders already in the data have them
+    h = list(iris.sql.exec("SELECT TOP 1 orderStatus, type FROM SC_Data.PurchaseOrder ORDER BY ID"))
+    l = list(iris.sql.exec("SELECT TOP 1 status, unitOfMeasure FROM SC_Data.PurchaseOrderLine WHERE productId=? ORDER BY ID", od["productId"])) or list(iris.sql.exec("SELECT TOP 1 status, unitOfMeasure FROM SC_Data.PurchaseOrderLine ORDER BY ID"))
+    keep = lambda row, *k: {a: v for a, v in zip(k, row[0] if row else ()) if v not in (None, "")}
+    head = {"uid": no, "supplierId": od["supplierId"], "shipToLocationId": od["warehouseId"], "orderPlacedDate": iso(asof), "orderCurrency": od["currency"], **due, **keep(h, "orderStatus", "type")}
+    line = {"uid": no + "-L1", "lineNumber": "1", "purchaseOrderId": no, "productId": od["productId"], "quantity": od["qty"], "shipToLocationId": od["warehouseId"], **due, **cur,
+            **({"value": od["value"]} if od["value"] is not None else {}), **keep(l, "status", "unitOfMeasure")}
+    made = []
+    try:
+        for path, table, row in (("scdata/v1/purchaseorders", "PurchaseOrder", head), ("scdata/v1/purchaseorderlines", "PurchaseOrderLine", line)):
+            if list(iris.sql.exec("SELECT 1 FROM SC_Data.%s WHERE uid=?" % table, row["uid"])): continue
+            call("POST", path, json.dumps({a: v for a, v in row.items() if v != ""}))
+            g["loaded", table, row["uid"]] = ""
+            made.append([path, table, row["uid"]])
+    except Exception:
+        iris.cls(__name__).Unplace(made)
+        raise
+    return made
+}
+
+/// Deletes what PlaceOrder created, line first. A delete that fails stays registered, so the next data reload removes it.
+ClassMethod Unplace(made) [ Language = python ]
+{
+    import iris
+    g = iris.gref("^CrunchCo")
+    for path, table, u in reversed(made):
+        try: iris.cls("CrunchCo.Setup.Loader").Call("DELETE", path + "/" + u)
+        except RuntimeError: continue
+        g.kill(["loaded", table, u])
+}
+
+ClassMethod CloseRun(uid As %String, note As %String, user As %String, option As %String = "") As %String [ Language = python ]
 {
     import iris, json, time
     from datetime import datetime, timezone
@@ -367,24 +421,33 @@ ClassMethod CloseIssue(uid As %String, note As %String, user As %String, option 
     call = iris.cls("CrunchCo.Setup.Loader").Call
     text = ("%s (by %s, %s UTC)" % (note, user or "unknown", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")))[:250]
     option = str(option or "")
+    made, od = [], None
     try:
         if option:
             if state != "workflow": return out(409, error="issue is not waiting for a choice")
             a = json.loads(call("GET", "scdata/v1/issues/" + uid)).get("latestAnalysis") or {}
-            if option not in [str(s.get("optionNumber")) for s in a.get("scenarios") or []]: return out(400, error="unknown option")
+            sc = next((s for s in a.get("scenarios") or [] if str(s.get("optionNumber")) == option), None)
+            if not sc: return out(400, error="unknown option")
+            if sc["optionName"].startswith("Reorder from ") and sc["feasibility"] > 1:  # the option that orders: read the data now, SCO resolves its scenario after the choice
+                try: od = iris.cls("CrunchCo.Issue.Options").Order(iris.cls("CrunchCo.Issue.Options").Gather(uid))
+                except IndexError: od = None  # lot, shipment or location gone
+                if not od or od["qty"] <= 0 or sc["optionName"] != od["name"] or not sc["description"].startswith(od["head"]): return out(409, error="the data changed since SCO prepared this option")
+                made = iris.cls(__name__).PlaceOrder(uid, od)
             call("POST", "scbi/v1/completeissueworkflow/" + uid, json.dumps({"selectedOption": option, "comment": text}))
             for _ in range(120):  # the process confirms the choice, then SCO closes the issue: two polls of 5 s, so up to 10 s; the page does not wait for it
                 if list(iris.sql.exec("SELECT status FROM SC_Data.Issue WHERE uid=?", uid))[0][0] == "closed": break
                 time.sleep(0.25)
             else: return out(502, error="the choice was sent, but SCO has not closed the issue yet")
         else: call("POST", "scbi/v1/closeissue/" + uid, json.dumps({"comment": text}))
-    except RuntimeError as e: return out(409 if "already closed" in str(e) else 502, error=str(e)[:200])
+    except RuntimeError as e:
+        iris.cls(__name__).Unplace(made)  # SCO did not take the choice: no order stays
+        return out(409 if "already closed" in str(e) else 502, error=str(e)[:200])
     if option: iris.cls("CrunchCo.SAM.Sim").Choose(uid, option)  # records the choice in SCO's scenario run; a failure there does not undo the close
-    try: call("PATCH", "scdata/v1/issues/" + uid, json.dumps({"resolutionUser": user or "unknown"}))
-    except RuntimeError: pass  # closed; the note already names the user
+    try: call("PATCH", "scdata/v1/issues/" + uid, json.dumps({"resolutionUser": user or "unknown", "resolutionNote": text}))  # the note again: now and then SCO closes with its own "Issue closed through workflow ui" instead, and Done() would lose the issue
+    except RuntimeError: pass  # closed all the same
     try: iris.cls("CrunchCo.BI.Dashboard").Refresh()  # keep the BI "open issues" pivot current
     except Exception: pass
-    return out(200, uid=uid, closed=True, resolutionNote=text, **({"option": int(option)} if option else {}))
+    return out(200, uid=uid, closed=True, resolutionNote=text, **({"option": int(option)} if option else {}), **({"order": "CC-PO-" + uid} if od else {}))
 }
 
 }

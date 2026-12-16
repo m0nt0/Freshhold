@@ -1,7 +1,7 @@
 /// Runs SCO's scenario analysis (scsam, template CrunchCo.SAM.Supply) for the issues on supplier shipments, ahead of the Advisor, and keeps the result per issue.
 /// Sweep() queues a run for every open shipment issue that has none and collects the finished ones: it reads the run's report and keeps the numbers (with the snapshot ids)
 /// in ^CrunchCo("sim", issue, "r"); the run stays Complete. Brief.CloseIssue calls Choose() when Sam picks an option: the run is resolved with the snapshot of that option
-/// (status Resolved, the other snapshots are deleted by SCO, the call action CrunchCo.SAM.NoAction places no order). A run nobody chose from is left to DeleteOldSnapshots (InstallCleanup).
+/// (status Resolved, the other snapshots are deleted by SCO, the call action CrunchCo.SAM.NoAction places no order: the purchase order of a reorder comes from Brief.CloseIssue). A run nobody chose from is left to DeleteOldSnapshots (InstallCleanup).
 /// CrunchCo.Issue.Options.Gather reads Result(): when the result is there, days and cost of the options come from SCO's scenario analysis, else from our own calculation.
 Class CrunchCo.SAM.Sim
 {

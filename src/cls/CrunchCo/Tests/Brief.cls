@@ -156,6 +156,12 @@ Method TestDemoAccountCannotWrite()
         Do r.EntityBody.Write("[]"), r.Send("POST","/api/crunchco/v1/"_p)
         Do $$$AssertEquals(r.HttpResponse.StatusCode,403,p_" as the demo account")
     }
+    // the purchase order of a reorder is written by the server with the Loader's SCO account: the demo account itself still cannot write in SCO
+    For p = "purchaseorders","purchaseorderlines" {
+        Set r = ##class(%Net.HttpRequest).%New(), r.Server = "localhost", r.Port = 52773, r.Username = "sam", r.Password = "sam", r.ContentType = "application/json"
+        Do r.EntityBody.Write({"uid":"ZZ-SAM-TEST"}.%ToJSON()), r.Send("POST","/api/SC/scdata/v1/"_p)
+        Do $$$AssertEquals(r.HttpResponse.StatusCode,403,p_" in SCO as the demo account")
+    }
     For p = "brief","page" {
         Kill ^CrunchCo("kpi")
         Set r = ##class(%Net.HttpRequest).%New(), r.Server = "localhost", r.Port = 52773, r.Username = "sam", r.Password = "sam"
@@ -355,6 +361,213 @@ Method TestCloseIssue()
     Do $$$AssertTrue(##class(CrunchCo.Tests.Brief).IsDone(uid),"and it is listed as done")
     Do $$$AssertEquals(..Http("POST","issues/"_uid_"/close","{}",.e),409,"already closed")
     Do ##class(CrunchCo.Setup.Loader).Call("DELETE","scdata/v1/issues/"_uid)
+}
+
+/// The purchase order that Sam's yes creates for a reorder: for a shipment issue and a low stock issue (when the data has one in "workflow"), supplier, product, quantity, warehouse, value and date
+/// are those of the option text; created once (a second try and a missing line are completed, never doubled); registered for the data reload; removed again.
+Method TestReorderOrder()
+{
+    Set r = {}.%FromJSON(..ReorderRun())
+    If r.%Size() = 0 { Do $$$AssertSkipped("no issue with a Reorder option waiting for a choice") Quit }
+    Set it = r.%GetIterator()
+    While it.%GetNext(,.c) { Do $$$AssertEquals(c.%Get(1),c.%Get(2),c.%Get(0)_": "_c.%Get(1)_" / "_c.%Get(2)) }
+}
+
+/// [[label, got, want], ...] for the first issue of each kind; everything created is deleted at the end.
+ClassMethod ReorderRun() As %String [ Language = python ]
+{
+    import iris, json, re
+    from datetime import datetime, timedelta
+    O, B = iris.cls("CrunchCo.Issue.Options"), iris.cls("CrunchCo.Brief")
+    g = iris.gref("^CrunchCo")
+    one = lambda sql, *a: list(iris.sql.exec(sql, *a))
+    cand = {}
+    for (u,) in one("SELECT uid FROM SC_Data.Issue WHERE status='workflow' AND (uid %STARTSWITH 'CC-LOW-' OR triggerObjectId='SupplierInboundAtRisk') ORDER BY uid"):
+        try: d = O.Gather(u)
+        except IndexError: continue
+        od = O.Order(d)
+        if od and od["qty"] > 0: cand.setdefault(d["kind"], (u, d, od))
+    out = []
+    for kind, (u, d, od) in cand.items():
+        no, t = "CC-PO-" + u, kind + ": "
+        text = O.Compute(d)["options"][1]["description"]
+        m = re.match(r"Order ([\d,]+) (.+?) from (.+?), the most punctual.*? Cost ([\d,]+|value not in the data).*?lead time is (\d+|not in the data)", text)
+        made = B.PlaceOrder(u, od)
+        asof = datetime.strptime(iris.cls("CrunchCo.Config").AsOf(), "%Y-%m-%d %H:%M:%S")
+        h = one("SELECT s.name, p.shipToLocationId, p.orderPlacedDate, p.requestedDeliveryDate, p.committedDeliveryDate FROM SC_Data.PurchaseOrder p LEFT JOIN SC_Data.Supplier s ON s.uid=p.supplierId WHERE p.uid=?", no)[0]
+        l = one("SELECT pr.name, l.quantity, l.value, l.shipToLocationId, l.requestedDeliveryDate, l.purchaseOrderId, l.lineNumber FROM SC_Data.PurchaseOrderLine l LEFT JOIN SC_Data.Product pr ON pr.uid=l.productId WHERE l.uid=?", no + "-L1")[0]
+        day = lambda x: str(x)[:19]
+        due = day(asof + timedelta(days=int(m.group(5)))) if m.group(5).isdigit() else ""
+        wh = d["dest"] if kind == "shipment" else d["warehouseId"]
+        out += [[t + "header and line created", len(made), 2], [t + "supplier of the option text", h[0], m.group(3)], [t + "product of the option text", l[0], m.group(2)],
+                [t + "quantity of the option text", int(l[1]), int(m.group(1).replace(",", ""))], [t + "value of the option text", round(float(l[2])) if l[2] is not None else "none", int(m.group(4).replace(",", "")) if m.group(4)[0].isdigit() else "none"],
+                [t + "requested date = as of + lead time", day(h[3] or ""), due], [t + "line has the same date", day(l[4] or ""), due], [t + "placed as of", day(h[2]), str(asof)], [t + "nobody promised a date", h[4] or "", ""],
+                [t + "warehouse of the issue", h[1] + "/" + l[3], wh + "/" + wh],
+                [t + "line belongs to the header", l[5] + "/" + str(l[6]), no + "/1"],
+                [t + "registered for the reload", [g.data(["loaded", "PurchaseOrder", no]), g.data(["loaded", "PurchaseOrderLine", no + "-L1"])], [1, 1]],
+                [t + "a second try creates nothing", len(B.PlaceOrder(u, od)), 0]]
+        B.Unplace([made[1]])  # an interrupted try: the line is missing
+        again = B.PlaceOrder(u, od)
+        out += [[t + "a missing line is completed", [x[1] for x in again], ["PurchaseOrderLine"]]]
+        B.Unplace(made)
+        B.Unplace(again)
+        out += [[t + "removed", [one("SELECT COUNT(*) FROM SC_Data.PurchaseOrder WHERE uid=?", no)[0][0], one("SELECT COUNT(*) FROM SC_Data.PurchaseOrderLine WHERE uid=?", no + "-L1")[0][0]], [0, 0]],
+                [t + "and no longer registered", [g.data(["loaded", "PurchaseOrder", no]), g.data(["loaded", "PurchaseOrderLine", no + "-L1"])], [0, 0]]]
+    return json.dumps([[a, json.dumps(b), json.dumps(c)] for a, b, c in out])  # text on both sides: the test compares texts
+}
+
+/// What can go wrong when Sam confirms, with SCO's calls replaced (the real issue is read, nothing is ever closed): data changed = 409 and no order; SCO refuses the choice or the line cannot be made = no order left;
+/// SCO took the choice but has not closed the issue = the order stays.
+Method TestReorderClose()
+{
+    Set r = {}.%FromJSON(..CloseRun())
+    If r.%Size() = 0 { Do $$$AssertSkipped("no issue with a Reorder option waiting for a choice") Quit }
+    Set it = r.%GetIterator()
+    While it.%GetNext(,.c) { Do $$$AssertEquals(c.%Get(1),c.%Get(2),c.%Get(0)_": "_c.%Get(1)_" / "_c.%Get(2)) }
+}
+
+ClassMethod CloseRun() As %String [ Language = python ]
+{
+    import iris, json, time
+    O, B, L, real = iris.cls("CrunchCo.Issue.Options"), iris.cls("CrunchCo.Brief"), iris.cls("CrunchCo.Setup.Loader"), iris.cls
+    cand = None
+    for (u,) in list(iris.sql.exec("SELECT uid FROM SC_Data.Issue WHERE status='workflow' AND (uid %STARTSWITH 'CC-LOW-' OR triggerObjectId='SupplierInboundAtRisk') ORDER BY uid")):
+        try: od = O.Order(O.Gather(u))
+        except IndexError: continue
+        if od and od["qty"] > 0:
+            cand = (u, od)
+            break
+    if not cand: return "[]"
+    u, od = cand
+    no, num = "CC-PO-" + u, str(O.Compute(O.Gather(u))["options"][1]["number"])
+    have = lambda t, x: list(iris.sql.exec("SELECT COUNT(*) FROM SC_Data.%s WHERE uid=?" % t, x))[0][0]
+    class Fake:  # the Loader with its Call replaced; everything else is the real one
+        def __init__(s, fn): s.Call = fn
+        def __getattr__(s, n): return getattr(L, n)
+    def attempt(fn, quick=False):
+        sent = []
+        def call(m, p, b=""):
+            sent.append(p)
+            return fn(m, p, b)
+        iris.cls = lambda n: Fake(call) if n == "CrunchCo.Setup.Loader" else real(n)
+        sleep = time.sleep
+        if quick: time.sleep = lambda s: None
+        try: r = json.loads(B.CloseRun(u, "test", "tester", num))
+        finally: iris.cls, time.sleep = real, sleep
+        return r, sent
+    def tamper(m, p, b):
+        j = json.loads(L.Call(m, p, b))
+        for s in j["latestAnalysis"]["scenarios"]:
+            if str(s["optionNumber"]) == num: s["optionName"] += "x"
+        return json.dumps(j)
+    def refuse(m, p, b):
+        if "completeissueworkflow" in p: raise RuntimeError("HTTP 500 POST " + p)
+        return L.Call(m, p, b)
+    def noline(m, p, b):
+        if m == "POST" and p.endswith("purchaseorderlines"): raise RuntimeError("HTTP 400 POST " + p)
+        return L.Call(m, p, b)
+    def took(m, p, b): return "" if "completeissueworkflow" in p else L.Call(m, p, b)
+    def real_get_tampered(m, p, b): return tamper(m, p, b) if m == "GET" and p == "scdata/v1/issues/" + u else refuse(m, p, b)
+    out = []
+    left = lambda: [have("PurchaseOrder", no), have("PurchaseOrderLine", no + "-L1")]
+    r, sent = attempt(real_get_tampered)
+    out += [["data changed: 409", r["status"], 409], ["data changed: no order, nothing sent to SCO", [left(), [x for x in sent if "completeissueworkflow" in x or "purchaseorders" in x]], [[0, 0], []]]]
+    r, sent = attempt(refuse)
+    out += [["SCO refuses the choice: 502", r["status"], 502], ["SCO refuses the choice: the order is removed", left(), [0, 0]]]
+    r, sent = attempt(noline)
+    out += [["the line fails: 502", r["status"], 502], ["the line fails: the header is removed too", left(), [0, 0]], ["the line fails: the choice is not sent", [x for x in sent if "completeissueworkflow" in x], []]]
+    r, sent = attempt(took, True)
+    out += [["SCO took the choice, not closed yet: 502", r["status"], 502], ["the order stays", left(), [1, 1]]]
+    B.Unplace([["scdata/v1/purchaseorderlines", "PurchaseOrderLine", no + "-L1"], ["scdata/v1/purchaseorders", "PurchaseOrder", no]])
+    out += [["cleaned up", left(), [0, 0]], ["the issue is still waiting", list(iris.sql.exec("SELECT status FROM SC_Data.Issue WHERE uid=?", u))[0][0], "workflow"]]
+    return json.dumps([[a, json.dumps(b), json.dumps(c)] for a, b, c in out])  # text on both sides: the test compares texts
+}
+
+/// Two closes of one issue at the same time: the second one is refused at once (the first, in another process, holds the lock).
+Method TestCloseLock()
+{
+    Job ##class(CrunchCo.Tests.Brief).HoldLock("CC-TEST-LOCK")
+    Set t = $zhorolog
+    While '$data(^CrunchCo("test","held")) && ($zhorolog-t < 5) { Hang 0.1 }
+    Set r = {}.%FromJSON(##class(CrunchCo.Brief).CloseIssue("CC-TEST-LOCK","note","tester"))
+    Do $$$AssertEquals(r.status_" "_r.error,"409 this issue is being closed already","refused while another close runs")
+    Set t = $zhorolog
+    While $data(^CrunchCo("test","held")) && ($zhorolog-t < 10) { Hang 0.2 }
+    Set r = {}.%FromJSON(##class(CrunchCo.Brief).CloseIssue("CC-TEST-LOCK","note","tester"))
+    Do $$$AssertEquals(r.status,404,"and the lock is let go afterwards (unknown issue answers, not 409)")
+}
+
+ClassMethod HoldLock(uid As %String)
+{
+    Lock +^CrunchCo("lock","close",uid)
+    Set ^CrunchCo("test","held") = 1
+    Hang 2
+    Kill ^CrunchCo("test","held")
+    Lock -^CrunchCo("lock","close",uid)
+}
+
+/// Done shows the number of the purchase order of a closed issue; the order does not move the supplier KPIs, the unit costs or the brief (cubes rebuilt before and after).
+Method TestOrderChangesNothingElse()
+{
+    Set r = {}.%FromJSON(..Invariance())
+    Set it = r.%GetIterator()
+    While it.%GetNext(,.c) { Do $$$AssertEquals(c.%Get(1),c.%Get(2),c.%Get(0)_": "_c.%Get(1)_" / "_c.%Get(2)) }
+}
+
+ClassMethod Invariance() As %String [ Language = python ]
+{
+    import iris, json
+    O, B, L = iris.cls("CrunchCo.Issue.Options"), iris.cls("CrunchCo.Brief"), iris.cls("CrunchCo.Setup.Loader")
+    one = lambda sql: list(iris.sql.exec(sql))[0][0]
+    sup, pid, wh = one("SELECT TOP 1 uid FROM SC_Data.Supplier ORDER BY uid"), one("SELECT TOP 1 productId FROM SC_Data.PurchaseOrderLine WHERE value IS NOT NULL ORDER BY uid"), one("SELECT TOP 1 uid FROM SC_Data.Location ORDER BY uid")
+    uid = "CC-TEST-ORDER"
+    od = {"name": "Reorder from X", "head": "", "supplierId": sup, "productId": pid, "qty": 1000, "warehouseId": wh, "currency": "", "value": 99999.0, "days": 2}  # a price far from the others: a leak into the unit costs would show
+    kpis = ("values/SupplierFillRate", "values/SupplierFillRate?expandDimension=supplier", "values/SupplierLateDeliveryRate?expandDimension=supplier", "values/SupplierAvgDelayDays?expandDimension=supplier", "values/SupplierInTransitRate?expandDimension=supplier")
+    def snap():
+        L.BuildCubes()
+        b = B.Compute(B.Gather(""), "")
+        for k in ("asOf", "done"): b.pop(k)
+        return json.dumps({"kpi": [[(v.get("label"), v["value"]) for v in json.loads(L.Call("GET", "scbi/v1/kpi/" + p))["values"]] for p in kpis], "costs": [O.UnitCosts(), O.UnitCosts(sup)], "brief": b}, sort_keys=True, default=str)
+    before = snap()
+    made = B.PlaceOrder(uid, od)
+    try: after = snap()
+    finally:
+        B.Unplace(made)
+        L.BuildCubes()
+    return json.dumps([["KPIs, unit costs and brief are the same with the order in SCO", "true" if after == before else "false", "true"]])
+}
+
+/// Done shows the order number of a closed issue (not in the note, which may be cut), and only for an issue that has one.
+Method TestDoneShowsOrder()
+{
+    Set r = {}.%FromJSON(..DoneOrder())
+    Set it = r.%GetIterator()
+    While it.%GetNext(,.c) { Do $$$AssertEquals(c.%Get(1),c.%Get(2),c.%Get(0)_": "_c.%Get(1)_" / "_c.%Get(2)) }
+}
+
+ClassMethod DoneOrder() As %String [ Language = python ]
+{
+    import iris, json
+    B = iris.cls("CrunchCo.Brief")
+    one = lambda sql: list(iris.sql.exec(sql))[0][0]
+    uid, other = "CC-TEST-DONE", "CC-TEST-DONE2"
+    call = iris.cls("CrunchCo.Setup.Loader").Call
+    loc = one("SELECT TOP 1 uid FROM SC_Data.Location ORDER BY uid")
+    for x in (uid, other):
+        call("POST", "scdata/v1/issues", json.dumps({"uid": x, "description": "test", "triggerType": "API", "triggerObjectId": "t", "impactedObjectType": "Location", "impactedObjectId": loc, "severity": 1}))
+        B.CloseIssue(x, "Reordered", "tester")
+    od = {"name": "", "head": "", "supplierId": one("SELECT TOP 1 uid FROM SC_Data.Supplier ORDER BY uid"), "productId": one("SELECT TOP 1 uid FROM SC_Data.Product ORDER BY uid"), "qty": 5, "warehouseId": loc, "currency": "", "value": None, "days": None}
+    made = B.PlaceOrder(uid, od)
+    try:
+        done = {x["issueId"]: x for x in B.Done()}
+        brief = {x["issueId"]: x for x in B.Compute(B.Gather(""), "")["done"]}
+        row = list(iris.sql.exec("SELECT p.requestedDeliveryDate, l.value FROM SC_Data.PurchaseOrder p JOIN SC_Data.PurchaseOrderLine l ON l.purchaseOrderId=p.uid WHERE p.uid=?", "CC-PO-" + uid))[0]
+        out = [["Done has the order number", done[uid].get("order"), "CC-PO-" + uid], ["the brief too", brief[uid].get("order"), "CC-PO-" + uid], ["an issue without an order has none", done[other].get("order"), None],
+               ["unknown cost and lead time: no value, no date", [row[0] in (None, ""), row[1] in (None, "")], [True, True]]]
+    finally:
+        B.Unplace(made)
+        for x in (uid, other): call("DELETE", "scdata/v1/issues/" + x)
+    return json.dumps([[a, json.dumps(b), json.dumps(c)] for a, b, c in out])  # text on both sides: the test compares texts
 }
 
 /// The BI dashboard exists and every widget, opened the way the viewer does (its dataSource pivot), runs its own query:

@@ -102,7 +102,7 @@ ClassMethod ScoJson(path As %String, query As %String) As %String [ Language = p
         return json.dumps({"status": int(m.group(1)) if m else 502, "body": m.group(2) if m else json.dumps({"error": str(e)})})
 }
 
-/// Latest analysis SCO ran for an issue with its action scenarios; 404 when there is none yet.
+/// Latest analysis SCO ran for an issue with its action scenarios; 404 when there is none yet. An option has "order": true when Sam's yes on it creates a purchase order in SCO (the feasible "Reorder from <supplier>", see Brief.CloseIssue).
 ClassMethod Analysis(uid As %String) As %Status
 {
     Set res = {}.%FromJSON(..AnalysisJson(uid))
@@ -125,11 +125,11 @@ ClassMethod AnalysisJson(uid As %String) As %String
     For i = 1:1:a.scenarios.Count() { Set s = a.scenarios.GetAt(i), byNumber(+s.optionNumber) = s }
     Set options = [], n = ""
     For { Set n = $order(byNumber(n), 1, s) Quit:n=""
-        Do options.%Push({"number":(n),"name":(s.optionName),"description":(s.description),"costImpact":(+s.costImpact),"timeImpact":(+s.timeImpact),"feasibility":(+s.feasibility)}.%Set("recommended",''s.recommended,"boolean")) }
+        Do options.%Push({"number":(n),"name":(s.optionName),"description":(s.description),"costImpact":(+s.costImpact),"timeImpact":(+s.timeImpact),"feasibility":(+s.feasibility)}.%Set("recommended",''s.recommended,"boolean").%Set("order",($extract(s.optionName,1,13)="Reorder from ")&&(+s.feasibility>1),"boolean")) }
     Quit {"status":200,"issueId":(uid),"analysisStatus":(a.status),"cause":(a.rootCauseAnalysis),"impact":(a.impactAnalysis),"recommendation":(a.recommendation),"urgency":(a.urgency),"updated":($translate(a.lastUpdatedTime," ","T")_"Z"),"options":(options)}.%ToJSON()
 }
 
-/// Body (optional): {"note": "...", "option": 1}: note up to 200 characters, option = number of the chosen option. 404 unknown issue, 409 not open.
+/// Body (optional): {"note": "...", "option": 1}: note up to 200 characters, option = number of the chosen option. 404 unknown issue, 409 not open, being closed already, or the data changed since SCO prepared a reorder option. Answer 200 has "order" (the purchase order number) when the choice created one.
 ClassMethod Close(uid As %String) As %Status
 {
     If ##class(CrunchCo.Setup.ResetState).Phase() = "data" { Set %response.Status = "503 Service Unavailable" Write {"error":"data reload in progress"}.%ToJSON() Quit $$$OK }
