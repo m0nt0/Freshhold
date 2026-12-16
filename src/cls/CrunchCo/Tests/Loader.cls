@@ -132,7 +132,7 @@ Method TestDemoData()
 {
     If ..Official() { Do $$$AssertSkipped("demo dataset only") Quit }
     Do $$$AssertEquals(..Count("SC_Data.Location","type='warehouse'"),3,"3 warehouses")
-    Do $$$AssertEquals(..Count("SC_Data.Location","type<>'supplier'"),15,"3 warehouses + 12 zones")
+    Do $$$AssertEquals(..Count("SC_Data.Location","type NOT IN ('supplier','vehicle')"),15,"3 warehouses + 12 zones")
     Do $$$AssertEquals(..Count("SC_Data.Location","type='supplier'"),8,"one place per supplier, where its shipments start")
     Do $$$AssertEquals(..Count("SC_Data.Supplier"),8,"suppliers")
     Do $$$AssertEquals(..Count("SC_Data.Customer"),8,"customers")

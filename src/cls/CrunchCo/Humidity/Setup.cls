@@ -11,7 +11,8 @@ ClassMethod Install() [ Language = python ]
     have = {P.Items.GetAt(i).Name for i in range(1, P.Items.Count() + 1)}
     items = [("CrunchCo.Humidity.WeatherService", 1, [("Adapter", "CallInterval", str(iris.gref("^CrunchCo").get(["weatherInterval"]) or 3600)), ("Host", "Source", iris.cls("CrunchCo.Config").WeatherSource())]),
              ("CrunchCo.Humidity.SensorService", 1, []), ("CrunchCo.Humidity.Process", 1, []), ("CrunchCo.Humidity.IssueOperation", 1, []), ("CrunchCo.Issue.Advisor", 1, []), ("CrunchCo.Issue.Decision", 1, []),
-             ("CrunchCo.Setup.ResetService", 1, [("Adapter", "CallInterval", "5")])]
+             ("CrunchCo.Setup.ResetService", 1, [("Adapter", "CallInterval", "5")]),
+             ("CrunchCo.Tracking.Service", 1, [("Adapter", "CallInterval", "10")]), ("CrunchCo.Tracking.UpdateOperation", 1, [])]
     # the workflow task needs a role with at least one user; the choice itself comes from the page through SCO's API
     role, user = iris.cls("EnsLib.Workflow.RoleDefinition"), iris.cls("EnsLib.Workflow.UserDefinition")
     if not role._ExistsId("CrunchCo.Issue.Decision"): role.CreateRole("CrunchCo.Issue.Decision")

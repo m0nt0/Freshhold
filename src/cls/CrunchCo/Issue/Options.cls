@@ -188,7 +188,7 @@ ClassMethod GatherLowStock(product, wh, cur) [ Language = python ]
     me = iris.cls(__name__)
     asof = iris.cls("CrunchCo.Config").AsOf()
     m = next(x for x in iris.cls("CrunchCo.Brief").Gather(wh)["minimum"] if x["productId"] == product and x["warehouseId"] == wh)
-    eta = [str(r[0])[:10] for r in iris.sql.exec("SELECT COALESCE(s.estimatedTimeOfArrival, s.committedTimeOfArrival, s.requestedTimeOfArrival) FROM SC_Data.SupplyShipment s JOIN SC_Data.SupplyShipmentLine l ON l.supplyShipmentId=s.uid"
+    eta = [str(r[0])[:10] for r in iris.sql.exec("SELECT COALESCE(s.updatedEta, s.estimatedTimeOfArrival, s.committedTimeOfArrival, s.requestedTimeOfArrival) FROM SC_Data.SupplyShipment s JOIN SC_Data.SupplyShipmentLine l ON l.supplyShipmentId=s.uid"
         " WHERE l.productId=? AND s.destinationLocationId=? AND (s.actualTimeOfArrival IS NULL OR s.actualTimeOfArrival > ?)", product, wh, asof) if r[0]]
     name = list(iris.sql.exec("SELECT name FROM SC_Data.Product WHERE uid=?", product))[0][0]
     return {"kind": "lowstock", "productId": product, "warehouseId": wh, "where": list(iris.sql.exec("SELECT name FROM SC_Data.Location WHERE uid=?", wh))[0][0], "product": name, "min": m["min"], "have": m["have"], "inbound": m["inbound"],
@@ -203,7 +203,7 @@ ClassMethod GatherShipment(ship, cur) [ Language = python ]
     B = iris.cls("CrunchCo.Brief")
     asof = iris.cls("CrunchCo.Config").AsOf()
     day = datetime.strptime(asof[:10], "%Y-%m-%d").date()
-    sid, due, eta = list(iris.sql.exec("SELECT supplierId, COALESCE(committedTimeOfArrival, requestedTimeOfArrival), estimatedTimeOfArrival FROM SC_Data.SupplyShipment WHERE uid=?", ship))[0]
+    sid, due, eta = list(iris.sql.exec("SELECT supplierId, COALESCE(committedTimeOfArrival, requestedTimeOfArrival), COALESCE(updatedEta, estimatedTimeOfArrival) FROM SC_Data.SupplyShipment WHERE uid=?", ship))[0]
     items = {p: float(q) for p, q in iris.sql.exec("SELECT productId, SUM(quantityShipped) FROM SC_Data.SupplyShipmentLine WHERE supplyShipmentId=? GROUP BY productId", ship)}
     sname = list(iris.sql.exec("SELECT name FROM SC_Data.Supplier WHERE uid=?", sid))[0][0] if sid else "Unknown supplier"
     pn = {u: n for u, n in iris.sql.exec("SELECT uid, name FROM SC_Data.Product")}

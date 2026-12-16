@@ -8,7 +8,8 @@
 ///    (lots with at least Config.ShipDays() days left) oldest committed date first, order by order: an order is packed only if every component is
 ///    covered, otherwise it waits and takes nothing (a later, smaller order may still fit). Stock is pooled over the warehouses in scope.
 ///  - Call first = the overdue in-transit shipment (committed date before asOf) that carries a component some waiting order is short of, the one
-///    that blocks most waiting orders; else the supplier with most inbound-at-risk shipments; else the supplier with the worst on-time rate.
+///    that blocks most waiting orders; else the supplier with most inbound-at-risk shipments; else the supplier with the worst on-time rate. A shipment the tracking provider reports
+///    at the dock is not called: when it carries a component waiting orders are short of, the card is "Unload <supplier> first" (button Unload) instead. The ETA is the updated one when the provider gave one.
 ///  - Priority: act-now = something that blocks work today (a late shipment that holds back store orders which could otherwise ship; store orders that can be
 ///    packed today; expired lots to pull; a humidity spell starting within 24 h where sensitive stock is). watch = a decision or a risk within days (humidity spell in 24-72 h, lots expiring
 ///    within 7 days or stock that can no longer ship and needs a markdown decision, inbound shipments at risk with no order waiting, products below the minimum stock of the data). ok = nothing to do in that area.
@@ -73,15 +74,17 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
     orders = {u: o for u, o in orders.items() if o["lines"]}  # the header status alone is not trusted: late means something is still to ship
     # in-transit shipments: no arrival yet (or after asOf); due = own committed date, else requested (shortcut: the PO dates the cube also falls back to are not read)
     ships = {}
-    sql = ("SELECT s.uid, u.name, COALESCE(s.committedTimeOfArrival, s.requestedTimeOfArrival), s.estimatedTimeOfArrival, s.destinationLocationId, l.productId, l.quantityShipped FROM SC_Data.SupplyShipment s"
+    sql = ("SELECT s.uid, u.name, COALESCE(s.committedTimeOfArrival, s.requestedTimeOfArrival), COALESCE(s.updatedEta, s.estimatedTimeOfArrival), s.destinationLocationId, l.productId, l.quantityShipped FROM SC_Data.SupplyShipment s"
            " JOIN SC_Data.SupplyShipmentLine l ON l.supplyShipmentId=s.uid LEFT JOIN SC_Data.Supplier u ON u.uid=s.supplierId WHERE (s.actualTimeOfArrival IS NULL OR s.actualTimeOfArrival > ?)")
     args = [asof]
     if wh: sql, args = sql + " AND s.destinationLocationId = ?", [asof, wh]
     for u, sup, d, eta, to, p, q in iris.sql.exec(sql + " ORDER BY s.uid, l.uid", *args):
         x = ships.setdefault(u, {"uid": u, "supplier": sup or "Unknown supplier", "due": str(d or "")[:19], "eta": str(eta or "")[:19], "wh": to or "", "items": {}})
         x["items"][p] = x["items"].get(p, 0) + float(q or 0)
-    for r in iris.cls("CrunchCo.API.InTransit").Compute(iris.cls("CrunchCo.API.InTransit").Gather(wh)):  # last known position, from the data
-        if r["uid"] in ships: ships[r["uid"]].update(km=r["kmLeft"], mode=r["transportMode"])
+    for r in iris.cls("CrunchCo.API.InTransit").Compute(iris.cls("CrunchCo.API.InTransit").Gather(wh)):  # last known position, from the data or the tracking provider
+        t = r["tracking"] or {}
+        if r["uid"] in ships: ships[r["uid"]].update(km=r["kmLeft"], mode=r["transportMode"], track=("simulated" if t["simulated"] else "provider") if t else "",
+            dock=next((m["at"] for m in t["milestones"] if m["code"] == "X1"), "") if t.get("atDock") else "")
     # minimum stock (InventoryThreshold) per warehouse and component; what counts is stock that can still ship. Assembled baskets (they have a BOM) are not stocked.
     have, due_in = {}, {}
     last = (date.fromisoformat(asof[:10]) + timedelta(days=iris.cls("CrunchCo.Config").ShipDays())).isoformat()
@@ -210,11 +213,15 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     # ---- who to call first
     blocked = {}  # shipment -> waiting orders short of something it carries
     for s in ships:
-        if s["late"] > 0: blocked[s["uid"]] = [w["uid"] for w in res["waiting"] if any(p in s["items"] for p in w["short"])]
+        if s["late"] > 0 and not s.get("dock"): blocked[s["uid"]] = [w["uid"] for w in res["waiting"] if any(p in s["items"] for p in w["short"])]  # at the dock: unload, do not call
     byid = {s["uid"]: s for s in ships}
     risk = lambda s: s["due"] and (s["late"] > 0 or (s["eta"] and s["eta"] > s["due"]))
     items = lambda s: ", ".join("%s %s" % (nm(p), N(q)) for p, q in sorted(s["items"].items(), key=lambda x: (-x[1], x[0]))[:3]) + (" +%d more" % (len(s["items"]) - 3) if len(s["items"]) > 3 else "")
-    where = lambda s: " Last known position in the data: %s km from the warehouse%s." % (N(s["km"]), " (%s)" % s["mode"] if s.get("mode") else "") if s.get("km") is not None else ""
+    def where(s):
+        if s.get("km") is None: return ""
+        mode = " (%s)" % s["mode"] if s.get("mode") else ""
+        if not s.get("track"): return " Last known position in the data: %s km from the warehouse%s." % (N(s["km"]), mode)
+        return " Tracked position%s: %s km from the warehouse%s%s." % (" (simulated)" if s["track"] == "simulated" else "", N(s["km"]), mode, (", expected %s %s" % (dm(s["eta"]), s["eta"][11:16])) if s.get("eta") else "")
     best = max(((len(v), byid[u]["late"], u) for u, v in blocked.items() if v and u not in did), default=None)
     if best:
         s = byid[best[2]]
@@ -224,7 +231,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     else:
         per = {}
         for s in ships:
-            if risk(s) and s["uid"] not in did: per.setdefault(s["supplier"], []).append(s)
+            if risk(s) and s["uid"] not in did and not s.get("dock"): per.setdefault(s["supplier"], []).append(s)
         if per:
             sup = max(per, key=lambda k: (len(per[k]), -len(k), k))
             s = max(per[sup], key=lambda s: (s["late"], s["uid"]))
@@ -245,6 +252,17 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
         iss = d["shipIssue"].get(shp["uid"]) if shp else None
         acts.append({"priority": prio, "area": "supplier", "title": title, "detail": detail, "ref": iss or ("SupplyShipment/" + shp["uid"] if shp else ""),
                      "actions": [{"label": "Called", "issueId": iss, "target": shipName(shp), "note": "Called %s about its shipment due %s" % (shp["supplier"], dm(shp["due"]) if shp["due"] else "(no date)")}] if iss else []})
+
+    # ---- at the dock: the truck stands there, the goods are not in yet
+    docked = {s["uid"]: [w["uid"] for w in res["waiting"] if any(p in s["items"] for p in w["short"])] for s in ships if s.get("dock")}
+    unl = max(((len(v), u) for u, v in docked.items() if v and u not in did), default=None)
+    if unl:
+        s = byid[unl[1]]
+        iss = d["shipIssue"].get(s["uid"])
+        acts.append({"priority": "act-now", "area": "supplier", "title": "Unload %s first: at the dock since %s" % (s["supplier"], (dm(s["dock"]) + " " if s["dock"][:10] != d["asof"][:10] else "") + s["dock"][11:16]),
+            "detail": "It holds back %d of the %d late store orders that wait for stock; it carries %s. The truck stands at the dock: unload it before anything else." % (unl[0], len(waiting), items(s)),
+            "ref": iss or "SupplyShipment/" + s["uid"],
+            "actions": [{"label": "Unload", "issueId": iss, "target": shipName(s), "note": "Unloaded %s shipment due %s" % (s["supplier"], dm(s["due"]) if s["due"] else "(no date)")}] if iss else []})
 
     # ---- late store orders
     if M:
@@ -324,6 +342,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     if M: parts.append("%d of %d late store orders can ship today%s" % (P, M, (", %d wait for stock (%s%s)" % (len(waiting), N(lo["valueWaiting"]), (" " + d["currency"]) if d.get("currency") else "")) if waiting else ""))
     else: parts.append("no store order is late")
     if best: parts.append("call %s first, its shipment due %s blocks %d of them" % (byid[best[2]]["supplier"], dm(byid[best[2]]["due"]), best[0]))
+    if unl: parts.append("unload %s first, its truck is at the dock" % byid[unl[1]]["supplier"])
     if deadQty: parts.append("%.0f%% of stock can no longer ship" % pct)
     if h and h["state"] != "ok": parts.append("humidity peaks at %g%% on %s" % (h["peak"], datetime.strptime(h["peakAt"][:16], "%Y-%m-%dT%H:%M").strftime("%d %b")))
     a = datetime.strptime(d["asof"][:10], "%Y-%m-%d")

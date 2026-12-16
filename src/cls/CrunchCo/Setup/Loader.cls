@@ -48,7 +48,7 @@ ClassMethod Tables() As %String
 /// Demo JSON files (keys are SCO attribute names already).
 ClassMethod DemoFiles() As %String
 {
-    Quit "Location=locations,Supplier=suppliers,Customer=customers,Product=products,BOM=boms,ProductSupplier=productsuppliers,ProductInventory=productinventories,PurchaseOrder=purchaseorders,PurchaseOrderLine=purchaseorderlines,SupplyShipment=supplyshipments,SupplyShipmentLine=supplyshipmentlines,SalesOrder=salesorders,SalesOrderLine=salesorderlines,InventoryThreshold=inventorythresholds,DemandPlan=demandplans,ShippingCost=shippingcosts,RouteLeg=routelegs"
+    Quit "Location=locations,Supplier=suppliers,Customer=customers,Product=products,BOM=boms,ProductSupplier=productsuppliers,ProductInventory=productinventories,PurchaseOrder=purchaseorders,PurchaseOrderLine=purchaseorderlines,SupplyShipment=supplyshipments,SupplyShipmentLine=supplyshipmentlines,SalesOrder=salesorders,SalesOrderLine=salesorderlines,InventoryThreshold=inventorythresholds,DemandPlan=demandplans,ShippingCost=shippingcosts,RouteLeg=routelegs,TrackingEvent=trackingevents"
 }
 
 /// Load (or skip when the official data is already there), rebuild cubes and KPIs, raise alerts. run(1) forces a reload.
@@ -88,9 +88,14 @@ ClassMethod Reload(force As %Boolean = 0) As %Status [ Language = python ]
             print("official dataset already loaded, skipping reload")
         else:
             print("dataset:", ds)
+            if not state.Take("track", 30): raise RuntimeError("the tracking round did not finish in 30 s")  # a round in progress ends before the wipe; the next ones see phase "data" and stop
+            state.Release("track")
             me.Wipe()
             step(2, "Loading orders, stock and shipments")
             me.Load(ds)
+            if ds == "demo":  # first round of the simulated tracking, before the cubes are built: they must see the updated ETAs
+                try: print("tracking round:", iris.cls("CrunchCo.Tracking.Simulator").First())
+                except Exception as ex: print("tracking WARNING: %s: %s" % (type(ex).__name__, ex))
             step(3, "Building the cubes")
             me.BuildCubes()
             step(4, "Loading the KPIs")
@@ -173,7 +178,7 @@ ClassMethod CancelDecisions()
     While rs.%Next() { Set sc = ##class(EnsLib.Workflow.Engine).CompleteTask(##class(EnsLib.Workflow.TaskResponse).%OpenId(rs.%GetData(1)), "Cancelled") }
 }
 
-/// Wipe what the last load inserted (uids in ^CrunchCo("loaded")), our own issues, and the humidity readings.
+/// Wipe what the last load inserted (uids in ^CrunchCo("loaded")), our own issues, what the tracking simulator wrote to SCO, and the humidity readings.
 ClassMethod Wipe() [ Language = python ]
 {
     import iris
@@ -184,6 +189,7 @@ ClassMethod Wipe() [ Language = python ]
             if getattr(e, "sqlcode", None) != 100: raise
     iris.cls(__name__).DropKpis()  # or SCO's master task would raise issues from the old cubes while the tables are empty
     iris.cls(__name__).CancelDecisions()
+    iris.cls("CrunchCo.Tracking.Simulator").Clear()  # through the SCO Data API, before the shipments and locations it refers to go
     g.kill(["sim"])  # scenario runs of the issues deleted below
     # KPI issues have GUID uids; ours (humidity, expiry) start with CC-. An issue whose options are not written yet stays: deleting it
     # makes SCO's "Run Issue Analysis" fail every 30 s on the missing issue and blocks the queue (the next wipe removes it).
@@ -257,7 +263,9 @@ ClassMethod Load(ds As %String) [ Language = python ]
         for r in rows: g["loaded", t, r["uid"]] = ""
         g["loaded", t] = len(rows)
         report.append("%-20s %6d rows" % (t, len(rows)))
-    if ds == "demo": report.append("%-20s %6d rows" % ("HumidityReading", me.LoadHumidity(delta)))
+    if ds == "demo":
+        report.append("%-20s %6d rows" % ("HumidityReading", me.LoadHumidity(delta)))
+        iris.cls("CrunchCo.Tracking.Simulator").Seed(delta)
     g["loadedDataset"] = ds
     for line in report: print(line)
 }

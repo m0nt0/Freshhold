@@ -1,0 +1,44 @@
+[
+{
+"shipment": "CC-SH-301",
+"kind": "arrive",
+"hours": 0,
+"reason": "",
+"eventTime": "2026-12-06T10:30:00Z"
+},
+{
+"shipment": "CC-SH-318",
+"kind": "delay",
+"hours": 5,
+"reason": "Driver rest period at the border",
+"eventTime": "2026-12-06T03:00:00Z"
+},
+{
+"shipment": "CC-SH-309",
+"kind": "delay",
+"hours": 8,
+"reason": "Rail yard congestion",
+"eventTime": "2026-12-05T16:00:00Z"
+},
+{
+"shipment": "CC-SH-329",
+"kind": "delay",
+"hours": 12,
+"reason": "Customs inspection",
+"eventTime": "2026-12-05T06:00:00Z"
+},
+{
+"shipment": "CC-SH-194",
+"kind": "delay",
+"hours": 6,
+"reason": "Vehicle breakdown, replacement dispatched",
+"eventTime": "2026-12-06T07:00:00Z"
+},
+{
+"shipment": "CC-SH-312",
+"kind": "delay",
+"hours": 4,
+"reason": "Detour after a road closure",
+"eventTime": "2026-12-06T16:00:00Z"
+}
+]

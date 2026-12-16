@@ -27,8 +27,7 @@ const icon = (d, size = 16) => s('svg', { width: size, height: size, viewBox: '0
 const I = {
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z', truck: 'M1 4h13v11H1zM14 8h4l3 3v4h-7M5 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1',
   clock: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', drop: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z', bell: 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0',
-  box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', home: 'M3 21V9l9-6 9 6v12M9 21v-6h6v6',
-  sun: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10', moon: 'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z'
+  box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', home: 'M3 21V9l9-6 9 6v12M9 21v-6h6v6'
 };
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
@@ -51,6 +50,7 @@ async function enter() { // credential check only (one light call), then the das
   if (res.status === 401) return signOut(sessionStorage.getItem('cc-auth') && !reloading() ? 'Wrong user or password.' : null);
   if (!res.ok) return showGate('The server answered HTTP ' + res.status + '.');
   $('#gate').hidden = true; $('#app').hidden = false; $('#login-error').hidden = true;
+  markNav('today'); // the page opens at the top; scrolling takes over from here
   refresh(); timer = setInterval(refresh, 10000);
   $('#user-name').textContent = atob(sessionStorage.getItem('cc-auth')).split(':')[0];
   ping(); pingTimer = setInterval(ping, 30000); renderServer(); renderReset();
@@ -103,6 +103,7 @@ async function loadPage() { // everything else
     D.err[key] = e || (page.errors[k] ? new Error(page.errors[k]) : null);
     if (page?.[k]) D[key] = page[k];
   }
+  if (page?.tracking && !st.simBusy && !(D.tracking?.now > page.tracking.now)) { D.tracking = page.tracking; D.trackAt = Date.now(); st.simErr = ''; } // not an answer older than the speed just chosen
 }
 const load = () => Promise.all([loadBrief(), loadPage()]);
 let busy = false, ready = false; // ready: everything was loaded once
@@ -395,7 +396,7 @@ const match = (w, q) => !q || (w.name + ' ' + w.city + ' ' + w.country).toLowerC
 const PRIO = { 'act-now': ['Act now', 'bad'], watch: ['Watch', 'warn'], ok: ['OK', 'ok'] };
 // SCO's action scenarios for the issue behind the card: name, cost, time; the recommended one stands out
 function optionList(a) {
-  const xs = a.actions.filter((y) => D.opts[y.issueId]?.options.length);
+  const xs = a.actions.filter((y) => y.label !== 'Unload' && D.opts[y.issueId]?.options.length);
   return (a.area === 'stock' ? xs : xs.slice(0, 1)).map((x) => optionsOf(a, x));  // low stock: each product is its own decision
 }
 function optionsOf(a, x) {
@@ -689,8 +690,10 @@ function renderTransit() {
   const T = D.transit, el = $('#transit'), late = T.filter((x) => x.late).length;
   el.querySelector('.sub').textContent = (curWh() ? curWh().name : 'All warehouses') + ' \u00b7 ' + T.length + ' supplier shipment' + (T.length === 1 ? '' : 's') + ' on the way, ' + late + ' late';
   const sel = T.find((x) => x.uid === st.ship);
+  $('#transit-note').hidden = !!D.tracking; renderSim();
   drawMap();
-  $('#transit-legend').replaceChildren(...[['Warehouse', 'var(--accent)'], ['On the way', 'var(--chart)'], ['Late', 'var(--bad)']].map(([t, c]) => h('span', null, h('i', { style: 'background:' + c }), t)),
+  const art_ = { xmas: ['house', 'sleigh'], nakatomi: ['tower', 'van'] }[fxTheme()]; // what the icons are, said in words
+  $('#transit-legend').replaceChildren(...[['Warehouse' + (art_ ? ' (' + art_[0] + ')' : ''), 'var(--accent)'], ['On the way' + (art_ ? ' (' + art_[1] + ')' : ''), 'var(--chart)'], ['Late' + (art_ ? ' (red ring)' : ''), 'var(--bad)'], ...(T.some((x) => x.tracking?.atDock) ? [['At the dock' + (art_ ? ' (green ring)' : ''), 'var(--ok)']] : [])].map(([t, c]) => h('span', null, h('i', { style: 'background:' + c }), t)),
     h('span', null, 'Drag to move, pinch or Ctrl + scroll to zoom'),
     h('span', null, '\u00a9 ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap contributors')));
   const rows = st.allTransit ? T : T.slice(0, 10);
@@ -698,14 +701,59 @@ function renderTransit() {
   el.querySelector('tbody').replaceChildren(...rows.map((x) => h('tr', { class: x === sel ? 'pick on' : 'pick', onclick: () => pickShip(x.uid) },
     h('th', { scope: 'row' }, h('button', { type: 'button', class: 'link', 'data-ship': x.uid, 'aria-pressed': String(x === sel) }, x.supplier), h('small', null, 'to ' + x.warehouse)),
     h('td', null, x.transportMode || h('span', { class: 'muted' }, 'mode not in the data')),
-    h('td', null, x.kmLeft == null ? h('span', { class: 'muted' }, 'position not in the data') : h('div', { class: 'bar' }, h('div', null, h('i', { style: 'width:' + (x.kmTotal ? Math.round(Math.min(1, Math.max(0, 1 - x.kmLeft / x.kmTotal)) * 100) : 0) + '%;background:var(--chart)' })),
-      h('b', null, n0(Math.round(x.kmLeft)) + ' km')), x.nearlyThere ? h('small', { class: 'c-ok' }, 'nearly there') : null),
-    h('td', null, x.promised ? dMon(x.promised) : '\u2013', x.late ? h('small', { class: 'c-bad' }, x.daysLate > 0 ? x.daysLate + ' d late' : 'late today') : null),
+    h('td', null, x.tracking?.atDock ? [h('b', { class: 'c-ok' }, 'at the dock'), h('small', null, 'since ' + dockSince(x))] : x.kmLeft == null ? h('span', { class: 'muted' }, 'position not in the data') : h('div', { class: 'bar' }, h('div', null, h('i', { style: 'width:' + (x.kmTotal ? Math.round(Math.min(1, Math.max(0, 1 - x.kmLeft / x.kmTotal)) * 100) : 0) + '%;background:var(--chart)' })),
+      h('b', null, n0(Math.round(x.kmLeft)) + ' km')), x.nearlyThere && !x.tracking?.atDock ? h('small', { class: 'c-ok' }, 'nearly there') : null, trackNote(x) ? h('small', null, trackNote(x)) : null),
+    h('td', null, x.promised ? dMon(x.promised) : '\u2013', x.late ? h('small', { class: 'c-bad' }, x.daysLate > 0 ? x.daysLate + ' d late' : 'late today') : null, x.tracking && !x.tracking.atDock && x.tracking.eta ? h('small', null, 'expected ' + whenAt(x.tracking.eta)) : null),
     h('td', null, x.components.map((c) => c.name + ' ' + n0(Math.round(c.quantity))).join(', ')))));
   el.querySelector('.empty').hidden = T.length > 0;
   const more = $('#transit-more'); more.hidden = T.length <= 10; more.textContent = st.allTransit ? 'Show fewer' : 'Show all ' + T.length;
 }
-let mapTiles = new Map(), shownMap = null, mapFrame = 0, mapDragged = false;
+// our own drawings for the Xmas and Nakatomi themes: 40 x 40 units around (0, 0), a plate with a ring (the CSS colours it) and the picture
+const ICONS = {
+xmas: {
+ship: '<circle class="halo" r="19"/><g transform="translate(-1.5 1.5) scale(.92)"><g class="pull"><path d="M5 6v6M10 6v6" stroke="#6B4429" stroke-width="2"/><ellipse cx="8" cy="2" rx="6" ry="3.6" fill="#A06E48"/><path d="M11 0l3-5" stroke="#A06E48" stroke-width="3.4" stroke-linecap="round"/><circle cx="14.5" cy="-6" r="3" fill="#A06E48"/><circle cx="16.8" cy="-5" r="1.4" fill="#E0314A"/><path d="M13 -8l-1.5-6M14.3 -8.6l2.7-5.4M11.8 -11.5l-2.4-.6M15.6 -11.6l2.4-.8" stroke="#F2C14E" stroke-width="1.4" stroke-linecap="round"/></g><path d="M-16 -3h15v5q0 7-7 7h-4q-4 0-4-5z" fill="#D62839"/><path d="M-15 12h14q5 0 5-4M-12 9v3M-6 9v3" fill="none" stroke="#F2C14E" stroke-width="2" stroke-linecap="round"/><circle cx="-9" cy="-6" r="3" fill="#F6D2B0"/><path d="M-12.4 -4.5q3.4 7.5 6.8 0z" fill="#fff"/><path d="M-12.6 -7.2q.6-6.3 4.6-6.8l3.2 6.6z" fill="#D62839"/><path d="M-13 -7h8" stroke="#fff" stroke-width="2"/><circle cx="-7.6" cy="-14.4" r="1.7" fill="#fff"/><g class="cargo"><rect x="0" y="0" width="9" height="9" fill="#5BD69A"/><path d="M4.5 0v9M0 4.5h9" stroke="#D62839" stroke-width="1.6"/><rect x="9.5" y="3.5" width="6" height="5.5" fill="#F2C14E"/><path d="M12.5 3.5v5.5" stroke="#D62839" stroke-width="1.3"/></g></g>',
+wh: '<path d="M-10 -1h20v11h-20z" fill="#9B2C2C"/><path d="M-12 -1l12-11 12 11z" fill="#fff"/><path d="M-9 -1l9-8 9 8" fill="none" stroke="#C9D8E6" stroke-width="1"/><path d="M5 -9v-4h3v6z" fill="#7A4B2A"/><rect x="-3" y="3" width="6" height="7" fill="#F2C14E"/><rect x="-8" y="2" width="3.5" height="3.5" fill="#F2C14E"/><rect x="4.5" y="2" width="3.5" height="3.5" fill="#F2C14E"/>'
+},
+nakatomi: {
+ship: '<circle class="halo" r="19"/><g class="pull" stroke="#9FB3C8" stroke-width="1.6" stroke-linecap="round"><path d="M-17 -4h5M-16 1h4M-17 6h5"/></g><g transform="translate(-1 1.5) scale(1.05)"><path d="M-9 -8h13v15h-13z" fill="#F2F5FA"/><path d="M4 -4h5l6 6v5h-11z" fill="#F2F5FA"/><path d="M6.5 -2h2.5l3.5 4h-6z" fill="#7CC7EE"/><path d="M-9 .5h24v2.6h-24z" fill="#F26B1D"/><circle cx="-4" cy="8" r="3.2" fill="#141B26"/><circle cx="10" cy="8" r="3.2" fill="#141B26"/><circle cx="-4" cy="8" r="1.2" fill="#9FB3C8"/><circle cx="10" cy="8" r="1.2" fill="#9FB3C8"/></g><g class="cargo"><rect x="-17" y="2" width="8" height="8" fill="#C99A5B"/><path d="M-13 2v8" stroke="#8A6330" stroke-width="1.3"/><rect x="-14.5" y="-4" width="6" height="6" fill="#DDB070"/></g>',
+wh: '<path d="M-7 -13h14v24h-14z" fill="#2B4263" stroke="#6F86A3"/><path d="M3 -13h4v24h-4z" fill="#1E3049"/><path d="M-4 -17h8v4h-8z" fill="#2B4263" stroke="#6F86A3"/><path d="M0 -17v-5" stroke="#9FB3C8"/><circle cy="-22" r="1.5" fill="#FF5A4D"/><path d="M-5.5 -10h9M-5.5 -5.5h9M-5.5 -1h9M-5.5 3.5h9M-5.5 8h9" stroke="#FFD27A" stroke-width="2.4" stroke-dasharray="2.2 1.8"/><path d="M-5.5 -5.5h2.2M-.5 3.5h2.2M-3 8h2.2M1.5 -10h2.2" stroke="#2B4263" stroke-width="2.6"/><path d="M-10 11h20" stroke="#9FB3C8" stroke-width="2"/>'
+}
+};
+const art = (g, svg) => { g.insertAdjacentHTML('beforeend', svg); return g; };
+let mapTiles = new Map(), shownMap = null, mapSeen = null, mapFit = null, mapFrame = 0, mapDragged = false;
+// the map is drawn in layers; the shipment dots and routes keep their elements between draws (keyed by shipment), so a CSS transition can move them
+const mapLayers = Object.fromEntries(['tiles', 'routes', 'dots', 'wh'].map((c) => [c, s('g', { class: c, 'aria-hidden': c === 'tiles' ? 'true' : null })]));
+const dotEls = new Map(), routeEls = new Map();
+function keepEls(layer, cache, items) { // items: [[key, make, update]]; elements of keys that are gone are removed
+  const live = new Set();
+  for (const [key, make, update] of items) {
+    let e = cache.get(key); if (!e) { e = make(); cache.set(key, e); }
+    update(e); live.add(key); if (!e.isConnected) layer.append(e);
+  }
+  for (const [key, e] of cache) if (!live.has(key)) { e.remove(); cache.delete(key); }
+}
+const ln = (a, b, X, Y) => 'M' + X(a) + ' ' + Y(a) + 'L' + X(b) + ' ' + Y(b);
+// routes: from the dot to the warehouse (and, for the picked shipment, from its origin to the dot, dotted). Paths, so the CSS transition of "d" can move them with the dot
+function drawShipRoutes(T, sel, from, X, Y, on) {
+  const route = (key, d, cls) => [key, () => s('path'), (e) => { e.setAttribute('d', d); e.setAttribute('class', cls); }];
+  keepEls(mapLayers.routes, routeEls, [
+    ...(from && sel.latestCoordinate ? [route('done', ln(from, sel.latestCoordinate, X, Y), on(sel) + ' done')] : []),
+    ...[...T].reverse().filter((x) => x.latestCoordinate && x.destination && !x.tracking?.atDock).map((x) => route(x.uid, ln(x.latestCoordinate, x.destination, X, Y), on(x)))]);
+}
+// ---- the shipment markers: one dot (or icon) per shipment with a position (a ring when the truck is at the dock). Everything that draws a shipment on the map is here.
+function drawShipMarkers(T, sel, X, Y, on) {
+  const kind = fxTheme(); // '' = a dot; Xmas and Nakatomi: an icon in a group that a CSS transform moves (so it can glide too)
+  keepEls(mapLayers.dots, dotEls, [...T].reverse().filter((x) => x.latestCoordinate).map((x) => [kind + x.uid, () => { const c = s(kind ? 'g' : 'circle', { 'data-ship': x.uid }, s('title')); return kind ? art(c, '<g class="ic">' + ICONS[kind].ship + '</g>') : c; }, (c) => {
+    const px = X(x.latestCoordinate), py = Y(x.latestCoordinate);
+    if (kind) { // the icon looks towards the warehouse
+      const park = x.tracking?.atDock ? 16 : 0; // at the dock it stands beside the warehouse, not on it
+      c.style.transform = 'translate(' + (+px + park) + 'px,' + (+py + park * 0.6) + 'px)';
+      c.querySelector('.ic').setAttribute('transform', 'scale(' + (x.destination && +X(x.destination) < +px ? -1 : 1) * (x === sel ? 0.95 : 0.55) + ',' + (x === sel ? 0.95 : 0.55) + ')');
+    } else { c.setAttribute('cx', px); c.setAttribute('cy', py); c.setAttribute('r', x === sel ? 7 : 5); }
+    c.setAttribute('class', on(x) + (x.tracking?.atDock ? ' dock' : '') + ' pick');
+    c.firstChild.textContent = x.supplier + (x.tracking?.atDock ? ' \u00b7 at the dock' : x.kmLeft == null ? '' : ' \u00b7 ' + n0(Math.round(x.kmLeft)) + ' km left') + (x.late ? ' \u00b7 late' : '');
+  }]));
+}
 function drawMap() {
   const T = D.transit, late = T.filter((x) => x.late).length, P = 30;
   const sel = T.find((x) => x.uid === st.ship), from = sel?.origin?.latitude != null ? sel.origin : null, map = $('#transit-map');
@@ -717,9 +765,12 @@ function drawMap() {
     // Web Mercator, the world is 1 x 1
     const mx = (p) => p.longitude / 360 + 0.5, my = (p) => 0.5 - Math.asinh(Math.tan(p.latitude * Math.PI / 180)) / (2 * Math.PI);
     const xs = pts.map(mx), ys = pts.map(my), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const fit = Math.min((W - 2 * PX) / (x1 - x0 || 1e-9), (H - 2 * P) / (y1 - y0 || 1e-9), 256 * 2 ** 11);
+    const key = [st.wh, st.ship, W, H].join(), was = mapFit; // the shipments move: the frame stays still while they are inside it
+    const still = was?.key === key && x0 >= was.x0 && x1 <= was.x1 && y0 >= was.y0 && y1 <= was.y1;
+    if (!still) mapFit = { key, x0, x1, y0, y1, k: Math.min((W - 2 * PX) / (x1 - x0 || 1e-9), (H - 2 * P) / (y1 - y0 || 1e-9), 256 * 2 ** 11) };
+    const fit = mapFit.k;
     // st.view = the centre and scale the reader moved to; null = everything in view
-    const min = Math.min(fit, W), k = st.view ? Math.min(Math.max(st.view.k, min), 256 * 2 ** 16) : fit, cx0 = st.view ? Math.min(1, Math.max(0, st.view.x)) : (x0 + x1) / 2, cy0 = st.view ? Math.min(1, Math.max(0, st.view.y)) : (y0 + y1) / 2;
+    const min = Math.min(fit, W), k = st.view ? Math.min(Math.max(st.view.k, min), 256 * 2 ** 16) : fit, cx0 = st.view ? Math.min(1, Math.max(0, st.view.x)) : (mapFit.x0 + mapFit.x1) / 2, cy0 = st.view ? Math.min(1, Math.max(0, st.view.y)) : (mapFit.y0 + mapFit.y1) / 2;
     const left0 = cx0 - W / 2 / k, top0 = cy0 - H / 2 / k;
     if (st.view) st.view = { x: cx0, y: cy0, k };
     shownMap = { x: cx0, y: cy0, k };
@@ -733,21 +784,26 @@ function drawMap() {
       tiles.push([id, t]);
     }
     mapTiles = new Map(tiles);
-    const dests = new Map(T.filter((x) => x.destination).map((x) => [x.warehouseId, x]));
-    map.setAttribute('class', (sel ? 'picked' : '') + (st.view ? ' moved' : ''));
+    const kind = fxTheme(), dests = new Map(T.filter((x) => x.destination).map((x) => [x.warehouseId, x]));
+    // a draw that only moves the shipments (same view, new data) lets their dots glide to the new place; a pan or zoom must not
+    const glide = !!mapSeen && mapSeen.x === cx0 && mapSeen.y === cy0 && mapSeen.k === k && mapSeen.W === W && mapSeen.H === H;
+    mapSeen = { x: cx0, y: cy0, k, W, H };
+    map.setAttribute('class', (sel ? 'picked' : '') + (st.view ? ' moved' : '') + (glide ? ' glide' : ''));
     $('#map-fit').disabled = !st.view;
+    map.classList.toggle('fast', D.tracking?.speed > 1);
     const on = (x) => (x.late ? 'late' : 'ok') + (x === sel ? ' on' : '');
-    map.replaceChildren(s('g', { class: 'tiles', 'aria-hidden': 'true' }, [...mapTiles.values()]),
-      from && sel.latestCoordinate ? s('line', { x1: X(from), y1: Y(from), x2: X(sel.latestCoordinate), y2: Y(sel.latestCoordinate), class: on(sel) + ' done' }) : '',
+    if (!mapLayers.tiles.isConnected) map.append(mapLayers.tiles, mapLayers.routes, mapLayers.dots, mapLayers.wh);
+    mapLayers.tiles.replaceChildren(...mapTiles.values());
+    drawShipRoutes(T, sel, from, X, Y, on);
+    drawShipMarkers(T, sel, X, Y, on);
+    mapLayers.wh.replaceChildren(
       from ? s('circle', { cx: X(from), cy: Y(from), r: 5, class: 'from on' }, s('title', null, 'From ' + (from.city || from.name))) : '',
-      ...[...T].reverse().filter((x) => x.latestCoordinate && x.destination).map((x) => s('line', { x1: X(x.latestCoordinate), y1: Y(x.latestCoordinate), x2: X(x.destination), y2: Y(x.destination), class: on(x) })),
-      ...[...T].reverse().filter((x) => x.latestCoordinate).map((x) => s('circle', { cx: X(x.latestCoordinate), cy: Y(x.latestCoordinate), r: x === sel ? 7 : 5, class: on(x) + ' pick', 'data-ship': x.uid },
-        s('title', null, x.supplier + (x.kmLeft == null ? '' : ' \u00b7 ' + n0(Math.round(x.kmLeft)) + ' km left') + (x.late ? ' \u00b7 late' : '')))),
-      ...[...dests.values()].map((x) => s('rect', { x: +X(x.destination) - 6, y: +Y(x.destination) - 6, width: 12, height: 12, rx: 3, class: 'wh' }, s('title', null, x.warehouse))),
+      ...[...dests.values()].map((x) => kind ? art(s('g', { class: 'bld', transform: 'translate(' + X(x.destination) + ' ' + Y(x.destination) + ') scale(.75)' }, s('title', null, x.warehouse)), ICONS[kind].wh)
+        : s('rect', { x: +X(x.destination) - 6, y: +Y(x.destination) - 6, width: 12, height: 12, rx: 3, class: 'wh' }, s('title', null, x.warehouse))),
       // names on the outer side, so warehouses close to each other do not write over one another
       // (and one name only where two would still overlap, on a phone; the squares keep their title)
-      ...[...dests.values()].filter((x, k, A) => !A.slice(0, k).some((y) => W < 500 && Math.abs(X(x.destination) - X(y.destination)) < 100 && Math.abs(Y(x.destination) - Y(y.destination)) < 14)).map((x) => { const cx = +X(x.destination), left = cx > W - 110 || (dests.size > 1 && cx > 100 && cx < [...dests.values()].reduce((m, y) => m + +X(y.destination), 0) / dests.size);
-        return s('text', { x: +X(x.destination) + (left ? -11 : 11), y: +Y(x.destination) + 4, 'text-anchor': left ? 'end' : 'start' }, x.warehouse); }));
+      ...[...dests.values()].filter((x, k, A) => !A.slice(0, k).some((y) => W < 500 && Math.abs(X(x.destination) - X(y.destination)) < 100 && Math.abs(Y(x.destination) - Y(y.destination)) < 14)).map((x) => { const cx = +X(x.destination), r = kind ? 16 : 11, left = cx > W - 110 || (dests.size > 1 && cx > 100 && cx < [...dests.values()].reduce((m, y) => m + +X(y.destination), 0) / dests.size);
+        return s('text', { x: +X(x.destination) + (left ? -r : r), y: +Y(x.destination) + 4, 'text-anchor': left ? 'end' : 'start' }, x.warehouse); }));
     map.setAttribute('aria-label', 'Map of ' + T.filter((x) => x.latestCoordinate).length + ' shipment positions and their warehouse, ' + late + ' late');
   }
 }
@@ -793,6 +849,48 @@ $('#transit-mapbox').addEventListener('keydown', (e) => {
   });
   for (const t of ['pointerup', 'pointercancel']) map.addEventListener(t, (e) => P.delete(e.pointerId));
 }
+const trackNote = (x) => (x.tracking && !x.tracking.atDock && x.tracking.message !== 'On the way' && x.tracking.message) || ''; // why it stands still: the halfway stop or a delay
+const hhmm = (iso) => iso.slice(11, 16);
+const whenAt = (iso) => dMon(iso) + ' ' + hhmm(iso); // "15 Dec 15:40" (UTC like the rest of the page)
+const dockSince = (x) => { const at = x.tracking.milestones.find((m) => m.code === 'X1')?.at || x.tracking.eta || ''; return at.slice(0, 10) === new Date().toISOString().slice(0, 10) ? hhmm(at) : whenAt(at); };
+// the speed menu of the simulated provider (hidden on the official dataset) and, under it, how long ago the last round went to SCO
+function renderSim() {
+  const t = D.tracking, sel = $('#sim-speed'); $('#transit-sim').hidden = !t; if (!t) return;
+  if (!sel.options.length) sel.append(...t.speeds.map((v) => h('option', { value: v }, v === 1 ? '1x (real time)' : v + 'x')));
+  if (!st.simBusy) sel.value = t.speed;
+  sel.disabled = reloading(); simAge();
+}
+function simAge() { // ages count from the server's clock: the visitor's may be wrong
+  const t = D.tracking; if (!t || $('#app').hidden) return;
+  const gone = Date.now() - D.trackAt, a = t.updated && Math.max(0, Math.round((Date.parse(t.now) + gone - Date.parse(t.updated)) / 1000)), ahead = Date.parse(t.simulated) - Date.parse(t.now) > 60000;
+  $('#sim-age').classList.toggle('c-bad', !!st.simErr);
+  $('#sim-age').textContent = st.simErr || (t.updated ? 'updated ' + (a < 60 ? a + 's' : Math.floor(a / 60) + ' min') + ' ago' : 'not updated yet') + (ahead ? ' \u00b7 simulated time ' + whenAt(new Date(Date.parse(t.simulated) + gone * t.speed).toISOString()) : '');
+}
+setInterval(simAge, 1000);
+$('#sim-speed').addEventListener('change', async (e) => {
+  st.simBusy = true; st.simErr = '';
+  try {
+    const res = await fetch(API + '/tracking/speed', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders() }, body: JSON.stringify({ speed: +e.target.value }) });
+    if (res.status === 401) { signOut('Your session is no longer valid. Sign in again.'); return; }
+    const j = await res.json().catch(() => ({}));
+    if (res.ok) { D.tracking = j; D.trackAt = Date.now(); } else st.simErr = 'Speed not changed: ' + (j.error || 'HTTP ' + res.status);
+  } catch (err) { st.simErr = 'Speed not changed: ' + err.message; }
+  finally { st.simBusy = false; }
+  renderSim();
+});
+// the simulated provider: a delay or an arrival is saved as an event; the production's tracking service sends it to SCO within about 10 seconds, and the next refreshes bring it back
+async function simulate(uid, event) {
+  st.sim = { uid, text: 'Sending\u2026' }; renderTransit();
+  try {
+    const res = await fetch(API + '/shipments/' + encodeURIComponent(uid) + '/simulate', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders() }, body: JSON.stringify({ event }) });
+    if (res.status === 401) { signOut('Your session is no longer valid. Sign in again.'); return; }
+    const j = await res.json().catch(() => ({}));
+    st.sim = res.ok ? { uid, text: 'Sent to the tracking provider. The page updates within about 20 seconds.' } : { uid, bad: true, text: (j.error || 'HTTP ' + res.status) + '.' };
+  } catch (e) { st.sim = { uid, bad: true, text: 'Could not send it: ' + e.message }; }
+  renderTransit(); document.querySelector('#transit-detail [data-try="' + event + '"]')?.focus({ preventScroll: true });
+  if (st.sim.bad) return;
+  setTimeout(refresh, 8000); setTimeout(refresh, 18000);
+}
 // the picked shipment: its trip, what it carries and the late store orders short of that (the Today brief's own allocation)
 function renderShip(x) {
   const box = $('#transit-detail'); box.hidden = !x;
@@ -805,8 +903,14 @@ function renderShip(x) {
     h('dl', null,
       fact('From', x.origin ? x.origin.city || x.origin.name : 'not in the data'),
       fact('Left', x.kmLeft == null ? 'position not in the data' : km(x.kmLeft) + (x.kmTotal ? ' of ' + km(x.kmTotal) : '') + (x.transportMode ? ', ' + x.transportMode.toLowerCase() : '')),
+      trackNote(x) ? fact('Now', trackNote(x)) : null,
       fact('Promised', x.promised ? dMon(x.promised) : 'no date', x.late ? h('span', { class: 'c-bad' }, x.daysLate > 0 ? ', ' + x.daysLate + (x.daysLate === 1 ? ' day late' : ' days late') : ', late today') : ''),
-      fact('Estimated arrival', x.eta ? dMon(x.eta) : 'not in the data')),
+      fact('Estimated arrival', x.tracking?.eta ? whenAt(x.tracking.eta) : x.eta ? dMon(x.eta) : 'not in the data')),
+    x.tracking ? h('div', { class: 'trk' }, h('h4', null, x.tracking.simulated ? 'Tracking (simulated, ' + x.tracking.provider + ')' : 'Tracking (' + (x.tracking.provider || 'provider') + ')'),
+      h('ul', { class: 'ms' }, x.tracking.milestones.map((m) => h('li', null, h('time', { datetime: m.at }, whenAt(m.at)), m.text))),
+      x.tracking.simulated ? h('p', { class: 'try' }, h('b', null, 'Try it: '), h('button', { type: 'button', class: 'btn', 'data-try': 'delay', disabled: x.tracking.atDock || reloading(), onclick: () => simulate(x.uid, 'delay') }, 'Delay it 12 hours'),
+        h('button', { type: 'button', class: 'btn', 'data-try': 'arrive', disabled: x.tracking.atDock || reloading(), onclick: () => simulate(x.uid, 'arrive') }, 'It arrives now'),
+        x.tracking.atDock ? h('span', { class: 'muted', role: 'status' }, 'At the dock: the goods are not received here.') : st.sim?.uid === x.uid ? h('span', { class: st.sim.bad ? 'c-bad' : 'c-ok', role: 'status' }, st.sim.text) : null) : null) : null,
     h('p', null, h('b', null, 'Carries '), x.components.map((c) => c.name + ' ' + n0(Math.round(c.quantity)) + (miss(c) ? ' (the orders below miss ' + n0(Math.ceil(miss(c))) + ')' : '')).join(', ') || 'nothing in the data'),
     h('p', null, h('b', null, !by ? 'The store orders could not be loaded.' : W.length ? W.length + ' late store order' + (W.length === 1 ? ' waits' : 's wait') + ' for what it carries' : 'No late store order waits for what it carries.')),
     W.length ? h('ul', null, ...W.map((o) => h('li', null, o.label, h('small', null, (o.daysLate > 0 ? o.daysLate + ' d late \u00b7 ' : '') + 'misses ' + o.short.map((p) => n0(Math.ceil(p.missing)) + ' ' + p.name).join(', '))))) : '');
@@ -857,16 +961,50 @@ function renderWarehouses() {
 
 // ---- static controls ----
 $('#wh-q').addEventListener('input', (e) => setState({ tq: e.target.value }));
-function applyTheme() {
-  const light = document.documentElement.className === 't-light';
-  $('#theme').setAttribute('aria-pressed', String(light)); $('#theme').setAttribute('aria-label', 'Light mode');
-  $('#theme-label').textContent = light ? 'Light' : 'Dark'; $('#theme-icon').setAttribute('d', light ? I.sun : I.moon);
+// ---- theme: System (follows the device), Light, Dark, Xmas, Nakatomi. Saved in 'fh-theme'; no value = System. index.html sets the same classes before the first paint ----
+const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['xmas', 'Xmas'], ['nakatomi', 'Nakatomi']];
+const lightOS = matchMedia('(prefers-color-scheme: light)'), still = matchMedia('(prefers-reduced-motion: reduce)');
+const themeSaved = () => { const t = localStorage.getItem('fh-theme'); return THEMES.some((x) => x[0] === t) ? t : 'system'; };
+const themeNow = () => { const t = themeSaved(); return t === 'system' ? (lightOS.matches ? 'light' : 'dark') : t; };
+const fxTheme = () => { const t = themeNow(); return t === 'xmas' || t === 'nakatomi' ? t : ''; }; // the themes with icons on the map and falling snow or paper
+// the falling snow (Xmas) or paper (Nakatomi): one canvas behind the page, half size and 30 frames a second (soft snow, and the page stays idle). The loop runs only when it has something to show: this theme, switched on, tab visible, no reduced motion
+const fx = { cv: $('#fx'), id: 0, t: 0, f: [] }, snowOn = () => localStorage.getItem('fh-snow') !== 'off';
+function fxSync() {
+  const kind = fxTheme(), go = kind && snowOn() && !document.hidden && !still.matches;
+  $('#snow').hidden = !kind || still.matches; $('#snow').textContent = (kind === 'nakatomi' ? 'Falling paper' : 'Snow') + ': ' + (snowOn() ? 'on' : 'off');
+  if (!go) { cancelAnimationFrame(fx.id); fx.id = 0; fx.cv.hidden = true; return; }
+  if (fx.id) return;
+  fx.cv.hidden = false; fxSize(); fx.t = -99;
+  fx.f = Array.from({ length: innerWidth < 640 ? 25 : 60 }, () => ({ x: Math.random() * fx.cv.width, y: Math.random() * fx.cv.height, r: 0.8 + Math.random() * 1.4, v: 0.015 + Math.random() * 0.02, p: Math.random() * 6.3 }));
+  fx.id = requestAnimationFrame(fxTick);
 }
-$('#theme').addEventListener('click', () => {
-  const light = document.documentElement.className !== 't-light';
-  document.documentElement.className = light ? 't-light' : 't-dark';
-  localStorage.setItem('fh-theme', light ? 'light' : 'dark'); applyTheme(); render(); // SVG strokes read the theme colours
-});
+const fxSize = () => { fx.cv.width = innerWidth >> 1; fx.cv.height = innerHeight >> 1; };
+function fxTick(now) {
+  if (now - fx.t < 30) { fx.id = requestAnimationFrame(fxTick); return; }
+  const c = fx.cv, g = c.getContext('2d'), dt = Math.min(80, now - (fx.t || now)), paper = document.documentElement.classList.contains('t-nakatomi');
+  fx.t = now; g.clearRect(0, 0, c.width, c.height); g.fillStyle = paper ? 'rgba(226,232,242,.8)' : 'rgba(255,255,255,.85)'; g.beginPath();
+  for (const f of fx.f) {
+    f.y += f.v * dt * (paper ? 1.3 : 1); f.x += Math.sin(now / 1200 + f.p) * 0.3; if (f.y > c.height + 10) { f.y = -10; f.x = Math.random() * c.width; }
+    if (paper) { const a = now / 700 + f.p; g.setTransform(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), f.x, f.y); g.rect(-2.5, -3, 5, 6 * Math.abs(Math.cos(a * 1.7)) + 1); g.fill(); g.beginPath(); }
+    else { g.moveTo(f.x + f.r, f.y); g.arc(f.x, f.y, f.r, 0, 6.3); }
+  }
+  if (paper) g.setTransform(1, 0, 0, 1, 0, 0); else g.fill();
+  fx.id = requestAnimationFrame(fxTick);
+}
+function applyTheme() {
+  const t = themeNow(), c = document.documentElement.classList;
+  c.remove('t-light', 't-dark', 't-xmas', 't-nakatomi'); c.add(t === 'light' ? 't-light' : 't-dark'); if (fxTheme()) c.add('t-' + t);
+  $('#theme').value = themeSaved(); fxSync();
+}
+$('#theme').replaceChildren(...THEMES.map(([v, l]) => h('option', { value: v }, l)));
+$('#theme').addEventListener('change', (e) => { if (e.target.value === 'system') localStorage.removeItem('fh-theme'); else localStorage.setItem('fh-theme', e.target.value); applyTheme(); render(); }); // render: the SVG strokes and the map icons read the theme
+lightOS.addEventListener('change', () => { if (themeSaved() === 'system') { applyTheme(); render(); } });
+still.addEventListener('change', fxSync); document.addEventListener('visibilitychange', fxSync);
+addEventListener('resize', fxSize);
+addEventListener('scroll', () => { // Nakatomi: how far down the page is (0 to 1); the CSS darkens Hans with it
+  if (fxTheme() === 'nakatomi') $('#nak').style.setProperty('--p', Math.min(1, Math.max(0, scrollY / (document.documentElement.scrollHeight - innerHeight || 1))).toFixed(3));
+}, { passive: true });
+$('#snow').addEventListener('click', () => { localStorage.setItem('fh-snow', snowOn() ? 'off' : 'on'); fxSync(); });
 applyTheme();
 
 // sidebar: in-page links, the one for the section in view is marked current
@@ -898,6 +1036,5 @@ addEventListener('scroll', () => {
   requestAnimationFrame(trackNav);
 }, { passive: true });
 document.querySelector('#nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) { clicked = a.dataset.id; markNav(clicked); } });
-markNav((location.hash || '#overview').slice(1));
 
 if (sessionStorage.getItem('cc-auth')) enter(); else showGate();

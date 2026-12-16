@@ -45,7 +45,8 @@ ClassMethod PageJson(wh As %String) As %String [ Language = python ]
         "defs": lambda: json.dumps({k: kpi("definitions/" + d) for k, d in (("late", "SupplierLateDeliveryRate"), ("delay", "SupplierAvgDelayDays"), ("fill", "SupplierFillRate"),
             ("exp", "ExpiringInventoryPct"), ("lso", "LateSalesOrders"))}),
         "kpis": lambda: iris.cls(__name__).KpisJson(wh),
-        "transit": lambda: iris.cls("CrunchCo.API.InTransit").Json(wh)}
+        "transit": lambda: iris.cls("CrunchCo.API.InTransit").Json(wh),
+        "tracking": iris.cls("CrunchCo.Tracking.Simulator").ClockJson}
     out, errors = [], {}
     for k, f in parts.items():
         try: out.append('"%s":%s' % (k, f()))

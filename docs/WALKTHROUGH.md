@@ -14,7 +14,7 @@ This walk-through uses the default **Freshhold dataset** (three warehouses, real
    <img src="screenshots/today-light.jpg" alt="Today brief, light theme" width="760">
 3. **Compare the ways out.** Crunchy Potato Chips are under the minimum in Milano (200 of 260). SCO simulates each option on its own copy of the data ([scenario analysis](HOW-IT-WORKS.md#scenario-analysis-sco-scsam)): waiting is not feasible (nothing is on the way), a reorder takes 4.4 days and 622 EUR, moving stock from Rotterdam takes 2 days and 41 EUR and leaves Rotterdam above its own minimum: recommended.
 4. **Act.** Pick an option (the recommended one is preselected), press **Called**, **Checked**, **Pulled** or **Decided** and confirm. SCO's workflow records the choice and closes the Issue, and the note, user and time are stored in its resolution note. Before the options are there, the same button just closes the Issue. The list refreshes.
-5. **See what is on the way.** 38 supplier shipments, 15 late, with the last known position and the km left; pick one to see which store orders wait for it ([In transit](HOW-IT-WORKS.md#in-transit)).
+5. **See what is on the way.** 38 supplier shipments, 15 late, with the last known position and the km left; pick one to see which store orders wait for it ([In transit](HOW-IT-WORKS.md#in-transit)). On the Freshhold dataset the positions come from a **simulated** tracking provider: a truck is already at the dock (the Today card says *Unload*), and *Try it* under a picked shipment delays it 12 hours or brings it to the dock; the page updates within about 20 seconds. The menu *Simulated tracking* runs the trips at 100x, 200x or 500x, with a new position every 10 seconds: a truck drives at 60 km/h, stops halfway for customs clearance (the row says until when) and leaves in time for its expected arrival. The stop is part of the simulation: we added it so that the vehicles move at a realistic speed and still arrive on the date in the data.
 
    <img src="screenshots/in-transit.jpg" alt="A shipment picked on the map, with the 9 late store orders that wait for it" width="760">
 6. **Pick a lot.** *Next to expire* lists lots first-expired-first-out. For one product, `GET /lots/next?item=CC-PRD-03` returns the lot to pack ([21-day rule](HOW-IT-WORKS.md#definitions-that-matter)) and why the others were skipped.
@@ -29,9 +29,17 @@ This walk-through uses the default **Freshhold dataset** (three warehouses, real
 9. **Open the BI dashboard** (link in the page header): the SCO Analytics dashboard *Freshhold / Monday Morning* with the pivots behind the KPIs (screenshot: official contest dataset).
 
    <img src="screenshots/bi-dashboard.jpg" alt="IRIS BI dashboard Freshhold / Monday Morning" width="760">
-10. **Open the user menu** (Sam's face, top right). It holds the time of the last update (the page refreshes by itself every 10 seconds; the dot on the face is green while that works, red when some data could not be loaded) and the dark / light switch.
+10. **Open the user menu** (Sam's face, top right). It holds the time of the last update (the page refreshes by itself every 10 seconds; the dot on the face is green while that works, red when some data could not be loaded) and the **Theme** choice: *System* (the default, it follows the device, also when the device switches between light and dark), *Light*, *Dark*, *Xmas* and *Nakatomi*. The choice is kept in the browser.
 
-   <img src="screenshots/user-menu.jpg" alt="User menu: last update, theme, Reset demo data, other people on the demo, Reset anyway" width="320">
+   <img src="screenshots/user-menu.jpg" alt="User menu: last update, theme choice, Reset demo data, Sign out" width="320">
+
+   The last two themes are for fun and keep every text and number as it is. **Xmas** has a green page, falling snow, a hat on the logo, a string of lights under the header and candy stripes on the distance bars; on the *In transit* map each shipment is a sleigh with Santa and a reindeer, looking towards its warehouse (a house with a snowy roof). A sleigh at the dock is parked beside the house with its gifts on the ground. **Nakatomi** is a tribute to *Die Hard*: the tower stands beside the page and scrolls with it, John is on the roof with a Santa hat, Hans gets darker as you scroll down until he is gone, and at the bottom there is Nakatomi Plaza (on narrow screens the tower stands behind the cards). It has a dark blue page, orange buttons, paper falling instead of snow, courier vans for the shipments and lit towers for the warehouses. The ring around each icon says the same as the dot colours of the other themes: light for on time, red for late, green for at the dock, and the table still says it in words. The *Snow* or *Falling paper* button in the menu switches the falling pieces off, and the choice is remembered. They also stop by themselves when the tab is hidden or the device asks for reduced motion.
+
+   <img src="screenshots/theme-xmas.jpg" alt="The Xmas theme: green page, snow, sleighs on the map" width="760">
+
+   <img src="screenshots/theme-nakatomi.jpg" alt="The Nakatomi theme: the tower beside the page, John with a Santa hat on the roof, Hans falling" width="760">
+
+   <img src="screenshots/theme-nakatomi-plaza.jpg" alt="The end of the page in the Nakatomi theme: Nakatomi Plaza and a Die Hard cinema sign" width="760">
 
    On the public demo it also has **Reset demo data**: Monday morning again, for everyone. It says when other people are using the demo; *Reset anyway* goes ahead all the same. After the confirmation a card at the top shows how far the server is, and the page stays usable while SCO prepares the options again ([rules and times](INSTALL.md#public-demo)).
 

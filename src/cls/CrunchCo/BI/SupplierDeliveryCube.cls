@@ -32,7 +32,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   </dimension>
   <dimension name="atRiskShipment" hasAll="false">
     <hierarchy name="H1">
-      <level name="flag" sourceExpression="##class(CrunchCo.BI.SupplierDeliveryCube).AtRiskFlag(##class(CrunchCo.BI.SupplierDeliveryCube).Due(%source.committedTimeOfArrival,%source.requestedTimeOfArrival,%source.purchaseOrder),%source.actualTimeOfArrival,%source.estimatedTimeOfArrival)"/>
+      <level name="flag" sourceExpression="##class(CrunchCo.BI.SupplierDeliveryCube).AtRiskFlag(##class(CrunchCo.BI.SupplierDeliveryCube).Due(%source.committedTimeOfArrival,%source.requestedTimeOfArrival,%source.purchaseOrder),%source.actualTimeOfArrival,##class(CrunchCo.BI.SupplierDeliveryCube).Eta(%source.updatedEta,%source.estimatedTimeOfArrival))"/>
     </hierarchy>
   </dimension>
   <dimension name="deliveredShipment" hasAll="false">
@@ -40,7 +40,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
       <level name="flag" sourceExpression="##class(CrunchCo.BI.SupplierDeliveryCube).DeliveredFlag(%source.actualTimeOfArrival)"/>
     </hierarchy>
   </dimension>
-  <dimension name="month" hasAll="false" type="time" sourceExpression="%source.committedTimeOfArrival">
+  <dimension name="month" hasAll="false" type="time" sourceProperty="committedTimeOfArrival">
     <hierarchy name="H1">
       <level name="month" timeFunction="MonthYear"/>
     </hierarchy>
@@ -83,12 +83,18 @@ ClassMethod OnTimeFlag(com As %String, act As %String) As %String [ Language = p
     return "OnTime" if act and com and act <= com else ""
 }
 
-/// "AtRisk" for an in-transit shipment already past its due date (asOf) or whose ETA is after it, else empty.
+/// "AtRisk" for an in-transit shipment already past its due date (asOf) or whose ETA (updated, else estimated) is after it, else empty.
 ClassMethod AtRiskFlag(com As %String, act As %String, eta As %String) As %String [ Language = python ]
 {
     import iris
     if act or not com: return ""
     return "AtRisk" if iris.cls("CrunchCo.Config").AsOf() > com or (eta and eta > com) else ""
+}
+
+/// The ETA to trust: the tracking provider's updated one, else the original estimate.
+ClassMethod Eta(updated As %String, estimate As %String) As %String
+{
+    Quit $select(updated '= "":updated, 1:estimate)
 }
 
 /// Date the shipment is measured against: its own committed date, else the purchase order's committed, then requested date.

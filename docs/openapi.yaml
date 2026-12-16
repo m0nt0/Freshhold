@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Freshhold API (CrunchCo Distribution)
-  version: "1.3.6"
+  version: "1.4.0"
 servers:
   - url: http://localhost:52773/api/crunchco/v1
 security:
@@ -49,11 +49,74 @@ paths:
                     promised: {type: string, nullable: true, description: "Committed (else requested) arrival date"}
                     late: {type: boolean}
                     daysLate: {type: integer}
-                    eta: {type: string, nullable: true, description: "The data's own ETA date"}
+                    eta: {type: string, nullable: true, description: "ETA date: the updated one (SupplyShipment.updatedEta) when the tracking provider gave one, else the data's own"}
+                    tracking:
+                      type: object
+                      nullable: true
+                      description: "Null without tracking (always on the official dataset). simulated is true for the provider Freshhold Simulator. atDock: the truck is at the dock, the goods are not received."
+                      properties:
+                        provider: {type: string, nullable: true}
+                        simulated: {type: boolean}
+                        status: {type: string, description: "Active or Closed"}
+                        updated: {type: string, nullable: true, description: "UTC ISO time of the last update"}
+                        eta: {type: string, nullable: true, description: "UTC ISO"}
+                        atDock: {type: boolean}
+                        message: {type: string, description: "What the provider says now: on the way, customs clearance until a time, delayed and why, or arrived at the dock"}
+                        milestones: {type: array, items: {type: object, properties: {code: {type: string, description: "AF departed, X4 halfway stop, P1 on the way again, X1 at the dock, 1 on time, 2 late or delayed"}, text: {type: string}, at: {type: string}}}}
                     components: {type: array, items: {type: object, properties: {productId: {type: string}, name: {type: string}, quantity: {type: number}}}}
                     issueId: {type: string, nullable: true, description: "Open SCO issue of the shipment"}
                     nearlyThere: {type: boolean, description: "kmLeft under 50"}
         "404": {$ref: "#/components/responses/UnknownWarehouse"}
+  /shipments/{uid}/simulate:
+    post:
+      summary: "Simulated tracking (Freshhold dataset): delay a shipment 12 hours or bring it to the dock"
+      description: "Saves one tracking event; the production's tracking service sends it to SCO within about 10 seconds. Needs no SCO role."
+      parameters:
+        - {name: uid, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event]
+              properties:
+                event: {type: string, enum: [delay, arrive]}
+      responses:
+        "202": {description: Event saved}
+        "400": {description: Invalid body or event}
+        "404": {description: Unknown shipment, shipment of another tracking provider, or the official dataset}
+        "409": {description: Already at the dock, an event still waiting to be sent, or 3 delays already}
+        "503": {description: The data is being reloaded}
+  /tracking/speed:
+    post:
+      summary: "Simulated tracking (Freshhold dataset): how many times faster than real time the shipments move"
+      description: "One speed for everybody, for 30 minutes (10 at 500x), then 1x again. Needs no SCO role."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [speed]
+              properties:
+                speed: {type: integer, enum: [1, 100, 200, 500]}
+      responses:
+        "200":
+          description: The clock, as in the tracking part of /page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  speed: {type: integer}
+                  speeds: {type: array, items: {type: integer}}
+                  now: {type: string, description: "UTC ISO, server time"}
+                  simulated: {type: string, description: "UTC ISO, simulated time"}
+                  updated: {type: string, nullable: true, description: "UTC ISO, last round sent to SCO"}
+        "400": {description: Another value}
+        "404": {description: The official dataset}
+        "503": {description: The data is being reloaded}
   /brief:
     get:
       summary: "Today brief: one headline and 3-6 ranked actions (call first, late store orders through the BOM, humidity, expiry, pack first)"
@@ -183,7 +246,7 @@ paths:
     get:
       summary: Everything the page shows besides the brief, in one answer
       description: >-
-        Each key holds what its own route answers (warehouses, status, forecast, lots, summary, suppliers, kpis, transit), plus readings (relative humidity of the last 24 hours by zone),
+        Each key holds what its own route answers (warehouses, status, forecast, lots, summary, suppliers, kpis, transit), plus tracking (the simulated clock, as POST /tracking/speed answers; null on the official dataset), readings (relative humidity of the last 24 hours by zone),
         issues (open in SCO), ships (supplier and warehouse of the shipments those issues are about), net (supplier KPIs over all warehouses) and defs (SCO KPI definitions with their thresholds).
         A part that fails is left out and its message is in errors.
       parameters:

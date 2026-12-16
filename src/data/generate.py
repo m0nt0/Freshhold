@@ -291,6 +291,29 @@ for a in [x[0] for x in WH]:
                         "unitCost": round(d_ * 0.0007 + rng4.uniform(0.05, 0.25), 2), "costCurrency": "EUR", "transportationMode": "TRUCK"})
 put("shippingcosts", SC_); put("routelegs", RL)
 
+# ---- Simulated tracking (CrunchCo.Tracking.Simulator): a shipment moves in a straight line from its position to the warehouse, with a stop halfway, reaching it at its ETA, so the position must be reachable by then at the
+# km per day of its mode (the table of Simulator.Speed). Positions that are not (an Asian sea leg due in four days) are brought closer along the same line. A correction after the extraction above:
+# the random sequence and every other file stay as they were. A shipment without ETA is measured against its promised date, so the ETA the simulator derives does not make it newly late.
+SPEED = {"TRUCK": 600, "RAIL": 700, "SEA": 800, "AIR": 5000}
+fixed = 0
+for r in SH:
+    if r["status"] != "InTransit" or not r.get("latestCoordinate"): continue
+    days = (datetime.strptime(r.get("estimatedTimeOfArrival") or r["committedTimeOfArrival"], F) - ANCHOR).total_seconds() / 86400
+    if days <= 0: continue
+    a, b = tuple(float(x) for x in r["latestCoordinate"].split(",")), wh_pt[r["destinationLocationId"]]
+    left, can = km(a, b), 0.9 * SPEED[r.get("transportMode") or "TRUCK"] * days
+    if left > can:
+        f = can / left
+        r["latestCoordinate"] = "%.4f,%.4f" % (b[0] + (a[0] - b[0]) * f, b[1] + (a[1] - b[1]) * f); fixed += 1
+# one shipment already at the dock (its truck stands at the warehouse, the goods are not received yet), and the events of the others: a few delays that already happened (their effect is in the
+# data's ETA: they are history), and one that comes a few hours after the load. A delay after the load goes to a shipment that is late anyway, so no issue appears or disappears by itself.
+dock = next(r for r in SH if r["uid"] == "CC-SH-301")
+dock["latestCoordinate"] = "%.4f,%.4f" % wh_pt[dock["destinationLocationId"]]
+dock["estimatedTimeOfArrival"] = t(ANCHOR - timedelta(minutes=90))
+EV = [("CC-SH-301", "arrive", 0, "", -90 / 60), ("CC-SH-318", "delay", 5, "Driver rest period at the border", -9), ("CC-SH-309", "delay", 8, "Rail yard congestion", -20),
+      ("CC-SH-329", "delay", 12, "Customs inspection", -30), ("CC-SH-194", "delay", 6, "Vehicle breakdown, replacement dispatched", -5), ("CC-SH-312", "delay", 4, "Detour after a road closure", 4)]
+put("trackingevents", [{"shipment": u, "kind": k, "hours": h, "reason": w, "eventTime": t(ANCHOR + timedelta(hours=o))} for u, k, h, w, o in EV])
+print("tracking: %d positions brought closer" % fixed)
 for k, v in out.items():
     json.dump(v, open(os.path.join(OUT, k + ".json"), "w"), indent=0)
 

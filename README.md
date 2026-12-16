@@ -20,13 +20,17 @@ Freshhold turns the data already in SCO into one ranked list of things to do. Ev
 
 1. **Read Today.** One sentence and a ranked list, each action with a priority and the numbers behind it.
 2. **Choose and act.** SCO proposes options with cost, time and feasibility, one recommended. Sam picks one and presses **Called**, **Pulled** or **Decided**; SCO records the choice and closes the Issue.
-3. **See what is on the way.** Pick a late shipment on the map to see which store orders wait for it.
+3. **See what is on the way.** Pick a late shipment on the map to see which store orders wait for it. On our dataset the trips are simulated and move by themselves: run them at 100x, 200x or 500x, delay one or bring it to the dock.
 4. **Pack the right lot.** First-expired-first-out, with at least 21 days of life left: `GET /lots/next?item=...` also says why the other lots were skipped.
 5. **Look ahead at humidity.** A 72-hour forecast per warehouse and indoor sensors; an SCO Issue opens before the damp air arrives.
 
 <img src="docs/screenshots/in-transit.jpg" alt="A late shipment picked on the map, with the 9 store orders that wait for it" width="600">
 
 <img src="docs/screenshots/overview-dark.jpg" alt="Overview: KPI tiles, on-time delivery, fill rate and stock by days to expiry, dark theme" width="760">
+
+**Choose a theme** in the user menu: *System* (the default, it follows your device), *Light*, *Dark*, *Xmas* or *Nakatomi*. Xmas and Nakatomi add falling snow or paper, with an on/off button, and draw the shipments on the map as sleighs or couriers' vans and the warehouses as houses or lit towers. Nakatomi is a tribute to *Die Hard*, which is clearly an Xmas movie: scroll down to follow Hans along the tower, from John on the roof to the plaza. All drawings are our own cartoons; this is a fan tribute, not connected with or approved by the owners of the film.
+
+<img src="docs/screenshots/theme-xmas.jpg" alt="The Xmas theme: green page, snow, sleighs on the map" width="370"> <img src="docs/screenshots/theme-nakatomi.jpg" alt="The Nakatomi theme: the tower beside the page, John with a Santa hat on the roof, Hans falling" width="370">
 
 The full walk-through, with every screen and the numbers on the official contest dataset: [Sam's Monday, step by step](https://github.com/m0nt0/Freshhold/blob/main/docs/WALKTHROUGH.md).
 
@@ -65,7 +69,7 @@ FRESHHOLD_DATASET=official docker compose up -d --build
 | **2. Next-expiring lot API** | `GET /lots/next?item=`: the lot to pack next, with the 21-day rule and an optional pick plan | SCO inventory data, IRIS REST API, Issue Management |
 | **3. Humidity alerts** | Hourly Open-Meteo forecast; an Issue opens at 85% with the peak, the spell and the products at risk | Data Integration, Business KPI, Issue Management |
 | **4. Warehouse dashboard** | One page with the brief, KPIs, suppliers, lots, humidity and issues, plus an IRIS BI dashboard | Analytics Cube, Business KPI, Dashboard |
-| **Beyond the tasks** | Options on each issue, simulated by SCO where the data allows it | Issue Analysis, Scenario Analysis, Workflow |
+| **Beyond the tasks** | Options on each issue, simulated by SCO where the data allows it; simulated shipment tracking (a stand-in provider writes SCO's tracking objects, Freshhold dataset only) | Issue Analysis, Scenario Analysis, Workflow, Data Integration |
 
 The code behind each task: [How Freshhold works](https://github.com/m0nt0/Freshhold/blob/main/docs/HOW-IT-WORKS.md#contest-tasks).
 
@@ -89,7 +93,7 @@ The code behind each task: [How Freshhold works](https://github.com/m0nt0/Freshh
 | Business Intelligence Visualization | Tableau dashboard *Freshhold - Monday Morning* connected live to IRIS over JDBC: `tableau/Freshhold-Monday-Morning.twb`, [how to open it, with screenshot](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#tableau). Nice to have, not the proof of this bonus: IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`; the same dashboard rendered in a Streamlit app: `streamlit/` ([IRIS BI in Streamlit](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#iris-bi-in-streamlit-community-idea-dpi-i-710)); Apache Superset connected to IRIS over SQL with a six-chart dashboard: `superset/` ([External BI](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#external-bi-apache-superset)) | + |
 | Embedded Python | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](https://github.com/m0nt0/Freshhold/blob/main/docs/HOW-IT-WORKS.md#architecture)) | + |
 | Docker Container Usage | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` | + |
-| IPM Package Deployment | `module.xml` 1.3.6, install verified on the SCO image ([IPM install](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md#ipm-install)) | + |
+| IPM Package Deployment | `module.xml` 1.4.0, install verified on the SCO image ([IPM install](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md#ipm-install)) | + |
 | Online Demo | [https://freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html) on InterSystems Developer Cloud, `sam` / `sam` already filled in (limited demo account, data reset daily or on request from the user menu; see [Public demo](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md#public-demo)) | + |
 | Implement an InterSystems Community Idea | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#iris-bi-in-streamlit-community-idea-dpi-i-710)) | + |
 | Find a Bug in Supply Chain Orchestrator | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs; [#58](https://github.com/intersystems-community/sco-bug-reports/issues/58) the guide's example body of `resolvescenarioanalysis` (`scenarioAnalysisId`) is refused, the API reference spells the field `scenarioanalysisId`; [#59](https://github.com/intersystems-community/sco-bug-reports/issues/59) with a larger `Run Issue Analysis` pool one workflow choice closes other issues. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) | + |

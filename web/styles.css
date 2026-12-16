@@ -4,20 +4,49 @@
 @font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/plus-jakarta-sans-latin.woff2) format('woff2');
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* Freshhold dashboard. Two themes on <html>: status colours are per theme so text keeps 4.5:1. */
-.t-dark{--fg:#FFFFFF;--muted:#A0AEC0;--soft:#C9D1E8;--line:rgba(255,255,255,.08);--chip:rgba(255,255,255,.03);--track:#22234B;--navOn:rgba(26,31,55,.9);--rowOn:rgba(88,44,255,.18);--panel:#0B1037;
+.t-dark{--fg:#FFFFFF;--muted:#A0AEC0;--soft:#C9D1E8;--line:rgba(255,255,255,.08);--chip:rgba(255,255,255,.03);--track:#22234B;--navOn:rgba(26,31,55,.9);--rowOn:rgba(88,44,255,.18);--zon:rgba(88,44,255,.35);--panel:#0B1037;
   --card:linear-gradient(127deg,rgba(6,11,40,.94) 19%,rgba(10,14,35,.6) 77%);--navIcon:rgba(26,31,55,.9);
   --ok:#01B574;--warn:#FFB547;--bad:#FF8A8A;--info:#7FE7FF;--chart:#2CD9FF;--fc:#A99BFF;--fct:#B9AEFF;
   --bg:radial-gradient(1200px 700px at 85% -10%,#1B1F5E 0%,rgba(27,31,94,0) 60%),linear-gradient(159deg,#0F123B 14%,#090D2E 56%,#020515 86%)}
-.t-light{--fg:#0F123B;--muted:#525C7A;--soft:#3D4766;--line:rgba(15,18,59,.10);--chip:rgba(15,18,59,.035);--track:#E3E6F3;--navOn:#ECEBFF;--rowOn:rgba(88,44,255,.08);--panel:#FFFFFF;
+.t-light{--fg:#0F123B;--muted:#525C7A;--soft:#3D4766;--line:rgba(15,18,59,.10);--chip:rgba(15,18,59,.035);--track:#E3E6F3;--navOn:#ECEBFF;--rowOn:rgba(88,44,255,.08);--zon:rgba(88,44,255,.12);--panel:#FFFFFF;
   --card:rgba(255,255,255,.88);--navIcon:#4F5A82;
   --ok:#067647;--warn:#B54708;--bad:#C01048;--info:#026AA2;--chart:#0284C7;--fc:#9B87FF;--fct:#4B23D9;
   --bg:radial-gradient(1200px 700px at 85% -10%,#E4DEFF 0%,rgba(228,222,255,0) 60%),linear-gradient(159deg,#F5F6FC 14%,#EEF0F8 56%,#E6E9F5 86%)}
 :root{--accent:#582CFF}
 html{background:#060B26}
 html.t-light{background:#EEF0F8}
+/* Xmas and Nakatomi sit on .t-dark (map tiles, shadows) and change the colours; text keeps 4.5:1. No blur on the cards: the snow moves behind them */
+.t-xmas{--fg:#FFF9F0;--muted:#B7CBBD;--soft:#D8E6DB;--line:rgba(255,249,240,.16);--chip:rgba(255,249,240,.06);--track:#1D4A37;--navOn:rgba(179,32,44,.4);--rowOn:rgba(242,193,78,.14);--zon:rgba(179,32,44,.45);--panel:#0D2A1F;
+  --card:rgba(8,36,26,.94);--navIcon:#14402F;--ok:#5BD69A;--warn:#FFC766;--bad:#FF9C94;--info:#BFE3F2;--chart:#BFE3F2;--fc:#F2C14E;--fct:#F2C14E;--link:#F2C14E;--accent:#B3202C;
+  --bg:radial-gradient(900px 500px at 15% -10%,rgba(242,193,78,.10),rgba(242,193,78,0) 60%),linear-gradient(159deg,#0E3325 14%,#0A2619 56%,#06170F 86%)}
+.t-nakatomi{--fg:#EAF1FA;--muted:#9DB0C9;--soft:#C6D3E4;--line:rgba(190,215,240,.18);--chip:rgba(190,215,240,.06);--track:#1B2A42;--navOn:rgba(194,65,12,.35);--rowOn:rgba(255,164,92,.14);--zon:rgba(194,65,12,.45);--panel:#0B1424;
+  --card:rgba(11,18,32,.9);--navIcon:#1B2A42;--ok:#4ADE9A;--warn:#FFC46B;--bad:#FF9A8F;--info:#7DD3FC;--chart:#7DD3FC;--fc:#FFB36B;--fct:#FFB36B;--link:#FFA45C;--accent:#C2410C;
+  --bg:radial-gradient(1000px 420px at 50% 112%,rgba(255,138,61,.22),rgba(255,138,61,0) 70%),linear-gradient(170deg,#0A1224 10%,#060A14 55%,#04060C 90%)}
+html.t-xmas{background:#06170F}html.t-nakatomi{background:#04060C}
+:is(.t-xmas,.t-nakatomi) .card{backdrop-filter:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+:is(.t-xmas,.t-nakatomi) :is(.gate,.app){position:relative} /* above the canvas */
+/* Nakatomi: the tower stands behind the whole page and scrolls with it: John on the roof, the plaza at the end. Hans stays in view and gets darker with --p (0 top, 1 end; set in app.js) */
+#nak{display:none}.t-nakatomi #nak{display:block;position:absolute;inset:0;overflow:clip;pointer-events:none}.t-nakatomi body{position:relative}
+#nak i{display:block;background:center/contain no-repeat}
+#nak .tower{position:absolute;top:0;bottom:56px;right:12px;width:204px;background:url(img/nakatomi-roof.svg) 0 178px/100% auto no-repeat,url(img/nakatomi-base.svg) 0 100%/100% auto no-repeat}
+#nak .tower::before{content:'';position:absolute;inset:271px 0 169px;background:url(img/nakatomi-floors.svg) 0 0/100% auto}
+#nak .john{height:182px;margin:8px 0 0;background-image:url(img/nakatomi-john.svg)}
+#nak .hans{position:sticky;top:34vh;height:250px;margin-top:130px;background-image:url(img/nakatomi-hans.svg);opacity:calc(3 - 3.6*var(--p,0));filter:brightness(calc(1 - 1.15*var(--p,0)));transform:scale(calc(1 - .4*var(--p,0)))}
+#nak .plaza{position:absolute;inset:auto 0 0;height:320px;background:url(img/nakatomi-plaza.svg) 50% 100%/cover no-repeat}
+#nak .signs{position:absolute;inset:auto 230px 62px 20px;display:flex;flex-wrap:wrap;gap:20px 48px;align-items:flex-end;justify-content:center}
+#nak b{padding:14px 22px;border-radius:6px;background:#33496B;border-bottom:8px solid #1C2C45;color:#fff;font-size:24px;font-weight:800;letter-spacing:.14em;text-align:center}
+#nak p{margin:0;padding:12px 24px;border:5px dotted #FFC96B;border-radius:10px;background:#F7F1E1;color:#B3121F;font-size:34px;font-weight:800;letter-spacing:.06em;line-height:1.1;text-align:center}#nak small{display:block;color:#1B2233;font-size:14px;letter-spacing:.04em;line-height:1.5}
+@media (min-width:1200px){.t-nakatomi .app{padding-right:230px;padding-bottom:350px}}
+@media (max-width:1199px){ /* no room beside the cards: the tower stands behind them, John above and the plaza below */
+.t-nakatomi .app{padding-top:206px;padding-bottom:400px}.t-nakatomi :is(.top,.segs,.combo,footer){background:var(--panel)}.t-nakatomi :is(.top,footer){border-radius:14px;padding:10px 12px}.t-nakatomi{--card:rgba(11,18,32,.87)}
+#nak .tower{right:50%;margin-right:-102px}#nak .signs{inset:auto 12px 76px}
+}
+
 body{margin:0;min-height:100vh;background:var(--bg);background-attachment:fixed;color:var(--fg);font:14px/1.45 'Plus Jakarta Sans',system-ui,sans-serif}
 a{color:#9F7AFF}a:hover{color:#C4B1FF}
 .t-light a{color:#4B23D9}
+:where(.t-xmas,.t-nakatomi) a{color:var(--link)}:where(.t-xmas,.t-nakatomi) a:hover{color:var(--fg)}
 :focus-visible{outline:2px solid var(--chart);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip{position:absolute;left:-999px;top:8px;z-index:10;padding:10px 14px;border-radius:10px;background:var(--accent);color:#fff}
@@ -82,9 +111,8 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 #reset-force-box:not([hidden]){display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}#reset-force{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 #reset-dlg{width:min(460px,calc(100vw - 32px));background:var(--panel);color:var(--fg);padding:28px;backdrop-filter:none;box-shadow:0 24px 64px rgba(0,0,0,.45)}#reset-dlg::backdrop{background:rgba(2,5,21,.7)}
 #reset-dlg h2{margin:0 0 12px;font-size:20px}#reset-dlg p{margin:0 0 12px}.dlg-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
-.side-out{margin-top:18px;width:100%;justify-content:center}
 #login label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
-input{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);font:inherit;font-size:13px;box-sizing:border-box}
+input,select{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);font:inherit;font-size:13px;box-sizing:border-box}
 input::placeholder{color:var(--muted)}
 
 /* warehouse selector */
@@ -164,8 +192,7 @@ th:first-child,td:first-child{padding-left:0}th:last-child,td:last-child{padding
 .pills button{min-height:44px;min-width:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .pills button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 #zones button{font-weight:600}
-#zones button[aria-pressed="true"]{background:rgba(88,44,255,.35);color:var(--fg)}
-.t-light #zones button[aria-pressed="true"]{background:rgba(88,44,255,.12)}
+#zones button[aria-pressed="true"]{background:var(--zon);color:var(--fg)}
 
 /* humidity chart */
 #humidity{display:flex;flex-direction:column;gap:12px}
@@ -241,35 +268,56 @@ main section,main .card{scroll-margin-top:20px}
 #transit-mapbox{position:relative;margin-top:14px;border-radius:14px}
 .map-btns{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}.map-btns button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:20px;font-weight:700;line-height:1}.map-btns button:disabled{opacity:.5;cursor:default}
 #transit-map{display:block;width:100%;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y;border-radius:14px;background:var(--chip)}.t-dark #transit-map .tiles{filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.9)}
+#transit-sim{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;justify-items:end;margin-left:auto}#transit-sim[hidden]{display:none}#transit-sim label{font-weight:600;font-size:13px}#sim-age{grid-column:1/-1;margin:0;text-align:right;font-variant-numeric:tabular-nums}
 #transit-legend a{color:inherit}
-#transit-map line{stroke-width:2;stroke-linecap:round}#transit-map line.ok{stroke:var(--chart);opacity:.6}#transit-map line.late{stroke:var(--bad);opacity:.7}
-#transit-map circle,#transit-map rect{stroke:var(--panel);stroke-width:1.5px}#transit-map circle.ok{fill:var(--chart)}#transit-map circle.late{fill:var(--bad)}#transit-map rect.wh{fill:var(--accent)}#transit-map text{fill:var(--fg);font-size:11px;font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+#transit-map .routes path{fill:none;stroke-width:2;stroke-linecap:round}#transit-map path.ok{stroke:var(--chart);opacity:.6}#transit-map path.late{stroke:var(--bad);opacity:.7}
+#transit-map .dots>circle,#transit-map .wh>circle,#transit-map .wh>rect{stroke:var(--panel);stroke-width:1.5px}#transit-map circle.ok{fill:var(--chart)}#transit-map circle.late{fill:var(--bad)}#transit-map rect.wh{fill:var(--accent)}#transit-map text{fill:var(--fg);font-size:11px;font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 #transit-map:active{cursor:grabbing}#transit-map.moved{touch-action:none}
 #transit-legend{margin-top:8px}
 #transit table{min-width:560px}#transit td small,#transit th small{display:block;font-size:11px;color:var(--muted);font-weight:500}
 #transit .bar b{width:76px}
 #transit-map .pick,#transit tr.pick{cursor:pointer}#transit tr.pick:hover,#transit tr.on{background:var(--chip)}
-#transit-map.picked line:not(.on),#transit-map.picked circle:not(.on){opacity:.2}#transit-map line.on{stroke-width:3.5;opacity:1}#transit-map line.done{stroke-dasharray:2 7}#transit-map circle.from{fill:var(--muted)}
+#transit-map.picked .routes path:not(.on),#transit-map.picked .dots>:not(.on){opacity:.2}#transit-map path.on{stroke-width:3.5;opacity:1}#transit-map path.done{stroke-dasharray:2 7}#transit-map circle.from{fill:var(--muted)}
+#transit-map circle.dock{fill:var(--panel);stroke:var(--ok);stroke-width:3px}
+/* the icons of Xmas and Nakatomi: a plate whose ring says on time, late or at the dock; the sleigh or van is parked, with the gifts or parcels beside it, at the dock */
+#transit-map .halo{fill:var(--panel);stroke:var(--chart);stroke-width:3}#transit-map .late .halo{stroke:var(--bad)}#transit-map .dock .halo{stroke:var(--ok)}
+#transit-map .dock .pull,#transit-map .pick:not(.dock) .cargo{display:none}
+/* a new position slides the dot and its route there (no animation otherwise, and none with reduced motion) */
+@media (prefers-reduced-motion:no-preference){#transit-map.glide circle.pick{transition:cx .9s ease-in-out,cy .9s ease-in-out}#transit-map.glide g.pick{transition:transform .9s ease-in-out}#transit-map.glide path{transition:d .9s ease-in-out}
+/* a fast simulation: the glide lasts until the next position comes, so the shipments look like they never stop */
+#transit-map.glide.fast :is(.pick,path){transition-duration:10s;transition-timing-function:linear}}
 #transit button.link{all:unset;cursor:pointer;font-weight:inherit}#transit button.link:hover{text-decoration:underline}#transit button.link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 #transit-detail{margin:14px 0;padding:16px;border-radius:14px;background:var(--chip)}#transit-detail h3{margin:0;font-size:16px}#transit-detail p{margin:10px 0 0}
 #transit-detail dl{display:flex;flex-wrap:wrap;gap:8px 28px;margin:12px 0 0}#transit-detail dt{font-size:11px;color:var(--muted)}#transit-detail dd{margin:0;font-weight:700}
+#transit-detail .trk{margin-top:14px}#transit-detail h4{margin:0 0 6px;font-size:13px}#transit-detail ul.ms{display:block;margin:0}#transit-detail ul.ms li{display:flex;gap:10px;padding:2px 0}#transit-detail ul.ms time{color:var(--muted);min-width:96px;font-variant-numeric:tabular-nums}
+#transit-detail .try{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}#transit-detail .try .btn{margin:0}
 #transit-detail ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 20px}#transit-detail li small{display:block;color:var(--muted)}
+
+/* the theme choice and the snow or paper button in the user menu */
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+#user-menu select{width:100%}select option{background:var(--panel);color:var(--fg)}
+/* Xmas: a hat on the logo, a string of still lights under the header, candy stripes on the km bar, a gift by the Done list */
+.t-xmas .brand{position:relative}.t-xmas .brand::before{content:'';position:absolute;left:2px;top:-10px;width:24px;height:21px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cpath d='M4 23Q6 6 22 3Q26 10 28 23Z' fill='%23D62839'/%3E%3Crect x='2' y='20' width='28' height='7' rx='3.5' fill='%23fff'/%3E%3Ccircle cx='24' cy='4' r='4' fill='%23fff'/%3E%3C/svg%3E") 0 0/100% 100%;transform:rotate(-14deg);z-index:1}
+.t-xmas #login .brand::before{left:calc(50% - 54px);top:-16px;width:48px;height:42px}
+.t-xmas .top{position:relative}.t-xmas .top::after{content:'';position:absolute;left:0;right:0;bottom:-16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='16'%3E%3Cpath d='M0 1Q14 10 28 1T56 1T84 1' fill='none' stroke='%232E7D55' stroke-width='1.5'/%3E%3Cg stroke='%232E7D55'%3E%3Cpath d='M14 5.5v2M42 5.5v2M70 5.5v2'/%3E%3C/g%3E%3Cellipse cx='14' cy='10.5' rx='2.5' ry='3.3' fill='%23E0314A'/%3E%3Cellipse cx='42' cy='10.5' rx='2.5' ry='3.3' fill='%23F2C14E'/%3E%3Cellipse cx='70' cy='10.5' rx='2.5' ry='3.3' fill='%235BD69A'/%3E%3C/svg%3E") repeat-x;pointer-events:none}
+.t-xmas #transit .bar i{background:repeating-linear-gradient(135deg,#D62839 0 5px,#FFF9F0 5px 10px)!important}
+.t-xmas #done h3::before{content:'';display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='7' width='12' height='8' fill='%23D62839'/%3E%3Crect x='1' y='4.5' width='14' height='3' fill='%23F2C14E'/%3E%3Crect x='7' y='4.5' width='2' height='10.5' fill='%23F2C14E'/%3E%3Cpath d='M8 4.5Q4 .5 3 2.5T8 4.5Q12 .5 13 2.5T8 4.5z' fill='none' stroke='%23F2C14E' stroke-width='1.2'/%3E%3C/svg%3E") 0 0/100% 100%}
 
 /* small screens: the menu is a sticky bar that scrolls sideways */
 @media (max-width:800px){
 .side{position:sticky;top:8px;z-index:6;flex:1 1 100%;max-width:none;display:flex;align-items:center;gap:6px;padding:6px;border-radius:16px;background:var(--panel);backdrop-filter:none}
-.side .brand{padding:0 2px;margin:0;border:0}.side .brand span{display:none}.side .logo{width:34px;height:34px}
+.side .brand{padding:0 2px;margin:0;border:0}.side .brand span{display:none}.side .logo{width:34px;height:34px}.t-xmas .side .brand::before{left:-5px;top:-8px;width:20px;height:17px}
 #nav{flex:1;min-width:0;flex-direction:row;gap:2px;overflow-x:auto;scrollbar-width:none}#nav::-webkit-scrollbar{display:none}
 #nav a{padding:0 12px;white-space:nowrap;font-size:13px}#nav .ic{display:none}#nav a[aria-current="true"]{background:var(--accent);color:#fff}
-.side-out{width:auto;margin:0;flex:none;padding:0 10px}
 main section,main .card{scroll-margin-top:76px}
+.top-right{flex:1 1 auto}.user{margin-left:auto}
 }
 /* phones: tables become one block per row (labels from data-l, set by labelCells), 44 px targets, 16 px inputs (iOS zooms in on smaller ones) */
 @media (max-width:640px){
 .app{padding:8px;gap:12px}main,.row2,.row3,.tiles{gap:12px}
 .card{padding:16px;border-radius:16px;backdrop-filter:none}.side.card{padding:6px}
 .combo,.combo>button{min-width:0;max-width:100%}
-input{font-size:16px}.btn.act{min-height:44px}#wh-q{flex:1 1 100%}
+input,select{font-size:16px}.btn.act{min-height:44px}#wh-q{flex:1 1 100%}
 .tiles{grid-template-columns:1fr 1fr}.tile{padding:14px}.tile .ico{display:none}.tile .val{flex-wrap:wrap;gap:0 8px}
 #server{padding:14px 16px}.action{display:block;padding:12px}.rank{float:left;margin-right:10px}.ahead{min-height:26px}
 .opts label{min-height:44px;flex:1 1 100%}.opts input{width:20px;height:20px;flex:none}

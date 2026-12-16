@@ -117,7 +117,7 @@ ClassMethod Soonest(snapshot, product, warehouse) [ Language = python ]
     import iris
     from datetime import date
     asof = iris.cls("CrunchCo.Config").AsOf()
-    d = [str(r[0])[:10] for r in iris.cls(__name__).Rows(snapshot, "SELECT COALESCE(s.estimatedTimeOfArrival, s.committedTimeOfArrival, s.requestedTimeOfArrival) FROM SC_Data.SupplyShipment s"
+    d = [str(r[0])[:10] for r in iris.cls(__name__).Rows(snapshot, "SELECT COALESCE(s.updatedEta, s.estimatedTimeOfArrival, s.committedTimeOfArrival, s.requestedTimeOfArrival) FROM SC_Data.SupplyShipment s"
         " JOIN SC_Data.SupplyShipmentLine l ON l.supplyShipmentId = s.uid WHERE l.productId = ? AND s.destinationLocationId = ? AND (s.actualTimeOfArrival IS NULL OR s.actualTimeOfArrival > ?)", [product, warehouse, asof], 1) if r[0]]
     return max(0, (date.fromisoformat(min(d)) - date.fromisoformat(asof[:10])).days) if d else None
 }
@@ -177,7 +177,7 @@ ClassMethod Days(kind, mode, chosenSupplier, ownSupplierId, shipmentId, productI
     if kind == "lowstock": return me.Soonest(snapshot, productId, warehouseId) or 0
     dd = lambda a, c: (datetime.strptime(str(a)[:19], "%Y-%m-%d %H:%M:%S") - datetime.strptime(str(c)[:19], "%Y-%m-%d %H:%M:%S")).total_seconds() / 86400.0
     delays = [dd(a, c) for a, c in me.Rows(snapshot, "SELECT s.actualTimeOfArrival, COALESCE(s.committedTimeOfArrival, s.requestedTimeOfArrival) FROM SC_Data.SupplyShipment s WHERE s.supplierId = ? AND s.actualTimeOfArrival <= ?", [ownSupplierId, asof], 2) if c]
-    due, eta = me.Rows(snapshot, "SELECT COALESCE(committedTimeOfArrival, requestedTimeOfArrival), estimatedTimeOfArrival FROM SC_Data.SupplyShipment WHERE uid = ?", [shipmentId], 2)[0]
+    due, eta = me.Rows(snapshot, "SELECT COALESCE(committedTimeOfArrival, requestedTimeOfArrival), COALESCE(updatedEta, estimatedTimeOfArrival) FROM SC_Data.SupplyShipment WHERE uid = ?", [shipmentId], 2)[0]
     late = max(0, (datetime.strptime(asof[:10], "%Y-%m-%d").date() - datetime.strptime(str(due)[:10], "%Y-%m-%d").date()).days) if due and str(due) < asof else 0
     return max(med(delays) or 0, late, dd(eta, due) if eta and due else 0)
 }

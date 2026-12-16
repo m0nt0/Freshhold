@@ -2960,7 +2960,7 @@
 "actualShipDate": "2026-12-04T12:00:00Z",
 "status": "InTransit",
 "originLocationId": "CC-SUPLOC-06",
-"latestCoordinate": "37.2730,73.5193",
+"latestCoordinate": "43.2387,26.6677",
 "transportMode": "SEA"
 },
 {
@@ -2974,7 +2974,7 @@
 "actualShipDate": "2026-12-05T12:00:00Z",
 "status": "InTransit",
 "originLocationId": "CC-SUPLOC-06",
-"latestCoordinate": "39.4387,57.0532",
+"latestCoordinate": "44.3587,17.9715",
 "transportMode": "SEA"
 },
 {
@@ -3000,10 +3000,10 @@
 "originLocationId": "CC-SUPLOC-07",
 "requestedTimeOfArrival": "2026-12-03T02:00:00Z",
 "committedTimeOfArrival": "2026-12-03T02:00:00Z",
-"estimatedTimeOfArrival": "2026-12-08T12:00:00Z",
+"estimatedTimeOfArrival": "2026-12-06T10:30:00Z",
 "actualShipDate": "2026-12-04T10:00:00Z",
 "status": "InTransit",
-"latestCoordinate": "52.8069,9.8651",
+"latestCoordinate": "51.9244,4.4777",
 "transportMode": "RAIL"
 },
 {
@@ -3078,7 +3078,7 @@
 "estimatedTimeOfArrival": "2026-12-10T04:00:00Z",
 "actualShipDate": "2026-11-27T04:00:00Z",
 "status": "InTransit",
-"latestCoordinate": "35.7102,95.9892",
+"latestCoordinate": "45.8616,38.6955",
 "transportMode": "SEA"
 },
 {
@@ -3241,7 +3241,7 @@
 "estimatedTimeOfArrival": "2026-12-18T00:00:00Z",
 "actualShipDate": "2026-11-28T12:00:00Z",
 "status": "InTransit",
-"latestCoordinate": "34.6882,93.3388"
+"latestCoordinate": "36.2466,80.8861"
 },
 {
 "uid": "CC-SH-318",
@@ -3405,7 +3405,7 @@
 "estimatedTimeOfArrival": "2026-12-07T12:00:00Z",
 "actualShipDate": "2026-11-29T06:00:00Z",
 "status": "InTransit",
-"latestCoordinate": "48.1869,25.7849",
+"latestCoordinate": "50.2110,14.2458",
 "transportMode": "SEA"
 },
 {

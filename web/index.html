@@ -9,11 +9,15 @@
   // cache-busting: load our own assets with a random nocache param
   window.NOCACHE = Math.random().toString(36).slice(2);
   document.write('<link rel="stylesheet" href="styles.css?nocache=' + NOCACHE + '">');
-  // apply the saved theme before first paint
-  document.documentElement.className = localStorage.getItem('fh-theme') === 'light' ? 't-light' : 't-dark';
+  // apply the saved theme before first paint (the same rule as applyTheme in app.js; no saved theme = follow the device)
+  (function () { var t = localStorage.getItem('fh-theme'), c = document.documentElement.classList;
+    if (!/^(light|dark|xmas|nakatomi)$/.test(t)) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    c.add(t === 'light' ? 't-light' : 't-dark'); if (t === 'xmas' || t === 'nakatomi') c.add('t-' + t); })();
 </script>
 </head>
 <body>
+<canvas id="fx" aria-hidden="true" hidden></canvas>
+<div id="nak" aria-hidden="true"><i class="plaza"></i><div class="tower"><i class="john"></i><i class="hans"></i></div><div class="signs"><b>NAKATOMI PLAZA</b><p><small>Now showing</small>DIE HARD<small>Yes, it is an Xmas movie</small></p></div></div>
 <div id="gate" class="gate" hidden>
   <form id="login" class="card" autocomplete="on">
     <div class="brand">
@@ -39,7 +43,6 @@
     <span><b>FRESHHOLD</b><small>CrunchCo Distribution</small></span>
   </a>
   <ul id="nav"></ul>
-  <button type="button" id="signout" class="btn side-out">Sign out</button>
 </nav>
 
 <main>
@@ -54,12 +57,14 @@
         <button type="button" id="user-btn" aria-expanded="false" aria-controls="user-menu"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#sam"/></svg><span class="dot" id="live-dot"></span><span class="sr">User menu, </span><span class="sr" id="live-say">live</span></button>
         <div id="user-menu" hidden>
           <div class="who"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#sam"/></svg><span><b id="user-name"></b><small>Last updated - <time id="updated">not yet</time></small></span></div>
-          <button type="button" id="theme" class="btn" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="theme-icon"/></svg><span id="theme-label">Dark</span></button>
+          <label class="field">Theme <select id="theme"></select></label>
+          <button type="button" id="snow" class="btn" hidden></button>
           <div id="demo-reset" hidden>
             <button type="button" class="btn" id="reset-btn">Reset demo data</button>
             <p id="reset-note" role="status"></p>
             <label id="reset-force-box" hidden><input type="checkbox" id="reset-force"> Reset anyway</label>
           </div>
+          <button type="button" id="signout" class="btn">Sign out</button>
         </div>
       </div>
     </div>
@@ -147,7 +152,8 @@
   </section>
 
   <section class="card" id="transit" aria-label="In transit">
-    <div class="head"><div><h2>In transit</h2><p class="sub"></p></div><p class="sub">Last known position in the data, straight-line km. Pick a shipment to see who waits for it</p></div>
+    <div class="head"><div><h2>In transit</h2><p class="sub"></p></div><p class="sub" id="transit-note">Last known position in the data, straight-line km. Pick a shipment to see who waits for it</p>
+      <div id="transit-sim" hidden><label for="sim-speed">Simulated tracking</label><select id="sim-speed" aria-describedby="sim-age"></select><p class="sub" id="sim-age"></p></div></div>
     <p class="error" role="alert" hidden></p>
     <div id="transit-mapbox" role="group" tabindex="0" aria-label="Map of the shipments: arrow keys move it, plus and minus zoom">
       <svg id="transit-map" viewBox="0 0 600 300" role="img"></svg>
