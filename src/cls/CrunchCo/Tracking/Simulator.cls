@@ -66,8 +66,7 @@ ClassMethod State(base, events, now) [ Language = python ]
     docked = min(reached) if reached else None
     cur = next((s for s in stops if s[0] <= now < s[1]), None)
     half, hold, until = None, timedelta(), None  # the halfway stop: when it starts and how long it lasts, on a clock that stands still during the delays
-    if docked: here = dest or pos
-    elif pos and dest:
+    if pos and dest:
         gone = sum((min(b, now) - a for a, b, _ in stops if a < now), timedelta())
         total, x = eta0 - t0, (now - t0) - gone
         drive = hrs(km(pos, dest) / me.Cruise(base.get("mode")))
@@ -77,9 +76,10 @@ ClassMethod State(base, events, now) [ Language = python ]
         f = max(0.0, min(1.0, (x if x < half else max(half, x - hold)) / drive)) if drive > timedelta() else 1.0
         here = [pos[0] + (dest[0] - pos[0]) * f, pos[1] + (dest[1] - pos[1]) * f]
     else: here = pos
+    if docked: here, until = dest or pos, None
     ms = [("AF", "Departed", P(base["departed"]) if base.get("departed") else t0)]
     if base.get("due") and eta0 and not (docked and docked <= t0): ms.append(("2" if eta0 > P(base["due"]) else "1", "Tracking started: " + ("ETA after the promised date" if eta0 > P(base["due"]) else "on time"), t0))
-    ms += [("2", "Delayed %g h: %s" % (h, why), at) for at, kind, h, why in ev if kind == "delay" and not (docked and at >= docked)]
+    ms += [("2", "Delayed %g h: %s" % (h, why), at) for at, kind, h, why in ev if kind == "delay" and not (docked and at > docked)]
     def when(x):  # the time at which the clock above shows x
         at = t0 + x
         for a, b, _ in stops:

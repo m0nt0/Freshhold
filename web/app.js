@@ -120,7 +120,7 @@ async function refresh() {
     const bad = Object.values(D.err).some(Boolean);
     $('#live-dot').classList.toggle('off', bad); $('#live-say').textContent = bad ? 'not live: some data could not be loaded' : 'live';
     if (!bad) $('#updated').textContent = new Date().toLocaleString();
-  } finally { busy = false; }
+  } finally { busy = false; followRounds(); }
 }
 
 // ---- actions: close an SCO issue from the page (inline confirm, no browser dialogs) ----
@@ -860,9 +860,17 @@ function renderSim() {
   if (!st.simBusy) sel.value = t.speed;
   sel.disabled = reloading(); simAge();
 }
+const simAgeMs = () => Math.max(0, Date.parse(D.tracking.now) + Date.now() - D.trackAt - Date.parse(D.tracking.updated));
+// while the clock runs fast the service sends every 10 s: ask again just after the next send, so the page shows it fresh and the age starts again from about 1 s
+function followRounds() {
+  if (!timer || !D.tracking?.updated || D.tracking.speed === 1) return;
+  const a = simAgeMs();
+  clearInterval(timer);
+  timer = setTimeout(() => { timer = setInterval(refresh, 10000); refresh(); }, a < 10000 ? 11500 - a : a < 30000 ? 2000 : 10000); // past 10 s: that send is late, look again soon
+}
 function simAge() { // ages count from the server's clock: the visitor's may be wrong
   const t = D.tracking; if (!t || $('#app').hidden) return;
-  const gone = Date.now() - D.trackAt, a = t.updated && Math.max(0, Math.round((Date.parse(t.now) + gone - Date.parse(t.updated)) / 1000)), ahead = Date.parse(t.simulated) - Date.parse(t.now) > 60000;
+  const gone = Date.now() - D.trackAt, a = Math.round(simAgeMs() / 1000), ahead = Date.parse(t.simulated) - Date.parse(t.now) > 60000;
   $('#sim-age').classList.toggle('c-bad', !!st.simErr);
   $('#sim-age').textContent = st.simErr || (t.updated ? 'updated ' + (a < 60 ? a + 's' : Math.floor(a / 60) + ' min') + ' ago' : 'not updated yet') + (ahead ? ' \u00b7 simulated time ' + whenAt(new Date(Date.parse(t.simulated) + gone * t.speed).toISOString()) : '');
 }

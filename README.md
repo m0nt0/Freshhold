@@ -5,7 +5,7 @@
 **Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO): who to call, what to pack first, what to pull, and when the damp air arrives.**
 
 - **Try it online:** [freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html), user and password (**`sam` / `sam`**) are already filled in, just press *Sign in*. Want a fresh Monday morning? *Reset demo data* in the user menu, top right (the data is also reset every night at 03:00 UTC)
-- **Demo video (3:19):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/YYrn2_97tr0)
+- **Demo video (3:57):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/Aoq-3bRc3O8)
 - **Open Exchange:** [openexchange.intersystems.com/package/Freshhold](https://openexchange.intersystems.com/package/Freshhold)
 
 <img src="docs/screenshots/today-light.jpg" alt="Today: one sentence and a ranked list of actions, with the options from SCO" width="760">
@@ -101,7 +101,7 @@ The code behind each task: [How Freshhold works](https://github.com/m0nt0/Freshh
 | First Article on Developer Community | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) | + |
 | Second Article on Developer Community | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) | + |
 | Third Article on Developer Community | [What if? Scenario analysis in Supply Chain Orchestrator, step by step](https://community.intersystems.com/post/what-if-scenario-analysis-supply-chain-orchestrator-step-step). Not a listed bonus, just for sport | + |
-| Video | [youtu.be/YYrn2_97tr0](https://youtu.be/YYrn2_97tr0), 3:19 | + |
+| Video | [youtu.be/Aoq-3bRc3O8](https://youtu.be/Aoq-3bRc3O8), 3:57 | + |
 
 ## License
 
