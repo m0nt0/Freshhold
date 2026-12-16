@@ -719,6 +719,13 @@ ship: '<circle class="halo" r="19"/><g class="pull" stroke="#9FB3C8" stroke-widt
 wh: '<path d="M-7 -13h14v24h-14z" fill="#2B4263" stroke="#6F86A3"/><path d="M3 -13h4v24h-4z" fill="#1E3049"/><path d="M-4 -17h8v4h-8z" fill="#2B4263" stroke="#6F86A3"/><path d="M0 -17v-5" stroke="#9FB3C8"/><circle cy="-22" r="1.5" fill="#FF5A4D"/><path d="M-5.5 -10h9M-5.5 -5.5h9M-5.5 -1h9M-5.5 3.5h9M-5.5 8h9" stroke="#FFD27A" stroke-width="2.4" stroke-dasharray="2.2 1.8"/><path d="M-5.5 -5.5h2.2M-.5 3.5h2.2M-3 8h2.2M1.5 -10h2.2" stroke="#2B4263" stroke-width="2.6"/><path d="M-10 11h20" stroke="#9FB3C8" stroke-width="2"/>'
 }
 };
+// light and dark themes: what carries the shipment, drawn on a disc (the CSS colours both); a shipment without a mode in the data is a small dot
+const MODES = {
+Truck: '<path d="M-6.2 -4.2h7.4v7h-7.4zM2 -2.2h2.4l2 2.6v2.4h-4.4z"/><circle cx="-3.4" cy="3.4" r="1.7"/><circle cx="3.6" cy="3.4" r="1.7"/>',
+Rail: '<path fill-rule="evenodd" d="M-2.6 -6h5.2q1.8 0 1.8 1.8v5.6q0 1.8 -1.8 1.8h-5.2q-1.8 0 -1.8 -1.8v-5.6q0 -1.8 1.8 -1.8zM-2.9 -4.3v3.3h5.8v-3.3zM-2.9 .5v1.4h1.5v-1.4zM1.4 .5v1.4h1.5v-1.4z"/><path d="M-2.6 3.6h1.5l-1.4 2.6h-1.6zM2.6 3.6h-1.5l1.4 2.6h1.6z"/>',
+Sea: '<path d="M-6.6 1h13.2l-2.2 4.4h-8.8zM-3.8 -2.4h6.6v2.6h-6.6zM-.6 -5.6h2.2v2.5h-2.2z"/>',
+Air: '<path d="M6.6 0q0 -1.2 -1.6 -1.2h-2.8l-3 -4.8h-1.6l1.4 4.8h-2.8l-1.2 -1.7h-1.2l.7 2.9l-.7 2.9h1.2l1.2 -1.7h2.8l-1.4 4.8h1.6l3 -4.8h2.8q1.6 0 1.6 -1.2z"/>'
+};
 const art = (g, svg) => { g.insertAdjacentHTML('beforeend', svg); return g; };
 let mapTiles = new Map(), shownMap = null, mapSeen = null, mapFit = null, mapFrame = 0, mapDragged = false;
 // the map is drawn in layers; the shipment dots and routes keep their elements between draws (keyed by shipment), so a CSS transition can move them
@@ -733,25 +740,26 @@ function keepEls(layer, cache, items) { // items: [[key, make, update]]; element
   for (const [key, e] of cache) if (!live.has(key)) { e.remove(); cache.delete(key); }
 }
 const ln = (a, b, X, Y) => 'M' + X(a) + ' ' + Y(a) + 'L' + X(b) + ' ' + Y(b);
-// routes: from the dot to the warehouse (and, for the picked shipment, from its origin to the dot, dotted). Paths, so the CSS transition of "d" can move them with the dot
-function drawShipRoutes(T, sel, from, X, Y, on) {
+// routes: the way already done, from the origin to the icon (and, for the picked shipment, the way left to the warehouse, dotted). Paths, so the CSS transition of "d" can move them with the dot
+function drawShipRoutes(T, sel, X, Y, on) {
   const route = (key, d, cls) => [key, () => s('path'), (e) => { e.setAttribute('d', d); e.setAttribute('class', cls); }];
   keepEls(mapLayers.routes, routeEls, [
-    ...(from && sel.latestCoordinate ? [route('done', ln(from, sel.latestCoordinate, X, Y), on(sel) + ' done')] : []),
-    ...[...T].reverse().filter((x) => x.latestCoordinate && x.destination && !x.tracking?.atDock).map((x) => route(x.uid, ln(x.latestCoordinate, x.destination, X, Y), on(x)))]);
+    ...(sel?.latestCoordinate && sel.destination && !sel.tracking?.atDock ? [route('left', ln(sel.latestCoordinate, sel.destination, X, Y), on(sel) + ' left')] : []),
+    ...[...T].reverse().filter((x) => x.latestCoordinate && x.origin?.latitude != null && (x === sel || !x.tracking?.atDock)).map((x) => route(x.uid, ln(x.origin, x.latestCoordinate, X, Y), on(x)))]);
 }
-// ---- the shipment markers: one dot (or icon) per shipment with a position (a ring when the truck is at the dock). Everything that draws a shipment on the map is here.
+// ---- the shipment markers: one icon per shipment with a position (a green ring when it is at the dock). Everything that draws a shipment on the map is here.
 function drawShipMarkers(T, sel, X, Y, on) {
-  const kind = fxTheme(); // '' = a dot; Xmas and Nakatomi: an icon in a group that a CSS transform moves (so it can glide too)
-  keepEls(mapLayers.dots, dotEls, [...T].reverse().filter((x) => x.latestCoordinate).map((x) => [kind + x.uid, () => { const c = s(kind ? 'g' : 'circle', { 'data-ship': x.uid }, s('title')); return kind ? art(c, '<g class="ic">' + ICONS[kind].ship + '</g>') : c; }, (c) => {
+  const kind = fxTheme(); // '' = light and dark. An icon is a group that a CSS transform moves, so it can glide
+  keepEls(mapLayers.dots, dotEls, [...T].reverse().filter((x) => x.latestCoordinate).map((x) => [kind + x.uid, () => art(s('g', { 'data-ship': x.uid }, s('title')), '<path class="dir" d="M0 -5L7 0L0 5z"/><g class="ic">' + (kind ? ICONS[kind].ship : MODES[x.transportMode] ? '<circle class="spot" r="9"/><g class="mode">' + MODES[x.transportMode] + '</g>' : '<circle class="spot" r="5"/>') + '</g>'), (c) => {
     const px = X(x.latestCoordinate), py = Y(x.latestCoordinate);
-    if (kind) { // the icon looks towards the warehouse
-      const park = x.tracking?.atDock ? 16 : 0; // at the dock it stands beside the warehouse, not on it
-      c.style.transform = 'translate(' + (+px + park) + 'px,' + (+py + park * 0.6) + 'px)';
-      c.querySelector('.ic').setAttribute('transform', 'scale(' + (x.destination && +X(x.destination) < +px ? -1 : 1) * (x === sel ? 0.95 : 0.55) + ',' + (x === sel ? 0.95 : 0.55) + ')');
-    } else { c.setAttribute('cx', px); c.setAttribute('cy', py); c.setAttribute('r', x === sel ? 7 : 5); }
+    const park = x.tracking?.atDock ? 16 : 0, size = kind ? (x === sel ? 0.95 : 0.55) : x === sel ? 1.4 : 1; // at the dock it stands beside the warehouse, not on it
+    c.style.transform = 'translate(' + (+px + park) + 'px,' + (+py + park * 0.6) + 'px)';
+    c.querySelector('.ic').setAttribute('transform', 'scale(' + (x.destination && +X(x.destination) < +px ? -size : size) + ',' + size + ')'); // it looks towards the warehouse
+    const dir = c.querySelector('.dir'), to = x.destination, r = (kind ? 19 : MODES[x.transportMode] ? 9 : 5) * size; // the arrow on the edge points to the warehouse
+    if (to) dir.setAttribute('transform', 'rotate(' + (Math.atan2(Y(to) - py, X(to) - px) * 180 / Math.PI).toFixed(1) + ') translate(' + (r - 0.5) + ') scale(' + (x === sel ? 1.4 : 1) + ')');
+    dir.style.display = !to || x.tracking?.atDock ? 'none' : '';
     c.setAttribute('class', on(x) + (x.tracking?.atDock ? ' dock' : '') + ' pick');
-    c.firstChild.textContent = x.supplier + (x.tracking?.atDock ? ' \u00b7 at the dock' : x.kmLeft == null ? '' : ' \u00b7 ' + n0(Math.round(x.kmLeft)) + ' km left') + (x.late ? ' \u00b7 late' : '');
+    c.firstChild.textContent = x.supplier + (x.transportMode ? ' \u00b7 ' + x.transportMode.toLowerCase() : '') + (x.tracking?.atDock ? ' \u00b7 at the dock' : x.kmLeft == null ? '' : ' \u00b7 ' + n0(Math.round(x.kmLeft)) + ' km left') + (x.late ? ' \u00b7 late' : '');
   }]));
 }
 function drawMap() {
@@ -794,7 +802,7 @@ function drawMap() {
     const on = (x) => (x.late ? 'late' : 'ok') + (x === sel ? ' on' : '');
     if (!mapLayers.tiles.isConnected) map.append(mapLayers.tiles, mapLayers.routes, mapLayers.dots, mapLayers.wh);
     mapLayers.tiles.replaceChildren(...mapTiles.values());
-    drawShipRoutes(T, sel, from, X, Y, on);
+    drawShipRoutes(T, sel, X, Y, on);
     drawShipMarkers(T, sel, X, Y, on);
     mapLayers.wh.replaceChildren(
       from ? s('circle', { cx: X(from), cy: Y(from), r: 5, class: 'from on' }, s('title', null, 'From ' + (from.city || from.name))) : '',

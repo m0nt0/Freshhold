@@ -271,19 +271,19 @@ main section,main .card{scroll-margin-top:20px}
 #transit-sim{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;justify-items:end;margin-left:auto}#transit-sim[hidden]{display:none}#transit-sim label{font-weight:600;font-size:13px}#sim-age{grid-column:1/-1;margin:0;text-align:right;font-variant-numeric:tabular-nums}
 #transit-legend a{color:inherit}
 #transit-map .routes path{fill:none;stroke-width:2;stroke-linecap:round}#transit-map path.ok{stroke:var(--chart);opacity:.6}#transit-map path.late{stroke:var(--bad);opacity:.7}
-#transit-map .dots>circle,#transit-map .wh>circle,#transit-map .wh>rect{stroke:var(--panel);stroke-width:1.5px}#transit-map circle.ok{fill:var(--chart)}#transit-map circle.late{fill:var(--bad)}#transit-map rect.wh{fill:var(--accent)}#transit-map text{fill:var(--fg);font-size:11px;font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+#transit-map .spot,#transit-map .wh>circle,#transit-map .wh>rect{stroke:var(--panel);stroke-width:1.5px}#transit-map .spot{fill:var(--chart)}#transit-map .late .spot{fill:var(--bad)}#transit-map .mode{fill:var(--panel)}#transit-map .dir{fill:var(--chart);stroke:var(--panel);stroke-width:1}#transit-map .late .dir{fill:var(--bad)}#transit-map rect.wh{fill:var(--accent)}#transit-map text{fill:var(--fg);font-size:11px;font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 #transit-map:active{cursor:grabbing}#transit-map.moved{touch-action:none}
 #transit-legend{margin-top:8px}
 #transit table{min-width:560px}#transit td small,#transit th small{display:block;font-size:11px;color:var(--muted);font-weight:500}
 #transit .bar b{width:76px}
 #transit-map .pick,#transit tr.pick{cursor:pointer}#transit tr.pick:hover,#transit tr.on{background:var(--chip)}
-#transit-map.picked .routes path:not(.on),#transit-map.picked .dots>:not(.on){opacity:.2}#transit-map path.on{stroke-width:3.5;opacity:1}#transit-map path.done{stroke-dasharray:2 7}#transit-map circle.from{fill:var(--muted)}
-#transit-map circle.dock{fill:var(--panel);stroke:var(--ok);stroke-width:3px}
+#transit-map.picked .routes path:not(.on),#transit-map.picked .dots>:not(.on){opacity:.2}#transit-map path.on{stroke-width:3.5;opacity:1}#transit-map path.left{stroke-dasharray:2 7}#transit-map circle.from{fill:var(--muted)}
+#transit-map .dock .spot{fill:var(--panel);stroke:var(--ok);stroke-width:2.5px}#transit-map .dock .mode{fill:var(--ok)}
 /* the icons of Xmas and Nakatomi: a plate whose ring says on time, late or at the dock; the sleigh or van is parked, with the gifts or parcels beside it, at the dock */
 #transit-map .halo{fill:var(--panel);stroke:var(--chart);stroke-width:3}#transit-map .late .halo{stroke:var(--bad)}#transit-map .dock .halo{stroke:var(--ok)}
 #transit-map .dock .pull,#transit-map .pick:not(.dock) .cargo{display:none}
 /* a new position slides the dot and its route there (no animation otherwise, and none with reduced motion) */
-@media (prefers-reduced-motion:no-preference){#transit-map.glide circle.pick{transition:cx .9s ease-in-out,cy .9s ease-in-out}#transit-map.glide g.pick{transition:transform .9s ease-in-out}#transit-map.glide path{transition:d .9s ease-in-out}
+@media (prefers-reduced-motion:no-preference){#transit-map.glide g.pick{transition:transform .9s ease-in-out}#transit-map.glide path{transition:d .9s ease-in-out}
 /* a fast simulation: the glide lasts until the next position comes, so the shipments look like they never stop */
 #transit-map.glide.fast :is(.pick,path){transition-duration:10s;transition-timing-function:linear}}
 #transit button.link{all:unset;cursor:pointer;font-weight:inherit}#transit button.link:hover{text-decoration:underline}#transit button.link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
