@@ -2,7 +2,9 @@
 
 # Freshhold
 
-**Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO): who to call, what to pack first, what to pull, and when the damp air arrives.**
+**Try every decision before you make it.**
+
+**TL;DR** Freshhold is Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO). It ranks what needs a decision today. For a late shipment or a product running low, SCO first tries each way out on its own copy of the data: wait, reorder or, for low stock, move units from another warehouse. Sam sees the days and the cost of each, picks one, and the choice becomes real in SCO: the issue is closed and a reorder creates the purchase order. Install with `docker compose up -d --build`, or open the demo.
 
 - **Try it online:** [freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html), user and password (**`sam` / `sam`**) are already filled in, just press *Sign in*. Want a fresh Monday morning? *Reset demo data* in the user menu, top right (the data is also reset every night at 03:00 UTC)
 - **Demo video (3:57):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/Aoq-3bRc3O8)
@@ -16,15 +18,29 @@
 
 Freshhold turns the data already in SCO into one ranked list of things to do. Everything it shows is a threshold (*fresh + threshold*): a supplier's on-time rate, the days a lot has left, the humidity at which cookies go soft.
 
-## Sam's Monday in five steps
+## A three-minute tour
 
-1. **Read Today.** One sentence and a ranked list, each action with a priority and the numbers behind it.
-2. **Choose and act.** SCO proposes options with cost, time and feasibility, one recommended. Sam picks one and presses **Called**, **Pulled** or **Decided**; SCO records the choice and closes the Issue. Picking **Reorder from a supplier** also creates the purchase order in SCO.
-3. **See what is on the way.** Pick a late shipment on the map to see which store orders wait for it. On our dataset the trips are simulated and move by themselves: run them at 100x, 200x or 500x, delay one or bring it to the dock.
-4. **Pack the right lot.** First-expired-first-out, with at least 21 days of life left: `GET /lots/next?item=...` also says why the other lots were skipped.
-5. **Look ahead at humidity.** A 72-hour forecast per warehouse and indoor sensors; an SCO Issue opens before the damp air arrives.
+Open the [demo](https://freshhold.developer.iris-cloud.app/crunchco/index.html) and press *Sign in*. The demo is shared: if the cards are already closed, use *Reset demo data* in the user menu (about 2 minutes, then the options come back over about 5 more).
+
+1. **Read Today (30 seconds).** One sentence and a ranked list: who to call, what to unload, pack and pull, where the damp air arrives. Each action has a priority and the numbers behind it.
+2. **Compare, then decide (1 minute).** Find *products are below the minimum stock* and look at **Crunchy Potato Chips**. SCO has tried the options: waiting is not feasible, a reorder and a move from Rotterdam each have their days and cost. Pick **Reorder from ...**, press **Decided**, then **Yes, create it**. *Done* shows the number of the purchase order, now in SCO. Nothing is sent to the supplier.
+3. **See what is on the way (1 minute).** In *In transit*, pick a late shipment on the map to see which store orders wait for it. Set *Simulated tracking* to 500x and watch the trips move.
+4. **Pack the right lot (30 seconds).** In *Expiry*, the lot that expires first goes first, if it has at least 21 days left. The API also says why the other lots were skipped:
+
+   ```bash
+   curl -u sam:sam "https://freshhold.developer.iris-cloud.app/api/crunchco/v1/lots/next?item=CC-PRD-03"
+   ```
+
+In *Humidity*, a 72-hour forecast per warehouse and indoor sensors: an SCO Issue opens before the damp air arrives.
 
 <img src="docs/screenshots/in-transit.jpg" alt="A late shipment picked on the map, with the 9 store orders that wait for it" width="600">
+
+## What is interesting inside
+
+- **Each option runs on its own copy of the data.** SCO's scenario analysis takes a snapshot per option, checks that it is possible (is the supplier active, does the other warehouse stay above its minimum) and measures days and cost. Code: [`SAM/Supply.cls`](https://github.com/m0nt0/Freshhold/blob/main/src/cls/CrunchCo/SAM/Supply.cls).
+- **The answers are ready before Sam asks.** On the official dataset, 37 simulations took 320 seconds one at a time and 49 seconds eight at a time, and every run kept the numbers of its own shipment ([measures](https://github.com/m0nt0/Freshhold/blob/main/docs/HOW-IT-WORKS.md#scenario-analysis-sco-scsam)).
+- **A choice is checked again before it is carried out.** If the data changed after Sam saw the option, no order is made. If SCO refuses the choice, the order is removed. Code: [`Brief.cls`](https://github.com/m0nt0/Freshhold/blob/main/src/cls/CrunchCo/Brief.cls).
+- **No invented numbers.** A value missing from the data is shown as missing. Options for expired lots and humidity come from the same data, without a simulation.
 
 <img src="docs/screenshots/overview-dark.jpg" alt="Overview: KPI tiles, on-time delivery, fill rate and stock by days to expiry, dark theme" width="760">
 
