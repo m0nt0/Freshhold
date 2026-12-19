@@ -7,7 +7,7 @@
 **TL;DR** Freshhold is Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO). It ranks what needs a decision today. For a late shipment or a product running low, SCO first tries each way out on its own copy of the data: wait, reorder or, for low stock, move units from another warehouse. Sam sees the days and the cost of each, picks one, and the choice becomes real in SCO: the issue is closed and a reorder creates the purchase order. Install with `docker compose up -d --build`, or open the demo.
 
 - **Try it online:** [freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html), user and password (**`sam` / `sam`**) are already filled in, just press *Sign in*. Want a fresh Monday morning? *Reset demo data* in the user menu, top right (the data is also reset every night at 03:00 UTC)
-- **Demo video (3:57):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/Aoq-3bRc3O8)
+- **Demo video (3:04):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/qdKDB42rkkE)
 - **Open Exchange:** [openexchange.intersystems.com/package/Freshhold](https://openexchange.intersystems.com/package/Freshhold)
 
 <img src="docs/screenshots/today-light.jpg" alt="Today: one sentence and a ranked list of actions, with the options from SCO" width="760">
@@ -117,7 +117,7 @@ The code behind each task: [How Freshhold works](https://github.com/m0nt0/Freshh
 | First Article on Developer Community | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) | + |
 | Second Article on Developer Community | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) | + |
 | Third Article on Developer Community | [What if? Scenario analysis in Supply Chain Orchestrator, step by step](https://community.intersystems.com/post/what-if-scenario-analysis-supply-chain-orchestrator-step-step). Not a listed bonus, just for sport | + |
-| Video | [youtu.be/Aoq-3bRc3O8](https://youtu.be/Aoq-3bRc3O8), 3:57 | + |
+| Video | [youtu.be/qdKDB42rkkE](https://youtu.be/qdKDB42rkkE), 3:04 | + |
 
 ## License
 
