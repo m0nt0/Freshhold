@@ -1,4 +1,4 @@
-/// GET /brief, GET /page, GET /kpis and POST /issues/:uid/close (routed from CrunchCo.API.REST). Logic is Python (CrunchCo.Brief); this only maps HTTP.
+/// GET /brief, GET /page, GET /kpis, POST /issues/:uid/close and POST /issues/:uid/reopen (routed from CrunchCo.API.REST). Logic is Python (CrunchCo.Brief); this only maps HTTP.
 Class CrunchCo.API.Today Extends %CSP.REST
 {
 
@@ -144,6 +144,18 @@ ClassMethod Close(uid As %String) As %Status
     }
     Set res = {}.%FromJSON(##class(CrunchCo.Brief).CloseIssue(uid, note, $username, option))
     Set %response.Status = $case(res.status, 200:"200 OK", 400:"400 Bad Request", 404:"404 Not Found", 409:"409 Conflict", :"502 Bad Gateway")
+    Do res.%Remove("status")
+    Write res.%ToJSON()
+    Quit $$$OK
+}
+
+/// Takes back a close made from the page. No body. 404 unknown issue, 409 not closed from the page, being changed already, or a newer open issue about the same thing.
+/// Answer 200 has "orderRemoved" when the decision had created a purchase order.
+ClassMethod Reopen(uid As %String) As %Status
+{
+    If ##class(CrunchCo.Setup.ResetState).Phase() = "data" { Set %response.Status = "503 Service Unavailable" Write {"error":"data reload in progress"}.%ToJSON() Quit $$$OK }
+    Set res = {}.%FromJSON(##class(CrunchCo.Brief).ReopenIssue(uid, $username))
+    Set %response.Status = $case(res.status, 200:"200 OK", 404:"404 Not Found", 409:"409 Conflict", :"502 Bad Gateway")
     Do res.%Remove("status")
     Write res.%ToJSON()
     Quit $$$OK

@@ -21,7 +21,7 @@ Every row that names a lot, shipment or order carries a readable `label`; ids st
 $A "$B/shipments/in-transit" | head -c 400
 ```
 
-**`GET /brief[?warehouse=uid]`**: the Today brief. `actions[]` = `{priority, area, title, detail, ref, actions:[{label, issueId, target, note}]}`; `lateOrders` holds the allocation (`packNow`, `waiting`, `pack[]`, `wait[]`, `blocking[]` with the inbound shipment). `done[]` lists the issues closed from the page (note, user, time, and `order` when the choice created a purchase order): what they are about is left out of the cards and the next one takes its place, while orders and stock stay what the data says. The page moves an action to *Done* at once and shows "saving in SCO" until SCO has closed the issue (5 to 10 s: SCO checks every 5 s).
+**`GET /brief[?warehouse=uid]`**: the Today brief. `actions[]` = `{priority, area, title, detail, ref, actions:[{label, issueId, target, note}]}`; `lateOrders` holds the allocation (`packNow`, `waiting`, `pack[]`, `wait[]`, `blocking[]` with the inbound shipment). `done[]` lists the issues closed from the page (note, user, time, and `order` when the choice created a purchase order): what they are about is left out of the cards and the next one takes its place, while orders and stock stay what the data says. `undone[]` lists the last 5 decisions taken back (`issueId`, `note`, `user`, `at`, `undoneBy`, `undoneAt`, and `order` when a purchase order was deleted). The page moves an action to *Done* at once and shows "saving in SCO" until SCO has closed the issue (5 to 10 s: SCO checks every 5 s).
 ```bash
 $A $B/brief
 ```
@@ -39,6 +39,11 @@ $A $B/page | head -c 400
 ```
 
 **`GET /issues/{uid}/analysis`**: the options SCO's Issue Analysis wrote for the issue (its latest run): `{issueId, analysisStatus, cause, impact, recommendation, urgency, updated, options:[{number, name, description, costImpact, timeImpact, feasibility, recommended, order}]}`; `404` until SCO has analysed it. `order` is true on the option whose confirmation creates a purchase order in SCO (the feasible *Reorder from <supplier>*). `timeImpact` is hours for humidity, days otherwise. It reads `latestAnalysis` of SCO's own `GET scdata/v1/issues/{uid}`.
+
+**`POST /issues/{uid}/reopen`** (no body): takes back a close made from the page. It deletes the purchase order the choice had created, sets the same SCO issue to `open` through SCO's data API, records the undone decision in `CrunchCo_Data.UndoneDecision` and asks SCO for a new analysis, so the options come back after a few minutes. The answer has `orderRemoved` when there was an order. `404` unknown, `409` not closed from the page, being changed by another request, or a newer open issue about the same thing; `502` SCO did not delete the order or did not open the issue (it stays closed: try again).
+```bash
+$A -X POST $B/issues/CC-EXP-e8df585d-7a65-4cfa-8c0c-ad79a49d7bdd/reopen
+```
 
 **`POST /issues/{uid}/close`** (body `{"note":"...","option":1}`, both optional, note max 200 characters): with `option` it sends the choice to SCO's workflow (`scbi/v1/completeissueworkflow`), which closes the Issue; without, it just closes it (`scbi/v1/closeissue`). The note goes to `resolutionNote` with the user and the time. `404` unknown, `409` not open, not waiting for a choice, being closed by another request, or (reorder) the data changed since SCO prepared the option, `400` bad body or unknown option.
 

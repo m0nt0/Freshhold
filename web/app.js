@@ -159,17 +159,44 @@ async function closeIssue(a, body) {
   if (!st.notice && !Object.keys(st.pending).length) { st.notice = '\u2713 Saved in SCO'; noticeTimer = setTimeout(() => { st.notice = ''; render(); }, 4000); } // an error stays until the next action
   render();
 }
+// takes a decision back: SCO opens the same issue again, so its card returns
+async function undoIssue(x) {
+  st.undoing = x.issueId; st.notice = ''; st.failed = false; clearTimeout(noticeTimer); render(); $('#done').focus({ preventScroll: true });
+  try {
+    const res = await fetch(API + '/issues/' + encodeURIComponent(x.issueId) + '/reopen', { method: 'POST', credentials: 'omit', headers: { Accept: 'application/json', ...authHeaders() } });
+    if (res.status === 401) { st.undoing = ''; signOut('Your session is no longer valid. Sign in again.'); return; }
+    const j = await res.json().catch(() => ({}));
+    if (res.ok) delete st.pick[x.issueId];
+    else { st.failed = true; st.notice = 'Could not undo: ' + x.note + ' (' + (j.error || 'HTTP ' + res.status) + ')'; }
+  } catch (e) { st.failed = true; st.notice = 'Could not undo: ' + x.note + ' (' + e.message + ')'; }
+  while (busy) await new Promise((r) => setTimeout(r, 100));
+  await refresh();
+  st.undoing = '';
+  if (!st.notice) { st.notice = '\u2713 Open again in SCO. New options take a few minutes'; noticeTimer = setTimeout(() => { st.notice = ''; render(); }, 6000); }
+  render();
+}
 const actionBtn = (a) => h('button', { type: 'button', class: 'btn act', 'data-issue': a.issueId, disabled: reloading(), onclick: (e) => askClose(a, e) }, a.label);
 // the question before an issue is closed. It opens with Yes under the pointer, so the mouse does not have to move; from the keyboard it opens in the middle with the focus on Yes
 let asked = null;
 function askClose(a, e) {
-  const o = a.label === 'Unload' ? null : chosen(a.issueId), d = $('#act-dlg'), yes = $('#act-yes');
+  const o = a.label === 'Unload' ? null : chosen(a.issueId);
   const what = o ? o.name[0].toLowerCase() + o.name.slice(1) : a.label.toLowerCase();
   asked = { a, body: closeBody(a), at: performance.now() }; // what is sent is what was shown, even if a refresh changes the options meanwhile
   $('#act-title').textContent = (a.target ? a.target + ': ' + what : o ? o.name : a.note) + '?';
   $('#act-why').textContent = o ? o.description.split(' Days and cost from SCO')[0] : ''; $('#act-why').hidden = !o;
   $('#act-what').textContent = o?.order ? 'This creates the purchase order in SCO and closes the issue. Nothing is sent to the supplier.' : 'SCO records it and closes the issue.';
-  yes.textContent = o?.order ? 'Yes, create it' : 'Yes';
+  openAsk(e, o?.order ? 'Yes, create it' : 'Yes');
+}
+function askUndo(x, e) {
+  asked = { a: x, undo: true, at: performance.now() };
+  $('#act-title').textContent = 'Undo: ' + x.note + '?';
+  $('#act-why').hidden = true;
+  $('#act-what').textContent = (x.order ? 'This deletes the purchase order from SCO and opens the issue again.' : 'SCO opens the issue again.') + ' The undo stays on record.';
+  openAsk(e, 'Yes, undo');
+}
+function openAsk(e, label) {
+  const d = $('#act-dlg'), yes = $('#act-yes');
+  yes.textContent = label;
   d.style.margin = ''; d.style.left = d.style.top = ''; d.classList.remove('flip');
   d.showModal();
   if (!e.detail || innerWidth <= 640) return; // keyboard, or the sheet at the bottom of a phone
@@ -182,7 +209,8 @@ function askClose(a, e) {
 $('#act-no').addEventListener('click', () => $('#act-dlg').close());
 $('#act-yes').addEventListener('click', () => {
   if (performance.now() - asked.at < 400) return; // the second half of a double click on the card's button is not an answer
-  $('#act-dlg').close(); closeIssue(asked.a, asked.body);
+  $('#act-dlg').close();
+  if (asked.undo) undoIssue(asked.a); else closeIssue(asked.a, asked.body);
 });
 $('#act-dlg').addEventListener('close', () => { if (document.activeElement === document.body) document.querySelector('[data-issue="' + CSS.escape(asked.a.issueId) + '"]')?.focus({ preventScroll: true }); }); // a refresh may have replaced the button
 
@@ -436,11 +464,14 @@ function renderToday() {
   const saving = Object.values(st.pending), ids = new Set(saving.map((x) => x.issueId));
   // what was just acted on leaves the cards; a card with nothing else to do goes with it
   const cards = b.actions.map((a) => ({ ...a, actions: a.actions.filter((x) => !ids.has(x.issueId)) })).filter((a, k) => a.actions.length || !b.actions[k].actions.length);
-  const done = (b.done || []).filter((x) => !ids.has(x.issueId)), box = $('#done');
-  box.hidden = !saving.length && !done.length;
+  const done = (b.done || []).filter((x) => !ids.has(x.issueId)), undone = b.undone || [], box = $('#done');
+  box.hidden = !saving.length && !done.length && !undone.length;
   box.replaceChildren(h('h3', null, 'Done'), h('ul', null,
     ...saving.map((x) => h('li', null, h('span', { class: 'tick' }, '\u2713'), h('span', null, x.note, h('small', null, 'saving in SCO\u2026')))),
-    ...done.map((x) => h('li', null, h('span', { class: 'tick' }, '\u2713'), h('span', null, x.note, h('small', null, x.user + ' \u00b7 ' + dMon(x.at) + ' ' + x.at.slice(11) + ' UTC'), x.order ? h('small', { class: 'po' }, 'Purchase order ' + x.order) : null)))));
+    ...done.map((x) => h('li', null, h('span', { class: 'tick' }, '\u2713'), h('span', null, x.note, h('small', null, x.user + ' \u00b7 ' + dMon(x.at) + ' ' + x.at.slice(11) + ' UTC'), x.order ? h('small', { class: 'po' }, 'Purchase order ' + x.order) : null),
+      h('button', { type: 'button', class: 'btn act undo', 'data-issue': x.issueId, 'aria-label': 'Undo: ' + x.note, disabled: reloading() || !!st.undoing, onclick: (e) => askUndo(x, e) }, st.undoing === x.issueId ? 'Undoing\u2026' : 'Undo'))),
+    ...undone.map((x) => h('li', { class: 'undone' }, h('span', { 'aria-hidden': 'true' }, '\u21b6'), h('span', null, h('s', null, x.note), h('small', null, 'undone by ' + x.undoneBy + ' \u00b7 ' + dMon(x.undoneAt) + ' ' + x.undoneAt.slice(11) + ' UTC'),
+      x.order ? h('small', { class: 'po' }, 'Purchase order ' + x.order + ' deleted') : null)))));
   $('#actions').replaceChildren(...cards.map((a, k) => { const [t, c] = PRIO[a.priority];
     return h('li', { class: 'action p-' + c },
       h('span', { class: 'rank', 'aria-hidden': 'true' }, k + 1),

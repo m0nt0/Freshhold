@@ -570,6 +570,65 @@ ClassMethod DoneOrder() As %String [ Language = python ]
     return json.dumps([[a, json.dumps(b), json.dumps(c)] for a, b, c in out])  # text on both sides: the test compares texts
 }
 
+/// Undo: the same issue opens again, its purchase order goes, the decision stays on record; refused for an issue nobody closed from the page, when a newer one is open and when SCO keeps the order. Over HTTP as the demo user too.
+Method TestUndo()
+{
+    Set r = {}.%FromJSON(..UndoRun())
+    Set it = r.%GetIterator()
+    While it.%GetNext(,.c) { Do $$$AssertEquals(c.%Get(1),c.%Get(2),c.%Get(0)_": "_c.%Get(1)_" / "_c.%Get(2)) }
+    Do $$$AssertEquals(..Http("POST","issues/NO-SUCH-ISSUE/reopen","",.e),404,"unknown issue")
+}
+
+ClassMethod UndoRun() As %String [ Language = python ]
+{
+    import iris, json, os, base64, urllib.request
+    B, L, real = iris.cls("CrunchCo.Brief"), iris.cls("CrunchCo.Setup.Loader"), iris.cls
+    one = lambda sql, *a: list(iris.sql.exec(sql, *a))
+    uid, newer = "CC-TEST-UNDO", "CC-TEST-UNDO2"
+    no, loc = "CC-PO-" + uid, one("SELECT TOP 1 uid FROM SC_Data.Location ORDER BY uid")[0][0]
+    issue = lambda x: L.Call("POST", "scdata/v1/issues", json.dumps({"uid": x, "description": "test", "triggerType": "API", "triggerObjectId": "undo", "impactedObjectType": "Location", "impactedObjectId": loc, "severity": 1}))
+    undo = lambda: json.loads(B.ReopenIssue(uid, "tester2"))
+    state = lambda: one("SELECT status FROM SC_Data.Issue WHERE uid=?", uid)[0][0]
+    orders = lambda: one("SELECT COUNT(*) FROM SC_Data.PurchaseOrder WHERE uid=?", no)[0][0] + one("SELECT COUNT(*) FROM SC_Data.PurchaseOrderLine WHERE uid=?", no + "-L1")[0][0]
+    od = {"name": "", "head": "", "supplierId": one("SELECT TOP 1 uid FROM SC_Data.Supplier ORDER BY uid")[0][0], "productId": one("SELECT TOP 1 uid FROM SC_Data.Product ORDER BY uid")[0][0], "qty": 5, "warehouseId": loc, "currency": "", "value": None, "days": None}
+    class Fake:  # the Loader whose DELETE fails
+        def Call(s, m, p, b=""):
+            if m == "DELETE": raise RuntimeError("HTTP 500 DELETE " + p)
+            return L.Call(m, p, b)
+        def __getattr__(s, n): return getattr(L, n)
+    out, made = [], []
+    issue(uid)
+    try:
+        out += [["an open issue: 409", undo()["status"], 409]]
+        B.CloseIssue(uid, "Reordered", "tester")
+        made = B.PlaceOrder(uid, od)
+        issue(newer)
+        out += [["a newer open issue: 409", undo()["status"], 409], ["and nothing changed", [state(), orders()], ["closed", 2]]]
+        L.Call("DELETE", "scdata/v1/issues/" + newer)
+        iris.cls = lambda n: Fake() if n == "CrunchCo.Setup.Loader" else real(n)
+        try: r = undo()
+        finally: iris.cls = real
+        out += [["SCO keeps the order: 502", r["status"], 502], ["the issue stays closed", [state(), orders()], ["closed", 2]], ["no undo on record", [x for x in B.Undone() if x["issueId"] == uid], []]]
+        r = undo()
+        b = B.Compute(B.Gather(""), "")
+        rec = next((x for x in b["undone"] if x["issueId"] == uid), {})
+        out += [["undone", [r["status"], r.get("orderRemoved")], [200, no]], ["issue open, order gone", [state(), orders()], ["open", 0]], ["off the Done list", [x for x in b["done"] if x["issueId"] == uid], []],
+                ["on record", [rec.get(k) for k in ("note", "user", "undoneBy", "order")], ["Reordered", "tester", "tester2", no]], ["a second undo: 409", undo()["status"], 409]]
+        if os.environ.get("FRESHHOLD_DEMO_USER") == "1":
+            def sam(path):
+                q = urllib.request.Request("http://localhost:52773/api/crunchco/v1/issues/" + uid + path, data=b"{}", method="POST", headers={"Content-Type": "application/json", "Authorization": "Basic " + base64.b64encode(b"sam:sam").decode()})
+                return urllib.request.urlopen(q, timeout=60).status
+            out += [["sam closes and undoes", [sam("/close"), sam("/reopen"), state()], [200, 200, "open"]], ["sam's undo is on record", B.Undone()[0]["undoneBy"], "sam"]]
+    finally:
+        B.Unplace(made)
+        for x in (uid, newer):
+            try: L.Call("DELETE", "scdata/v1/issues/" + x)
+            except RuntimeError: pass
+        try: iris.sql.exec("DELETE FROM CrunchCo_Data.UndoneDecision WHERE issueId=?", uid)
+        except Exception: pass
+    return json.dumps([[a, json.dumps(b), json.dumps(c)] for a, b, c in out])  # text on both sides: the test compares texts
+}
+
 /// The BI dashboard exists and every widget, opened the way the viewer does (its dataSource pivot), runs its own query:
 /// more than one row and the intended measures, not the cube's total count.
 Method TestBiDashboard()

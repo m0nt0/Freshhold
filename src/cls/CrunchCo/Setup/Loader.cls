@@ -210,7 +210,7 @@ ClassMethod Wipe() [ Language = python ]
             k = g.order(["loaded", t, k])
         g.kill(["loaded", t])
     g.kill(["loadedDataset"])
-    iris.cls("CrunchCo.Data.HumidityReading")._KillExtent()
+    for c in ("HumidityReading", "UndoneDecision"): iris.cls("CrunchCo.Data." + c)._KillExtent()
 }
 
 /// Load every table of the dataset, verify row counts, record uids and the business date.

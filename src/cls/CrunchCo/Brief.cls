@@ -14,7 +14,8 @@
 ///    packed today; expired lots to pull; a humidity spell starting within 24 h where sensitive stock is). watch = a decision or a risk within days (humidity spell in 24-72 h, lots expiring
 ///    within 7 days or stock that can no longer ship and needs a markdown decision, inbound shipments at risk with no order waiting, products below the minimum stock of the data). ok = nothing to do in that area.
 ///  - Done = an issue somebody closed from the page (its note ends with who and when). What was acted on leaves the cards and the next one takes its place
-///    (next shipment to call, next lots to pull); orders, stock and percentages stay what the data says until the data changes. "done" lists the last ones.
+///    (next shipment to call, next lots to pull); orders, stock and percentages stay what the data says until the data changes. "done" lists the last ones,
+///    "undone" the last decisions taken back (ReopenIssue): their issues are open again, so they are back on the cards.
 ///  - Pack first = the shippable lot with the least life left; cannot ship = quantity expired or under Config.ShipDays() days.
 Class CrunchCo.Brief
 {
@@ -39,6 +40,15 @@ ClassMethod Done() [ Language = python ]
         m = re.fullmatch(r"(.*) \(by (.*), (\d{4}-\d\d-\d\d \d\d:\d\d) UTC\)", n or "", re.S)
         if m: out.append({"issueId": u, "type": t, "objectId": o, "note": m.group(1), "user": m.group(2), "at": m.group(3), **({"order": "CC-PO-" + u} if "CC-PO-" + u in po else {})})
     return sorted(out, key=lambda x: (x["at"], x["issueId"]), reverse=True)
+}
+
+/// Decisions taken back, latest first (CrunchCo.Data.UndoneDecision).
+ClassMethod Undone() [ Language = python ]
+{
+    import iris
+    cols = ("issueId", "type", "objectId", "note", "user", "at", "order", "undoneBy", "undoneAt")
+    rows = iris.sql.exec("SELECT issueId, objectType, objectId, note, decidedBy, decidedAt, purchaseOrder, undoneBy, undoneAt FROM CrunchCo_Data.UndoneDecision ORDER BY ID DESC")
+    return [{k: str(v)[:16] if k in ("at", "undoneAt") else v for k, v in zip(cols, r) if v not in (None, "")} for r in rows]
 }
 
 /// Compute() on a JSON dataset (for the unit tests).
@@ -114,7 +124,8 @@ ClassMethod Gather(wh As %String = "") [ Language = python ]
     for sid, u in iris.sql.exec("SELECT impactedObjectId, uid FROM SC_Data.Issue WHERE impactedObjectType='SupplyShipment' AND status IN ('open','workflow') ORDER BY uid"): ship_issue.setdefault(sid, u)
     cur = next((r[0] for r in iris.sql.exec("SELECT TOP 1 valueCurrency FROM SC_Data.SalesOrderLine WHERE valueCurrency IS NOT NULL")), "")
     return {"asof": asof, "currency": cur or "", "minDays": iris.cls("CrunchCo.Config").ShipDays(), "lots": lots, "names": names, "bom": bom, "orders": list(orders.values()), "ships": list(ships.values()),
-            "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue, "lowIssue": low_issue, "minimum": minimum, "done": done}
+            "ontime": ontime, "humidity": fc, "lotIssue": lot_issue, "shipIssue": ship_issue, "lowIssue": low_issue, "minimum": minimum, "done": done,
+            "undone": [x for x in iris.cls(__name__).Undone() if x["type"] != "Location" or wh in ("", home.get(x["objectId"]))]}
 }
 
 /// The forecast to show for all warehouses: not checked yet, then damp air where sensitive stock is, then the highest peak, then the one that starts first. None when there is none.
@@ -170,7 +181,7 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     # acted on from the page, in scope: it leaves the cards
     scope = {"SupplyShipment": {s["uid"] for s in d["ships"]}, "ProductInventory": {l["uid"] for l in lots}}
     lowAll = {lowUid(m) for m in minimum}
-    done = [x for x in d.get("done", []) if x["type"] == "Location" or x["objectId"] in scope.get(x["type"], ()) or x["issueId"] in lowAll]
+    done, undone = ([x for x in d.get(k, []) if x["type"] == "Location" or x["objectId"] in scope.get(x["type"], ()) or x["issueId"] in lowAll] for k in ("done", "undone"))
     did = {x["objectId"] for x in done if x["type"] in scope} | {x["issueId"] for x in done}
 
     # ---- late store orders
@@ -347,7 +358,8 @@ ClassMethod Compute(d, wh = "") [ Language = python ]
     if h and h["state"] != "ok": parts.append("humidity peaks at %g%% on %s" % (h["peak"], datetime.strptime(h["peakAt"][:16], "%Y-%m-%dT%H:%M").strftime("%d %b")))
     a = datetime.strptime(d["asof"][:10], "%Y-%m-%d")
     return {"asOf": d["asof"], "warehouse": wh or None, "headline": "%s %d %s: %s." % (a.strftime("%A"), a.day, a.strftime("%b"), "; ".join(parts)), "actions": acts[:6],
-            "done": [{k: x[k] for k in ("issueId", "note", "user", "at", "order") if k in x} for x in done[:10]], "lateOrders": lo, "stock": {"onHand": round(onhand, 2), "cannotShip": round(deadQty, 2), "cannotShipPct": round(pct, 1), "lots": len(lots), "cannotShipLots": len(dead)}}
+            "done": [{k: x[k] for k in ("issueId", "note", "user", "at", "order") if k in x} for x in done[:10]],
+            "undone": [{k: v for k, v in x.items() if k not in ("type", "objectId")} for x in undone[:5]], "lateOrders": lo, "stock": {"onHand": round(onhand, 2), "cannotShip": round(deadQty, 2), "cannotShipPct": round(pct, 1), "lots": len(lots), "cannotShipLots": len(dead)}}
 }
 
 /// Close an open SCO issue with a note. Returns JSON {"status": 200|400|404|409|502, ...}; the REST route maps status to HTTP.
@@ -448,6 +460,52 @@ ClassMethod CloseRun(uid As %String, note As %String, user As %String, option As
     try: iris.cls("CrunchCo.BI.Dashboard").Refresh()  # keep the BI "open issues" pivot current
     except Exception: pass
     return out(200, uid=uid, closed=True, resolutionNote=text, **({"option": int(option)} if option else {}), **({"order": "CC-PO-" + uid} if od else {}))
+}
+
+/// Takes back a close made from the page: the same SCO issue opens again and SCO analyses it again (new options, after a few minutes). Returns JSON {"status": 200|404|409|502, ...}.
+/// A purchase order the decision created goes first: if SCO does not delete it nothing else changes, and trying again goes on from there. The decision stays on record (CrunchCo.Data.UndoneDecision).
+/// Same lock as CloseIssue: one close or undo per issue at a time.
+ClassMethod ReopenIssue(uid As %String, user As %String) As %String
+{
+    Lock +^CrunchCo("lock","close",uid):0
+    If '$test Quit {"status":409,"error":"this issue is being changed already"}.%ToJSON()
+    Try { Set r = ..ReopenRun(uid, user) } Catch ex { Lock -^CrunchCo("lock","close",uid)  Throw ex }
+    Lock -^CrunchCo("lock","close",uid)
+    Quit r
+}
+
+ClassMethod ReopenRun(uid As %String, user As %String) As %String [ Language = python ]
+{
+    import iris, json
+    from datetime import datetime, timezone
+    out = lambda code, **k: json.dumps(dict(status=code, **k))
+    me, call, one = iris.cls(__name__), iris.cls("CrunchCo.Setup.Loader").Call, lambda sql, *a: list(iris.sql.exec(sql, *a))
+    row = one("SELECT processName, impactedObjectType, impactedObjectId, triggerObjectId, COALESCE(issueRegion,'') FROM SC_Data.Issue WHERE uid=?", uid)
+    if not row: return out(404, error="unknown issue")
+    was = next((x for x in me.Done() if x["issueId"] == uid), None)
+    if not was: return out(409, error="this issue is not one closed from the page")
+    # a newer issue about the same thing (the next damp spell) is the one to act on
+    if one("SELECT TOP 1 1 FROM SC_Data.Issue WHERE status IN ('open','workflow') AND impactedObjectType=? AND impactedObjectId=? AND triggerObjectId=? AND COALESCE(issueRegion,'')=?", *row[0][1:]):
+        return out(409, error="there is a newer open issue about the same thing")
+    now, user = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), user or "unknown"
+    have = lambda t, u: bool(one("SELECT 1 FROM SC_Data.%s WHERE uid=?" % t, u))
+    made = [[p, t, u] for p, t, u in (("scdata/v1/purchaseorders", "PurchaseOrder", "CC-PO-" + uid), ("scdata/v1/purchaseorderlines", "PurchaseOrderLine", "CC-PO-" + uid + "-L1")) if have(t, u)]
+    me.Unplace(made)
+    if any(have(t, u) for _, t, u in made): return out(502, error="SCO did not delete the purchase order, the issue stays closed")
+    note = "Undone by %s, %s UTC. It was: %s" % (user, now[:16], was["note"])
+    try: call("PATCH", "scdata/v1/issues/" + uid, json.dumps({"status": "open", "closeTime": None, "resolutionType": "", "resolutionUser": "", "resolutionNote": note[:250]}))
+    except RuntimeError as e: return out(502, error=str(e)[:200])
+    d = iris.cls("CrunchCo.Data.UndoneDecision")._New()  # an object, not SQL: the demo user may only read our tables with SQL
+    for k, v in (("issueId", uid), ("objectType", was["type"]), ("objectId", was["objectId"]), ("note", was["note"]), ("decidedBy", was["user"]), ("decidedAt", was["at"] + ":00"),
+                 ("purchaseOrder", was.get("order", "")), ("undoneBy", user), ("undoneAt", now)): setattr(d, k, v)
+    iris.check_status(d._Save())
+    iris.gref("^CrunchCo").kill(["sim", uid])  # its scenario run is resolved with the old choice: the next sweep starts a new one
+    if row[0][0]:
+        try: call("POST", "scbi/v1/runissueanalysis/" + uid, json.dumps({"processName": row[0][0]}))
+        except RuntimeError: pass  # SCO is still finishing the last run: HumidityService.RetryStalled asks again within the hour
+    try: iris.cls("CrunchCo.BI.Dashboard").Refresh()
+    except Exception: pass
+    return out(200, uid=uid, reopened=True, **({"orderRemoved": was["order"]} if was.get("order") else {}))
 }
 
 }

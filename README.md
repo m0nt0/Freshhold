@@ -2,12 +2,12 @@
 
 # Freshhold
 
-**Try every decision before you make it.**
+**Try every choice before you make it.**
 
 **TL;DR** Freshhold is Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO). It ranks what needs a decision today. For a late shipment or a product running low, SCO first tries each way out on its own copy of the data: wait, reorder or, for low stock, move units from another warehouse. Sam sees the days and the cost of each, picks one, and the choice becomes real in SCO: the issue is closed and a reorder creates the purchase order. Install with `docker compose up -d --build`, or open the demo.
 
 - **Try it online:** [freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html), user and password (**`sam` / `sam`**) are already filled in, just press *Sign in*. Want a fresh Monday morning? *Reset demo data* in the user menu, top right (the data is also reset every night at 03:00 UTC)
-- **Demo video (3:04):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/qdKDB42rkkE)
+- **Demo video (3:00):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/3NU1GutWDqU)
 - **Open Exchange:** [openexchange.intersystems.com/package/Freshhold](https://openexchange.intersystems.com/package/Freshhold)
 
 <img src="docs/screenshots/today-light.jpg" alt="Today: one sentence and a ranked list of actions, with the options from SCO" width="760">
@@ -20,10 +20,10 @@ Freshhold turns the data already in SCO into one ranked list of things to do. Ev
 
 ## A three-minute tour
 
-Open the [demo](https://freshhold.developer.iris-cloud.app/crunchco/index.html) and press *Sign in*. The demo is shared: if the cards are already closed, use *Reset demo data* in the user menu (about 2 minutes, then the options come back over about 5 more).
+Open the [demo](https://freshhold.developer.iris-cloud.app/crunchco/index.html) and press *Sign in*. The demo is shared: if a card is already closed, press *Undo* next to it under *Done*, or use *Reset demo data* in the user menu for a whole new Monday (about 2 minutes, then the options come back over about 5 more).
 
 1. **Read Today (30 seconds).** One sentence and a ranked list: who to call, what to unload, pack and pull, where the damp air arrives. Each action has a priority and the numbers behind it.
-2. **Compare, then decide (1 minute).** Find *products are below the minimum stock* and look at **Crunchy Potato Chips**. SCO has tried the options: waiting is not feasible, a reorder and a move from Rotterdam each have their days and cost. Pick **Reorder from ...**, press **Decided**, then **Yes, create it**. *Done* shows the number of the purchase order, now in SCO. Nothing is sent to the supplier.
+2. **Compare, then decide (1 minute).** Find *products are below the minimum stock* and look at **Crunchy Potato Chips**. SCO has tried the options: waiting is not feasible, a reorder and a move from Rotterdam each have their days and cost. Pick **Reorder from ...**, press **Decided**, then **Yes, create it**. *Done* shows the number of the purchase order, now in SCO. Nothing is sent to the supplier. Changed your mind? **Undo** deletes the order, opens the issue again and keeps a record of both.
 3. **See what is on the way (1 minute).** In *In transit*, pick a late shipment on the map to see which store orders wait for it. Set *Simulated tracking* to 500x and watch the trips move.
 4. **Pack the right lot (30 seconds).** In *Expiry*, the lot that expires first goes first, if it has at least 21 days left. The API also says why the other lots were skipped:
 
@@ -109,7 +109,7 @@ The code behind each task: [How Freshhold works](https://github.com/m0nt0/Freshh
 | Business Intelligence Visualization | Tableau dashboard *Freshhold - Monday Morning* connected live to IRIS over JDBC: `tableau/Freshhold-Monday-Morning.twb`, [how to open it, with screenshot](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#tableau). Nice to have, not the proof of this bonus: IRIS BI dashboard *Freshhold / Monday Morning* on seven cubes: `src/cls/CrunchCo/BI/`; the same dashboard rendered in a Streamlit app: `streamlit/` ([IRIS BI in Streamlit](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#iris-bi-in-streamlit-community-idea-dpi-i-710)); Apache Superset connected to IRIS over SQL with a six-chart dashboard: `superset/` ([External BI](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#external-bi-apache-superset)) | + |
 | Embedded Python | Loader, Today brief, expiry and lot picking, humidity rules, weather, cube helpers ([Architecture](https://github.com/m0nt0/Freshhold/blob/main/docs/HOW-IT-WORKS.md#architecture)) | + |
 | Docker Container Usage | `docker compose up -d --build`, healthcheck: `Dockerfile`, `docker-compose.yml` | + |
-| IPM Package Deployment | `module.xml` 1.5.0, install verified on the SCO image ([IPM install](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md#ipm-install)) | + |
+| IPM Package Deployment | `module.xml` 1.6.0, install verified on the SCO image with 1.5.0 ([IPM install](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md#ipm-install)) | + |
 | Online Demo | [https://freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html) on InterSystems Developer Cloud, `sam` / `sam` already filled in (limited demo account, data reset daily or on request from the user menu; see [Public demo](https://github.com/m0nt0/Freshhold/blob/main/docs/INSTALL.md#public-demo)) | + |
 | Implement an InterSystems Community Idea | [DPI-I-710](https://ideas.intersystems.com/ideas/DPI-I-710) Run IRIS BI from Streamlit: reusable `streamlit/iris_bi.py` (MDX, saved pivots, any saved dashboard over the IRIS BI REST API) and the Streamlit app for Sam ([section](https://github.com/m0nt0/Freshhold/blob/main/docs/BI.md#iris-bi-in-streamlit-community-idea-dpi-i-710)) | + |
 | Find a Bug in Supply Chain Orchestrator | [#36](https://github.com/intersystems-community/sco-bug-reports/issues/36) Data API `POST /bulkupload` always answers 400; [#37](https://github.com/intersystems-community/sco-bug-reports/issues/37) `kpiissues` uses cube fact IDs as base-object IDs; [#58](https://github.com/intersystems-community/sco-bug-reports/issues/58) the guide's example body of `resolvescenarioanalysis` (`scenarioAnalysisId`) is refused, the API reference spells the field `scenarioanalysisId`; [#59](https://github.com/intersystems-community/sco-bug-reports/issues/59) with a larger `Run Issue Analysis` pool one workflow choice closes other issues. Also a confirmed workaround on [#33](https://github.com/intersystems-community/sco-bug-reports/issues/33#issuecomment-7476735271) (IPM on the SCO image) | + |
@@ -117,7 +117,7 @@ The code behind each task: [How Freshhold works](https://github.com/m0nt0/Freshh
 | First Article on Developer Community | [Installing IPM on the Supply Chain Orchestrator Community image (and packaging an SCO app with it)](https://community.intersystems.com/post/installing-ipm-supply-chain-orchestrator-community-image-and-packaging-sco-app-it) | + |
 | Second Article on Developer Community | [Building a Monday-morning brief on SCO: KPIs, Data Integration and Embedded Python](https://community.intersystems.com/post/building-monday-morning-brief-sco-kpis-data-integration-and-embedded-python) | + |
 | Third Article on Developer Community | [What if? Scenario analysis in Supply Chain Orchestrator, step by step](https://community.intersystems.com/post/what-if-scenario-analysis-supply-chain-orchestrator-step-step). Not a listed bonus, just for sport | + |
-| Video | [youtu.be/qdKDB42rkkE](https://youtu.be/qdKDB42rkkE), 3:04 | + |
+| Video | [youtu.be/3NU1GutWDqU](https://youtu.be/3NU1GutWDqU), 3:00 | + |
 
 ## License
 

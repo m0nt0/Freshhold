@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Freshhold API (CrunchCo Distribution)
-  version: "1.5.0"
+  version: "1.6.0"
 servers:
   - url: http://localhost:52773/api/crunchco/v1
 security:
@@ -155,6 +155,12 @@ paths:
                     items:
                       type: object
                       properties: {issueId: {type: string}, note: {type: string}, user: {type: string}, at: {type: string, example: "2026-12-11 08:15", description: UTC}, order: {type: string, description: "number of the purchase order the choice created in SCO (CC-PO- + issueId), only when there is one"}}
+                  undone:
+                    type: array
+                    description: "Decisions taken back, latest first (up to 5)"
+                    items:
+                      type: object
+                      properties: {issueId: {type: string}, note: {type: string}, user: {type: string, description: who had decided}, at: {type: string, description: UTC}, undoneBy: {type: string}, undoneAt: {type: string, description: UTC}, order: {type: string, description: "purchase order deleted by the undo, only when there was one"}}
                   lateOrders:
                     type: object
                     description: "Late store orders (not fully shipped, committed ship date before asOf) allocated oldest first against lots with at least 21 days of life"
@@ -219,6 +225,23 @@ paths:
                       type: object
                       properties: {number: {type: integer}, name: {type: string}, description: {type: string}, costImpact: {type: number}, timeImpact: {type: number}, feasibility: {type: integer, description: "1-5, 5 = Sam can do it today alone"}, recommended: {type: boolean}, order: {type: boolean, description: "true on the option whose confirmation creates a purchase order in SCO: the feasible Reorder from a supplier"}}
         "404": {description: No analysis yet, or unknown issue}
+  /issues/{uid}/reopen:
+    post:
+      summary: Take back a close made from the page. Deletes the purchase order the choice created, opens the same SCO issue again, keeps a record of the undone decision and asks SCO for a new analysis
+      parameters:
+        - {name: uid, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Open again
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {uid: {type: string}, reopened: {type: boolean}, orderRemoved: {type: string, description: "purchase order number, only when there was one"}}
+        "404": {description: Unknown issue}
+        "409": {description: "Issue not closed from the page, being changed by another request, or there is a newer open issue about the same thing"}
+        "502": {description: "SCO did not delete the order or did not open the issue: it stays closed"}
+        "503": {description: Data reload in progress}
   /issues/{uid}/close:
     post:
       summary: Close an SCO issue, with the chosen option (scbi completeissueworkflow) or without (scbi closeissue); the note, the user and the time go to resolutionNote / resolutionUser. A feasible "Reorder from a supplier" option also creates a purchase order (one header, one line) in SCO first; nothing is sent to the supplier
@@ -532,7 +555,7 @@ paths:
   /demo/reset:
     post:
       summary: Public demo only (404 elsewhere). Ask for the data to be reloaded (Monday morning again); the production service starts it within about a minute, no extra permission needed
-      description: Progress is in the unauthenticated file /crunchco/state.json (phase starting, data, options, ready or failed). While the phase is data, POST /issues/{uid}/close, POST /humidity/readings and POST /humidity/refresh answer 503.
+      description: Progress is in the unauthenticated file /crunchco/state.json (phase starting, data, options, ready or failed). While the phase is data, POST /issues/{uid}/close, POST /issues/{uid}/reopen, POST /humidity/readings and POST /humidity/refresh answer 503.
       requestBody:
         required: true
         content:
