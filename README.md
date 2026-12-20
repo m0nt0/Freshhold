@@ -4,7 +4,7 @@
 
 **Try every choice before you make it.**
 
-**TL;DR** Freshhold is Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO). It ranks what needs a decision today. For a late shipment or a product running low, SCO first tries each way out on its own copy of the data: wait, reorder or, for low stock, move units from another warehouse. Sam sees the days and the cost of each, picks one, and the choice becomes real in SCO: the issue is closed and a reorder creates the purchase order. Install with `docker compose up -d --build`, or open the demo.
+**TL;DR** Freshhold is Sam's Monday-morning brief for CrunchCo Distribution, built on InterSystems Supply Chain Orchestrator (SCO). It ranks what needs a decision today. For a late shipment or a product running low, SCO first tries each way out on its own copy of the data: wait, reorder or, for low stock, move units from another warehouse. Sam sees the days and the cost of each, picks one, and the choice becomes real in SCO: the issue is closed and a reorder creates the purchase order. A choice can be taken back with **Undo**: the order is deleted, the issue opens again and the undo stays on record. Install with `docker compose up -d --build`, or open the demo.
 
 - **Try it online:** [freshhold.developer.iris-cloud.app/crunchco/index.html](https://freshhold.developer.iris-cloud.app/crunchco/index.html), user and password (**`sam` / `sam`**) are already filled in, just press *Sign in*. Want a fresh Monday morning? *Reset demo data* in the user menu, top right (the data is also reset every night at 03:00 UTC)
 - **Demo video (3:00):** [Freshhold: Sam's Monday morning on YouTube](https://youtu.be/3NU1GutWDqU)
