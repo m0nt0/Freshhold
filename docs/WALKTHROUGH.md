@@ -28,7 +28,7 @@ This walk-through uses the default **Freshhold dataset** (three warehouses, real
 8. **Look ahead at humidity.** Sensors in 12 zones (2 in alert here) and the live 72-hour Open-Meteo forecast of each warehouse. An SCO Issue is opened for a zone over its limit and for a damp spell; where no sensitive stock is at risk, the advice is to do nothing.
 
    <img src="screenshots/humidity-forecast.jpg" alt="Humidity of the last 24 hours in the zones of the three warehouses" width="480">
-9. **Open the BI dashboard** (link in the page header): the SCO Analytics dashboard *Freshhold / Monday Morning* with the pivots behind the KPIs (screenshot: official contest dataset).
+9. **Open the BI dashboard** (link in the page header): the SCO Analytics dashboard *Freshhold / Monday Morning* with the pivots behind the KPIs (screenshot: official contest dataset). IRIS asks you to sign in again, with the same credentials: the Analytics portal is kept behind IRIS's own login on purpose, not opened to anonymous visitors.
 
    <img src="screenshots/bi-dashboard.jpg" alt="IRIS BI dashboard Freshhold / Monday Morning" width="760">
 10. **Open the user menu** (Sam's face, top right). It holds the time of the last update (the page refreshes by itself every 10 seconds; the dot on the face is green while that works, red when some data could not be loaded) and the **Theme** choice: *System* (the default, it follows the device, also when the device switches between light and dark), *Light*, *Dark*, *Xmas* and *Nakatomi*. The choice is kept in the browser.
